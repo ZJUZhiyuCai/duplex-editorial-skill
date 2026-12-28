@@ -1,0 +1,15 @@
+{
+  "name": "duplex-editorial-skill",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build:mcp": "npm --prefix mcp-app run build",
+    "test:studio": "node studio/tests/verify_mvp.mjs",
+    "test:mcp": "npm --prefix mcp-app test",
+    "test": "npm run test:studio && npm run test:mcp"
+  }
+}

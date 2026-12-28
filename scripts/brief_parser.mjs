@@ -32,8 +32,11 @@ export function fileToDataUri(filePath, baseDir = process.cwd()) {
   if (!fs.existsSync(resolved)) {
     throw new Error(`找不到图片文件：${resolved}`);
   }
+  const stat = fs.statSync(resolved);
+  if (stat.size > 10 * 1024 * 1024) throw new Error(`图片文件超过 10 MB 上限：${resolved}`);
   const ext = path.extname(resolved).toLowerCase();
-  const mime = MIME_MAP[ext] || 'image/png';
+  const mime = MIME_MAP[ext];
+  if (!mime) throw new Error(`不支持的图片格式：${ext || '(无扩展名)'}`);
   const buf = fs.readFileSync(resolved);
   return `data:${mime};base64,${buf.toString('base64')}`;
 }
@@ -160,7 +163,7 @@ export function loadBrief(briefPath, overrides = {}) {
     .replace(/[^a-z0-9_-]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'custom-event';
 
-  const article = Array.isArray(data.article) && data.article.length
+  const article = Array.isArray(data.article)
     ? data.article.map((b) => structuredClone(b))
     : [{ t: 'p', x: data.hook || '' }, { t: 'facts' }, { t: 'cta' }];
 
@@ -175,8 +178,8 @@ export function loadBrief(briefPath, overrides = {}) {
     }
   }
 
-  const logoInput = overrides.logo || data.logo || '/brand/logo_blue_horizontal.png';
-  const qrInput = overrides.qr !== undefined ? overrides.qr : (data.qr ?? '/brand/qr_zjuai.png');
+  const logoInput = overrides.logo !== undefined ? overrides.logo : (data.logo ?? '');
+  const qrInput = overrides.qr !== undefined ? overrides.qr : (data.qr ?? '');
   const logoBase = overrides.logo ? process.cwd() : baseDir;
   const qrBase = overrides.qr ? process.cwd() : baseDir;
 
@@ -185,9 +188,9 @@ export function loadBrief(briefPath, overrides = {}) {
   const scene = {
     id: slug,
     label: String(data.label || data.kicker || '活动预览').slice(0, 12),
-    org: String(data.org || '浙江大学学生人工智能协会'),
-    orgEn: String(data.orgEn || 'STUDIO'),
-    logo: fileToDataUri(logoInput, logoBase),
+    org: data.org !== undefined ? String(data.org) : '',
+    orgEn: data.orgEn !== undefined ? String(data.orgEn) : '',
+    logo: logoInput ? fileToDataUri(logoInput, logoBase) : '',
     qr: qrInput ? fileToDataUri(qrInput, qrBase) : '',
     kicker: String(data.kicker || '专题活动'),
     series: String(data.series || 'SPECIAL EDITION'),

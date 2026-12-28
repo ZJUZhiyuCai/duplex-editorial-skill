@@ -1,0 +1,17 @@
+{
+  "name": "duplex-editorial",
+  "displayName": "Duplex 一稿双刊",
+  "version": "2.0.0",
+  "description": "Two-Room MCP App Workbench & Agent Skill for WeChat Official Account articles and 4-format HD promotional posters with OKLCH 60-30-10 color systems, cross-field ink inversion, and version iteration.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "ZJUZhiyuCai",
+    "url": "https://github.com/ZJUZhiyuCai"
+  },
+  "repository": "https://github.com/ZJUZhiyuCai/duplex-editorial-skill",
+  "suggestedPrompts": [
+    "打开一稿双刊工作台，看看当前的推文和四画幅海报样例",
+    "用我们的活动文案和 Logo 新建一稿双刊宣传项目，并在侧栏打开工作台一起微调",
+    "把当前宣传项目试一套夜场高反差配色并生成新版本，和上一版做可视化对比"
+  ]
+}

@@ -167,17 +167,19 @@ export function markdownToBlocks(md = '') {
       continue;
     }
 
-    // Paragraph (join contiguous plain lines)
-    const para = [];
+    // Paragraph (join contiguous plain lines; always consume at least the current line so
+    // incomplete syntax like `:::`, `:::gall`, or `![img` while typing can NEVER infinite-loop!)
+    const para = [lines[i].trim()];
+    i += 1;
     while (
       i < lines.length
       && lines[i].trim()
-      && !/^(?:#{2,3}\s+|>\s?|:::|```|\d+\.\s+|[-*]\s+|!\[)/.test(lines[i].trim())
+      && !/^(?:#{2,3}\s+|>\s?|:::(?:facts|people|cta|metrics|gallery|callout)\b|```|\d+\.\s+|[-*]\s+|!\[[^\]]*\]\([^)\s]+\)$)/.test(lines[i].trim())
     ) {
       para.push(lines[i].trim());
       i += 1;
     }
-    if (para.length) out.push({ t: 'p', x: para.join(' ') });
+    out.push({ t: 'p', x: para.join(' ') });
   }
 
   return out;

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "duplex": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/mcp-app/dist/mcp_server.mjs",
+        "--data_dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

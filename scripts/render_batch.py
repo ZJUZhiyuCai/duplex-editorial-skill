@@ -177,8 +177,17 @@ def main():
             launch_kwargs["executable_path"] = chrome_path
         browser = p.chromium.launch(**launch_kwargs)
 
+        # Enforce strict local-only network isolation across ALL contexts (Phase 1 & Phase 2)
+        def isolate(route):
+            url = route.request.url
+            if url.startswith(base_url) or url.startswith("data:") or url.startswith("about:"):
+                route.continue_()
+            else:
+                route.abort()
+
         # 1. Execute core Duplex ES modules on localhost harness page
         ctx = browser.new_context(viewport={"width": 900, "height": 900})
+        ctx.route("**/*", isolate)
         page = ctx.new_page()
         page.goto(f"{base_url}/", wait_until="networkidle")
         result = page.evaluate(BUILD_JS, {"scene": payload["scene"], "options": payload.get("options", {})})
@@ -187,12 +196,6 @@ def main():
 
         # 2. Render 4 HD 2x poster PNGs + 390px WeChat article screenshot in the SAME browser session
         if render_pngs:
-            def isolate(route):
-                url = route.request.url
-                if url.startswith(base_url) or url.startswith("data:") or url.startswith("about:"):
-                    route.continue_()
-                else:
-                    route.abort()
 
             for idx, poster in enumerate(result["posters"], start=1):
                 dims = poster["out"].replace("×", "x")

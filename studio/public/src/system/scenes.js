@@ -200,7 +200,7 @@ export function createBlankScene(id) {
       { name: '主讲人姓名', role: '身份或简介' },
     ],
     cta: '扫码报名或查看详情',
-    qr: '/brand/qr_zjuai.png',
+    qr: '', // Custom blank projects start without any sample club QR to prevent accidental leakage
     article: [
       { t: 'p', x: '在这里开始撰写你的正文。支持 **重点强调**，也可以点击左侧或输入 `/` 插入新模块。' },
       { t: 'facts' },

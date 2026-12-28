@@ -133,10 +133,19 @@ function writeDataUriFile(dataUri, targetPath) {
   return true;
 }
 
+function safeJsonForScript(val) {
+  return JSON.stringify(val)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 function buildCopyHelperHtml(scene, articleHtml, plainText) {
   const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const [mm, dd] = String(scene.date?.md || '01.01').split('.');
-  const dateLabel = `${scene.date?.y || '2027'}年${Number(mm) || 1}月${Number(dd) || 1}日`;
+  const dateLabel = `${esc(scene.date?.y || '2027')}年${Number(mm) || 1}月${Number(dd) || 1}日`;
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -169,13 +178,17 @@ function buildCopyHelperHtml(scene, articleHtml, plainText) {
     <div id="wxBody">${articleHtml}</div>
   </article>
   <script>
-    const TITLE = ${JSON.stringify(scene.title || '')};
-    const HTML = ${JSON.stringify(articleHtml)};
-    const PLAIN = ${JSON.stringify(plainText)};
+    const TITLE = ${safeJsonForScript(scene.title || '')};
+    const HTML = ${safeJsonForScript(articleHtml)};
+    const PLAIN = ${safeJsonForScript(plainText)};
     const say = (m) => document.getElementById('status').textContent = m;
     document.getElementById('btnTitle').onclick = async () => {
-      await navigator.clipboard.writeText(TITLE);
-      say('✓ 已复制公众号标题');
+      try {
+        await navigator.clipboard.writeText(TITLE);
+        say('✓ 已复制公众号标题');
+      } catch {
+        say('无法访问剪贴板，请直接选中页面顶部标题复制');
+      }
     };
     document.getElementById('btnCopy').onclick = async () => {
       try {
@@ -192,8 +205,9 @@ function buildCopyHelperHtml(scene, articleHtml, plainText) {
       range.selectNodeContents(document.getElementById('wxBody'));
       const sel = window.getSelection();
       sel.removeAllRanges(); sel.addRange(range);
-      document.execCommand('copy'); sel.removeAllRanges();
-      say('✓ 已通过选区复制到剪贴板，请前往公众号后台粘贴');
+      const ok = document.execCommand('copy');
+      sel.removeAllRanges();
+      say(ok ? '✓ 已通过选区复制到剪贴板，请前往公众号后台粘贴' : '浏览器拦截了自动复制，请按 Cmd/Ctrl+A 选中正文手动复制');
     };
   </script>
 </body>

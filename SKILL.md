@@ -9,88 +9,65 @@ description: >-
   Do not use for plain prose translation, PowerPoint decks, or academic LaTeX papers.
 ---
 
-# Duplex Editorial · 一稿双刊宣传资料制作工作流
+# Duplex Editorial · 一稿双刊宣传工作台与出图流
 
-同一份活动文案 + 任意品牌 Logo，一次产出两类视觉定位泾渭分明的宣传成品：
-1. **微信公众号推文**：可直接粘贴进 `mp.weixin.qq.com` 的纯内联 HTML（自动将单色 Logo 与开篇母题条转为实底 2× PNG）、离线一键复制页、按序配图 PNG 包与 390px 预览图；
+同一份活动文案 + 任意品牌 Logo，同步维护并产出两类定位泾渭分明的成品：
+1. **微信公众号推文**：可直接粘贴至 `mp.weixin.qq.com` 的纯内联 HTML（自动将单色 Logo 与开篇母题条转为实底 2× PNG）、离线一键复制页、按序配图 PNG 包与 390px 预览图；
 2. **四画幅 2× 高清传播海报**：`9:16` 朋友圈/视频号（1080×1920）、`3:4` 小红书（1200×1600）、`1:1` 社群公告（1200×1200）、`2.35:1` 公众号头图（1800×766）。
 
 ---
 
-## 执行前核对
+## 入口路由（优先使用 MCP App 交互工作台）
 
-1. **前置依赖**：Node.js ≥ 18（零 npm 依赖）；如需导出 2× 高清 PNG，需本机已安装 Chrome / Edge / Chromium 及 Python `playwright`（`pip install playwright`）。若用户环境暂缺 Playwright，加 `--html-only` 仍可完整生成 HTML 并用工作台预览。
-2. **严禁踩雷**：绝不输出绿手账风、圆角白框堆砌、旧报纸米黄/土褐底纸或廉价霓虹渐变；绝不把 `10%` 点睛色调暗去写小字。设计规范详见 [references/design-system.md](./references/design-system.md)。
+先检查当前环境是否挂载了 `duplex` MCP Server（工具名含 `open_workbench` / `create_project` / `iterate_project`）：
 
----
+| 用户意图 | 首选路径（支持 MCP Apps） | 降级路径（无 MCP 宿主 / 纯 CLI） |
+| :--- | :--- | :--- |
+| 打开工作台、看看样例、继续微调 | 调用 `open_workbench({})` | 启动 `node studio/server/server.mjs` |
+| 用活动文案与 Logo 新建宣传项目 | `create_project(...)` → 立即调用 `open_workbench({ projectId })` | 整理活动稿后运行 `scripts/build_pack.mjs` |
+| 反复修改文案/配色/版式（多轮迭代） | `get_project_state` → `iterate_project(...)` → `open_workbench({ projectId, room })` | 修改活动稿重跑 CLI 或用工作台微调 |
+| 混搭历史版本（如用 v4 配色 + v7 正文） | `apply_revision_fields` → `open_workbench({ projectId, room: "compare" })` | 手动合并字段 |
+| 无损回滚到某历史版本 | `restore_revision({ projectId, rev })` → `open_workbench({ projectId })` | — |
+| 导出最终定稿（推文 + 四张 2× PNG） | `export_project_pack({ projectId, rev? / usePinned: true })` | `node scripts/build_pack.mjs --brief ... --out ...` |
 
-## 工作流 A：一键批量产出全套宣传物料（Agent 首选）
-
-适用于用户给出活动文案、时间地点、嘉宾信息与品牌 Logo/二维码，希望直接拿到成品推文与四张高清海报。
-
-### Step 1：整理活动稿（Brief）
-按 [references/brief-schema.md](./references/brief-schema.md) 将用户的口头需求整理为 `.md`（带 YAML Frontmatter，推荐）或 `.json` 文件，例如先参考 [examples/custom_event.md](./examples/custom_event.md) 或 [examples/fde_open_class.json](./examples/fde_open_class.json)。
-
-关键文案雕琢要求：
-- **`headline`（海报大字）**：主动用 `\n` 手动分成 2 行（每行 3–7 个中文字，如 `把 Agent\n送上生产线`），杜绝专有名词拦腰折断或单字孤行。
-- **`keyword`（10% 点睛词）**：取 `headline` 中的 **2–4 个核心字**（或简短数字如 `48`），它会成为海报点睛色焦点与 `2.35:1` 头图 1:1 转发安全区中央大字。
-- **`hook`（开篇导语）**：1–2 句有钩子的导语（约 30–55 字），自动复用在推文 `30%` 开篇色块与 `9:16` 海报导语中。
-- **`article`（正文）**：保持段落呼吸感，善用 `:::facts`、`:::metrics`、`## 章节`、`> 引文`、`1. 列表`、`:::callout`、`:::gallery`、`:::people`、`:::cta` 构成清晰节奏。
-
-### Step 2：选定视觉方向（默认自动适配 Logo）
-- **有用户自定义 Logo**：直接传 `--logo <path>`，引擎会自动保留透明底 Logo 的内部白色镂空、提取品牌种子色、基于轮廓方向统计推荐几何母题，并挑出「提气指数」最高的 60-30-10 配色方案。
-- **需要指定活动调性**：按 [references/design-system.md](./references/design-system.md) 组合以下参数：
-  - `--proposal`: `auto | day(晨光) | field(色场) | night(夜场) | spot(白场) | mist(雾色) | deep(深底)`
-  - `--grammar`: `auto | arc(圆弧) | slant(斜切) | bands(条带) | truchet(弧格) | prism(棱切) | grid(矩阵)`
-  - `--voice`: `swiss(理性) | night(夜场) | pop(活力) | serif(文学)`
-  - `--variants`: 四画幅版式索引 `0|1|2`，例如 `0,0,0,0`（经典）或 `2,2,0,2`（强反色跨界 + 转发聚焦）
-
-### Step 3：运行无头出图脚本
-在 Skill 根目录下执行 [scripts/build_pack.mjs](./scripts/build_pack.mjs)：
-
-```bash
-node ./scripts/build_pack.mjs \
-  --brief ./event.md \
-  --out ./output_pack \
-  --logo ./club_logo.png \
-  --qr ./signup_qr.png \
-  --voice swiss
-```
-
-脚本会在单次本地无头浏览器会话中产出：
-- `output_pack/wechat/wechat_article.html` — 纯内联微信 HTML
-- `output_pack/wechat/wechat_copy_helper.html` — 离线一键复制页（发给同学双击打开即可复制到公众号后台）
-- `output_pack/wechat/wechat_preview_390@2x.png` — 390px 手机端长文实景渲染图
-- `output_pack/wechat/images/` — 按阅读顺序编号的 2× PNG 配图包
-- `output_pack/posters/01_story_*.png` … `04_banner_*.png` — 四画幅 2× 高清 PNG 与 `.html` 源码
-- `output_pack/design_manifest.json` — 配色色值、提气指数、Logo 分析与体检报告
-
-### Step 4：强制质检与视觉复核（交付前必做）
-1. 读取 `design_manifest.json`：
-   - 确认 `wechat.checksPassed === true`（全部 5 项微信内联安全体检 + 无 SVG URI 均通过，详见 [references/wechat-safety.md](./references/wechat-safety.md)）；
-   - 确认 `lift.score >= 80`（若低于 80 或 `lift.notes` 报发灰/贴近，切换 `--proposal` 或调整 `--colors` 后重跑）。
-2. **用读图能力实际查看**生成的 `posters/*.png` 与 `wechat/wechat_preview_390@2x.png`：
-   - 检查 Logo 是否完整清晰、大字断行是否自然、点睛词与几何图形是否协调、二维码是否有干净纯白底；
-   - 若某画幅版式更适合另一种构图，调整 `--variants`（如把 9:16 切为 `2`「跨界 · 强反色」或把头图切为 `1`「通栏 · 破格」）并重跑确认。
+> **关键原则**：任何变更项目状态的工具（`create_project`、`iterate_project`、`restore_revision`、`apply_revision_fields`）执行完成后，在交互场景下都应紧接着调用 `open_workbench({ projectId, room })`，确保用户侧栏里的同一个工作台标签页立刻刷新到最新版本。
 
 ---
 
-## 工作流 B：启动双房间可视化工作台（供同学交互微调）
+## 设计铁律（绝不踩雷）
 
-当同学希望自己动手改文案、换配色方案、点 `60 ↔ 30 反转`、双击 1:1 灯箱细看，或在线点击「复制到公众号」时，启动 [studio/server/server.mjs](./studio/server/server.mjs) 并预载刚才的活动稿：
-
-```bash
-node ./studio/server/server.mjs --brief ./event.md --port 4173
-```
-
-告诉同学打开：
-- 写作室（浅色 390px 推文直编 + Markdown 双向同步 + 一键复制）：`http://127.0.0.1:4173/#write`
-- 制版室（深色暗房四画幅排墙 + Logo 取色 + 1:1 灯箱 + 批量 PNG 导出）：`http://127.0.0.1:4173/#press`
+- **严禁**：单一绿色手账风、圆角白框卡片堆砌、旧报纸米黄/土褐底纸、廉价霓虹渐变、近似色发灰。
+- **核心法则**：`60-30-10` 按面积分配，**绝不调暗 `10%` 点睛色**；海报大字用 `\n` 手动分 2 行并挑出 2–4 字 `keyword` 作点睛焦点；自定义活动**绝不默认带入示例社团二维码**。完整设计体系见 [references/design-system.md](./references/design-system.md)。
 
 ---
 
-## 交付给用户的标准格式
+## 工作流 A：MCP App 多轮协同工作台（推荐）
 
-1. 列出最终采用的 **60-30-10 色值、提气指数、母题语法与字声**；
-2. 给出所有成品路径（重点指引打开 `wechat/wechat_copy_helper.html` 一键粘贴到公众号，以及 `posters/` 下四张高清 PNG）；
-3. 若同学需要交互微调，附上本地工作台启动命令与链接。
+1. **新建项目**：把用户口头需求整理为结构化字段（含两行 `headline`、`keyword`、`hook`、`markdown` 正文及可选本地 `logoPath`/`qrPath`），调用 `create_project`，再调用 `open_workbench({ projectId, room: "press" })` 在侧栏打开工作台。
+2. **多轮微调与防覆盖迭代**：
+   - 用户在侧栏直接改文案、试色卡、反色或切版式，所有草稿实时持久化至服务端并支持 `Cmd/Ctrl+Z` 撤销/重做；
+   - 用户发来新指令时，先读上下文或 `get_project_state`，调用 `iterate_project` 提交新版本（若用户有未归档手动微调，服务端会先自动归档为用户快照，绝不静默覆盖），再调用 `open_workbench({ projectId, room })` 刷新侧栏；
+   - 在「版本对比」视图中，用户可并排比较任意两版海报或 390px 推文、查看逐项 Diff、按字段选择性采用（仅采用配色 / 母题 / 单画幅版式 / 正文），或一键无损回滚与设为定稿。
+3. **定稿导出**：调用 `export_project_pack({ projectId, usePinned: true })`（或显式指定 `rev`），核对返回的 `wechat.checksPassed === true` 与 `warnings`，将生成的 `wechat_copy_helper.html` 与 `posters/*.png` 交付给用户。
+
+---
+
+## 工作流 B：无头批量出图 CLI（适用于无 MCP 宿主或脚本批处理）
+
+前置环境：Node.js ≥ 20（零 npm 运行依赖）；生成 2× PNG 需本机已装 Chrome/Edge/Chromium 及 Python `playwright`（`pip install playwright`）。
+
+1. 按 [references/brief-schema.md](./references/brief-schema.md) 撰写 `.md`（YAML Frontmatter）或 `.json` 活动稿（参考 [examples/custom_event.md](./examples/custom_event.md)）。
+2. 执行批量出图：
+   ```bash
+   node ./scripts/build_pack.mjs \
+     --brief ./event.md \
+     --out ./output_pack \
+     [--logo ./club_logo.png] \
+     [--qr ./signup_qr.png] \
+     [--proposal auto|day|field|night|spot|mist|deep] \
+     [--grammar auto|arc|slant|bands|truchet|prism|grid] \
+     [--voice swiss|night|pop|serif] \
+     [--variants 0,0,0,0]
+   ```
+3. 核验 `output_pack/design_manifest.json`（确认 `wechat.checksPassed === true` 且 `lift.score >= 80`，详见 [references/wechat-safety.md](./references/wechat-safety.md)），并实际查看 `posters/*.png` 与 `wechat/wechat_preview_390@2x.png` 无错位后再交付。
+4. 如需浏览器交互微调：运行 `node ./studio/server/server.mjs --brief ./event.md --port 4173`。
