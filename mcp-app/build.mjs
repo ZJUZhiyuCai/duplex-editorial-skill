@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Duplex MCP App Bundler (v2)
+ * Duplex MCP App Bundler (v2.1)
  * 1. Bundles `src/server.mjs` into zero-runtime-dependency `dist/mcp_server.mjs`.
  * 2. Bundles `src/ui/app.mjs` (zero Zod!) + `src/ui/workbench.css` into one strict-CSP
- *    self-contained `dist/workbench.html` (< 400 KB).
+ *    self-contained `dist/workbench.html` (< 450 KB).
  */
 
 import fs from 'node:fs';
@@ -39,7 +39,8 @@ const uiBuild = await esbuild.build({
 });
 
 const jsCode = uiBuild.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const cssCode = fs.readFileSync(path.join(__dirname, 'src/ui/workbench.css'), 'utf8');
+const rawCss = fs.readFileSync(path.join(__dirname, 'src/ui/workbench.css'), 'utf8');
+const cssCode = (await esbuild.transform(rawCss, { loader: 'css', minify: true })).code;
 
 const html = `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -54,6 +55,7 @@ const html = `<!DOCTYPE html>
     <div class="brand">
       <b>一稿双刊</b>
       <select class="proj-select" id="projSelect" aria-label="切换项目"></select>
+      <button type="button" class="btn ghost xs tpl-trigger" id="btnTemplates" title="浏览 10 套高审美校园与科技宣传模板">模板库 <em>10</em></button>
     </div>
     <nav class="seg-nav" id="roomNav" aria-label="工作间">
       <button type="button" data-room="write">写作室</button>
@@ -71,11 +73,18 @@ const html = `<!DOCTYPE html>
 
   <div class="agent-strip" id="agentStrip" hidden>
     <span class="tag">协同</span>
-    <button type="button" id="btnSyncCtx">同步当前版本给 Agent</button>
-    <button type="button" data-ask="请结合我当前在 Duplex 工作台打开的活动版本，为海报大字提供 3 组更有冲击力的两行标题备选，并直接迭代其中最惊艳的一组到新版本。">拟 3 组新大字</button>
-    <button type="button" data-ask="请结合我当前在 Duplex 工作台打开的活动版本，润色并精简公众号正文段落节奏，保留真实事实后迭代为新版本。">润色正文</button>
-    <button type="button" data-ask="请基于当前项目的品牌 Logo 与调性，帮我尝试一套更具反差感、提气指数 ≥ 90 的 60-30-10 配色并迭代为新版本，方便我与上一版对比。">试一套高反差配色</button>
+    <button type="button" id="btnSyncCtx">同步给 Agent</button>
+    <div class="agent-prompts" id="agentPrompts"></div>
     <span class="save-state" id="saveState">正在连接工作台…</span>
+  </div>
+
+  <!-- Live Template Try-On Banner (non-destructive preview with current copy) -->
+  <div class="tryon-bar" id="tryOnBar" hidden>
+    <span id="tryOnMsg">正在用你的当前文案试排模板</span>
+    <div class="acts">
+      <button type="button" class="btn ghost xs" id="btnTryOnCancel">退出试排</button>
+      <button type="button" class="btn solid xs" id="btnTryOnApply">采用此视觉与版式</button>
+    </div>
   </div>
 
   <div class="conflict-bar" id="conflictBar" hidden>
@@ -87,7 +96,7 @@ const html = `<!DOCTYPE html>
   </div>
 
   <div class="stage">
-    <!-- VIEW 1: PRESS ROOM -->
+    <!-- ==================== VIEW 1: PRESS ROOM (Kept Strong) ==================== -->
     <div class="press-grid" id="viewPress">
       <aside class="rail kitrail">
         <section class="sec">
@@ -147,64 +156,199 @@ const html = `<!DOCTYPE html>
       </aside>
     </div>
 
-    <!-- VIEW 2: WRITING ROOM -->
-    <div class="write-grid" id="viewWrite" hidden>
-      <aside class="rail outline">
-        <section class="sec">
-          <h3>大纲</h3>
-          <ol class="toc" id="toc"></ol>
-        </section>
-        <section class="sec">
-          <h3>插入模块</h3>
-          <div class="inserts" id="inserts"></div>
-        </section>
-      </aside>
+    <!-- ==================== VIEW 2: REDESIGNED WRITING ROOM ==================== -->
+    <div class="write-shell" id="viewWrite" hidden>
+      <!-- Sub-header bar: adapts cleanly between Wide (Split) and Side Pane (Write | Preview) -->
+      <div class="w-subbar">
+        <div class="w-subbar-left">
+          <button type="button" class="btn ghost xs" id="btnToggleOutline" title="展开/收起大纲">大纲</button>
+          <div class="seg" id="writePaneTabs">
+            <button type="button" data-pane="edit" class="on">可视编辑</button>
+            <button type="button" data-pane="preview" class="narrow-only-tab">微信预览</button>
+            <button type="button" data-pane="markdown">MD 源码</button>
+          </div>
+          <div class="w-fmt-bar" id="fmtBar" aria-label="文本格式工具">
+            <button type="button" data-fmt="bold" title="加粗选中文字"><b>B</b></button>
+            <button type="button" data-fmt="mark" title="10% 点睛高亮"><em>高亮</em></button>
+            <button type="button" data-fmt="italic" title="斜体"><i>I</i></button>
+            <button type="button" data-fmt="link" title="插入外链尾注">链接</button>
+            <button type="button" data-fmt="code" title="行内代码">&lt;/&gt;</button>
+          </div>
+        </div>
+        <div class="w-subbar-right">
+          <div class="seg" id="articleStyleSeg" aria-label="推文版式流派"></div>
+          <button type="button" class="btn ghost xs" id="btnOpenInsert">＋ 插入</button>
+        </div>
+      </div>
 
-      <main class="desk" id="desk">
-        <div class="desk-head" id="deskHead">
-          <div class="desk-bar">
-            <div class="seg" id="fontSim">
-              <button type="button" data-font="ios" class="on">iPhone</button>
-              <button type="button" data-font="android">Android</button>
-            </div>
-            <div class="seg" id="editMode">
-              <button type="button" data-mode="visual" class="on">实景编辑</button>
-              <button type="button" data-mode="markdown">Markdown</button>
+      <div class="w-body" id="wBody">
+        <div class="w-outline-backdrop" id="outlineBackdrop" hidden></div>
+        <!-- Collapsible Left Outline Rail / Narrow Drawer -->
+        <aside class="w-outline" id="wOutline">
+          <div class="w-outline-head">
+            <span>文稿大纲</span>
+            <button type="button" class="btn ghost xs" id="btnCloseOutline">×</button>
+          </div>
+          <div class="w-outline-sec">
+            <h4>章节大纲</h4>
+            <ol class="toc" id="toc"></ol>
+          </div>
+          <div class="w-outline-sec">
+            <h4>与海报同步模块</h4>
+            <div class="sync-links" id="syncLinks">
+              <button type="button" data-focus-meta="opening">开篇导语</button>
+              <button type="button" data-jump-type="facts">活动信息</button>
+              <button type="button" data-jump-type="people">嘉宾名单</button>
+              <button type="button" data-jump-type="cta">行动结尾</button>
             </div>
           </div>
-          <div class="mobile-inserts" id="mobileInserts"></div>
-        </div>
-        <article class="phone" id="phone">
-          <header class="wx-head">
-            <h1 id="wxTitle" contenteditable="true" spellcheck="false"></h1>
-            <p><span id="wxOrg" contenteditable="true" spellcheck="false"></span><span class="wx-date" id="wxDate"></span></p>
-          </header>
-          <div id="page"></div>
-        </article>
-        <div class="md-box" id="mdBox" hidden>
-          <div class="md-title-row"><input id="mdTitle" type="text" placeholder="公众号标题" spellcheck="false" /></div>
-          <textarea class="md-area" id="mdArea" spellcheck="false"></textarea>
-        </div>
-      </main>
+          <div class="w-outline-sec">
+            <h4>60 · 30 · 10 落位</h4>
+            <ul class="placement" id="placement"></ul>
+          </div>
+        </aside>
 
-      <aside class="rail tools">
-        <section class="sec">
-          <h3>阅读节奏（随版本保存并导出）</h3>
-          <div class="tool-row"><span>字号</span><div class="seg sm" id="segSize"><button type="button" data-v="15">15</button><button type="button" data-v="16">16</button><button type="button" data-v="17">17</button></div></div>
-          <div class="tool-row"><span>行距</span><div class="seg sm" id="segLh"><button type="button" data-v="1.75">1.75</button><button type="button" data-v="1.85">1.85</button><button type="button" data-v="2">2.0</button></div></div>
+        <!-- Center Calm Editorial Writer (In-Place Block Editor + Markdown Mode) -->
+        <section class="w-editor-col" id="wEditorCol">
+          <div class="w-doc" id="wDoc">
+            <div class="w-doc-meta">
+              <div class="w-title-row">
+                <textarea id="edTitle" rows="2" placeholder="输入公众号推文标题…" spellcheck="false"></textarea>
+                <div class="w-title-meta">
+                  <span id="edTitleCount">0/42</span>
+                  <button type="button" class="w-mini-ai" id="btnAiTitles" title="请 Agent 拟 3 个高点击率标题">✦ 拟标题</button>
+                </div>
+              </div>
+              <div class="w-meta-grid">
+                <label class="w-inline-fld">
+                  <span>主办 / 账号名</span>
+                  <input id="edOrg" type="text" placeholder="组织或公众号名称" />
+                </label>
+                <label class="w-inline-fld">
+                  <span>开篇小标 <i class="sync-pill">同步海报</i></span>
+                  <input id="edKicker" type="text" placeholder="如：FDE 实操公开课" />
+                </label>
+              </div>
+              <label class="w-inline-fld">
+                <span>开篇导语（进入推文开篇与海报导读） <i class="sync-pill">同步海报</i></span>
+                <textarea id="edHook" rows="2" placeholder="用一两句话点出为什么值得点开…" spellcheck="false"></textarea>
+              </label>
+              <details class="w-more-meta">
+                <summary>微信分享摘要与期号设置 <span class="sync-pill" id="digestBadge" hidden>已自定义摘要</span></summary>
+                <div class="w-more-meta-body">
+                  <label class="w-inline-fld">
+                    <span>订阅消息 / 好友转发摘要（留空则自动使用导语）</span>
+                    <textarea id="edDigest" rows="2" placeholder="控制在 45 字以内效果最佳…" spellcheck="false"></textarea>
+                  </label>
+                  <label class="w-inline-fld">
+                    <span>系列期号</span>
+                    <input id="edSeries" type="text" placeholder="如：OPEN CLASS · NO.042" />
+                  </label>
+                </div>
+              </details>
+            </div>
+
+            <!-- Structured In-Place Block List -->
+            <div class="w-blocks" id="wBlocks"></div>
+
+            <!-- Quick Bottom Insert Bar -->
+            <div class="w-add-strip">
+              <span class="w-add-label">＋ 添加模块</span>
+              <div class="w-add-chips" id="wAddChips"></div>
+            </div>
+          </div>
+
+          <!-- Markdown Bidirectional Mode -->
+          <div class="md-box" id="mdBox" hidden>
+            <div class="md-title-row"><input id="mdTitle" type="text" placeholder="公众号标题" spellcheck="false" /></div>
+            <div class="md-hint-row">Markdown 源码 · 与可视块编辑实时双向同步（支持 <code>##</code> <code>**加粗**</code> <code>==高亮==</code> <code>:::metrics</code> <code>:::callout</code> <code>:::gallery</code>）</div>
+            <textarea class="md-area" id="mdArea" spellcheck="false"></textarea>
+          </div>
         </section>
-        <section class="sec">
-          <h3>色彩落位</h3>
-          <ul class="placement" id="placement"></ul>
-        </section>
-        <section class="sec">
-          <h3>微信粘贴体检</h3>
-          <ul class="checks" id="checks"></ul>
-        </section>
-      </aside>
+
+        <!-- Right Independent Live 390px WeChat Preview Pane -->
+        <aside class="w-preview-col" id="wPreviewCol">
+          <div class="pv-head">
+            <div class="seg" id="pvViewSeg">
+              <button type="button" data-pv="article" class="on">微信正文</button>
+              <button type="button" data-pv="feed">订阅消息</button>
+              <button type="button" data-pv="share">好友转发</button>
+            </div>
+            <div class="pv-rhythm" id="pvRhythm">
+              <div class="seg sm" id="fontSim">
+                <button type="button" data-font="ios" class="on">iOS</button>
+                <button type="button" data-font="android">安卓</button>
+              </div>
+              <div class="seg sm" id="segSize">
+                <button type="button" data-v="15">15</button>
+                <button type="button" data-v="16">16</button>
+                <button type="button" data-v="17">17</button>
+              </div>
+              <div class="seg sm" id="segLh">
+                <button type="button" data-v="1.75">1.75</button>
+                <button type="button" data-v="1.85">1.85</button>
+                <button type="button" data-v="2">2.0</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pv-stage" id="pvStage">
+            <!-- Subview 1: Real 390px WeChat Article -->
+            <div id="pvArticleWrap" class="pv-center">
+              <article class="phone" id="phone">
+                <header class="wx-head">
+                  <h1 id="wxTitle"></h1>
+                  <p><span id="wxOrg"></span><span class="wx-date" id="wxDate"></span></p>
+                </header>
+                <div id="page"></div>
+              </article>
+            </div>
+
+            <!-- Subview 2: Subscriptions Feed 2.35:1 Card -->
+            <div id="pvFeedWrap" class="pv-center" hidden>
+              <div class="wx-sim-note">微信「订阅号消息」信息流实景预览（2.35:1 头图）</div>
+              <div class="wx-feed-card" id="wxFeedCard"></div>
+            </div>
+
+            <!-- Subview 3: Forward to Friend 1:1 Share Card -->
+            <div id="pvShareWrap" class="pv-center" hidden>
+              <div class="wx-sim-note">微信「转发给好友 / 微信群」实景卡片（取头图中央 1:1 区域）</div>
+              <div class="wx-share-wrap" id="wxShareCard"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Sticky Bottom Status & Human-Language Publish Audit Bar -->
+      <footer class="w-statusbar">
+        <div class="w-stats-text" id="wStatsText">0 字 · 约 1 分钟</div>
+        <button type="button" class="w-audit-btn" id="btnAuditToggle">发布体检</button>
+        <div class="w-status-acts">
+          <button type="button" class="btn ghost xs" id="btnCopyTitleFoot">复制标题</button>
+          <button type="button" class="btn ghost xs" id="btnCopyDigest">复制摘要</button>
+        </div>
+      </footer>
+
+      <!-- Expandable Publish Audit Popover -->
+      <div class="w-audit-drawer" id="auditDrawer" hidden>
+        <div class="w-audit-head">
+          <b>发布前体检与排版建议</b>
+          <button type="button" class="btn ghost xs" id="btnAuditClose">关闭</button>
+        </div>
+        <div class="w-audit-cols">
+          <div>
+            <h5>内容与阅读提醒</h5>
+            <ul class="audit-warnings" id="auditWarnings"></ul>
+          </div>
+          <div>
+            <h5>微信后台纯内联安全项</h5>
+            <ul class="checks" id="checks"></ul>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- VIEW 3: VERSION TIMELINE, DIFF & SELECTIVE ADOPT -->
+    <!-- ==================== VIEW 3: VERSION TIMELINE, DIFF & SELECTIVE ADOPT ==================== -->
     <div class="compare-grid" id="viewCompare" hidden>
       <aside class="rev-rail" id="revRail"></aside>
       <main class="compare-stage" id="cmpStage">
@@ -229,12 +373,43 @@ const html = `<!DOCTYPE html>
 
   <div class="export-tray" id="exportTray" hidden></div>
 
+  <!-- Insert Block Popover Modal (triggered by + 插入 or / slash) -->
+  <dialog class="modal modal-insert" id="insertDialog">
+    <div class="modal-head">
+      <h4>插入推文模块</h4>
+      <button type="button" class="btn ghost xs" id="insertClose">关闭</button>
+    </div>
+    <div class="insert-grid" id="insertDialogGrid"></div>
+  </dialog>
+
+  <!-- 10-Template Gallery Modal -->
+  <dialog class="modal modal-wide" id="tplDialog">
+    <div class="modal-head">
+      <div>
+        <h4>Duplex 宣传模板库 · 10 个视觉世界</h4>
+        <p class="tpl-sub">每套模板均含经 OKLCH 验证的 60-30-10 配色、独立母题、海报版式与专属公众号流派</p>
+      </div>
+      <button type="button" class="btn ghost xs" id="tplClose">关闭</button>
+    </div>
+    <div class="tpl-cats" id="tplCats"></div>
+    <div class="tpl-grid" id="tplGrid"></div>
+    <div class="tpl-foot" id="tplFoot">
+      <div class="tpl-selected-info" id="tplSelInfo">点选任意模板，可即时试排、仅套用视觉或新建项目</div>
+      <div class="tpl-foot-acts">
+        <button type="button" class="btn ghost xs" id="btnTplNewBlank">空白新建</button>
+        <button type="button" class="btn ghost xs" id="btnTplTryOn">实时试排</button>
+        <button type="button" class="btn ghost" id="btnTplStyleOnly">仅套用视觉</button>
+        <button type="button" class="btn solid" id="btnTplCreate">基于模板新建</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- In-app Snapshot Dialog (sandbox-safe, replaces window.prompt) -->
   <dialog class="modal" id="commitDialog">
     <form id="commitForm">
       <h4 id="commitTitle">归档版本快照</h4>
       <p>将当前草稿冻结为一个不可变版本，方便随时对比、选择性采用或回滚。</p>
-      <input id="commitNote" type="text" maxlength="120" placeholder="可选备注（留空则根据改动自动生成，如：夜场配色与标题优化）" />
+      <input id="commitNote" type="text" maxlength="120" placeholder="可选备注（留空则根据改动自动生成，如：改用技术快报版式与新标题）" />
       <div class="modal-acts">
         <button type="button" class="btn ghost" id="commitCancel">取消</button>
         <button type="submit" class="btn solid">保存快照</button>

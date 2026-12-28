@@ -37127,6 +37127,15 @@ function lift({ c60, c30, c10 }) {
   if (hueSep < 30 && b.c >= 0.03) notes.push("30 \u4E0E 10 \u8272\u76F8\u8FC7\u8FD1\uFF0C\u50CF\u540C\u4E00\u79CD\u989C\u8272");
   return { score: clamp(score, 0, 100), notes };
 }
+function safeMuted(fg, bg, t, min = 4.5) {
+  let k = t;
+  let col = mix(fg, bg, k);
+  while (k > 0.04 && contrast(col, bg) < min) {
+    k = Math.max(0, k - 0.06);
+    col = mix(fg, bg, k);
+  }
+  return col;
+}
 function tokens({ c60, c30, c10 }) {
   const g = hexToOklch(c60), m = hexToOklch(c30);
   const dark60 = g.l < 0.6;
@@ -37146,248 +37155,58 @@ function tokens({ c60, c30, c10 }) {
     on30,
     on10,
     dark60,
-    muted60: mix(on60, c60, 0.36),
-    rule60: mix(on60, c60, 0.8),
-    muted30: mix(on30, c30, 0.3),
+    muted60: safeMuted(on60, c60, 0.34, 4.5),
+    rule60: mix(on60, c60, 0.78),
+    muted30: safeMuted(on30, c30, 0.28, 4.5),
     // the spark may be used as text only when it truly reads at display size
     sparkAsText: contrast(c10, c60) >= 3,
     sparkOn30: contrast(c10, c30) >= 3,
     paper,
     body,
     deep,
-    bodyMuted: mix(body, paper, 0.42),
+    bodyMuted: safeMuted(body, paper, 0.4, 4.6),
     rulePaper: mix(body, paper, 0.85),
     tintPaper: mix(c60, paper, dark60 ? 0.88 : yellowZone ? 0.66 : 0.44)
   };
 }
 
-// ../studio/public/src/system/scenes.js
-var svg = (s) => `data:image/svg+xml;utf8,${encodeURIComponent(s)}`;
-var LOGO_LOOP = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80"><g fill="#2E3BFF"><polygon points="8,72 34,8 52,8 26,72"/><polygon points="40,72 66,8 84,8 58,72"/></g><text x="100" y="58" font-family="Helvetica Neue, Arial" font-weight="800" font-size="46" letter-spacing="2" fill="#2E3BFF">LOOP</text></svg>`);
-var LOGO_ROBO = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 80"><g fill="#1F3FD6"><rect x="6" y="6" width="32" height="32" rx="4"/><rect x="42" y="6" width="32" height="32" rx="16"/><rect x="6" y="42" width="32" height="32" rx="16"/><rect x="42" y="42" width="32" height="32" rx="4"/></g><text x="90" y="56" font-family="Futura, Helvetica Neue, Arial" font-weight="800" font-size="38" fill="#1F3FD6">ROBO\xB7FIELD</text></svg>`);
-var LOGO_LIGHT = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 80"><g fill="#3B1E5E"><path d="M8 74 V44 A26 26 0 0 1 60 44 V74 Z"/><path d="M20 74 V48 A14 14 0 0 1 48 48 V74 Z" fill="#fff"/><rect x="31" y="6" width="6" height="16"/></g><text x="76" y="56" font-family="Songti SC, serif" font-weight="900" font-size="38" fill="#3B1E5E">\u706F\u5854\u8BFB\u4E66\u4F1A</text></svg>`);
-var LOGO_SOUND = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 80"><g fill="#141519"><polygon points="8,72 42,8 76,72 56,72 42,42 28,72"/><polygon points="42,52 50,72 34,72" fill="#FF3B1F"/></g><text x="92" y="57" font-family="Helvetica Neue, Arial" font-weight="800" font-size="38" letter-spacing="3" fill="#141519">SONIC\xB707</text></svg>`);
-var SCENES = [
-  {
-    id: "zjuai",
-    label: "\u5B66\u672F\u516C\u5F00\u8BFE",
-    org: "\u6D59\u6C5F\u5927\u5B66\u5B66\u751F\u4EBA\u5DE5\u667A\u80FD\u534F\u4F1A",
-    orgEn: "ZJUAI",
-    logo: "/brand/logo_blue_horizontal.png",
-    kit: { c60: "#DCEAF8", c30: "#0B2A5B", c10: "#FF7489", grammar: "arc", voice: "swiss", seed: 11 },
-    kicker: "FDE \u5B9E\u64CD\u516C\u5F00\u8BFE",
-    series: "OPEN CLASS \xB7 NO.042",
-    headline: "\u628A Agent\n\u9001\u4E0A\u751F\u4EA7\u7EBF",
-    keyword: "\u751F\u4EA7\u7EBF",
-    title: "\u5F53 Demo \u4E0D\u518D\u503C\u94B1\uFF1A\u524D\u7EBF\u90E8\u7F72\u5DE5\u7A0B\u5E08\u5982\u4F55\u628A Agent \u9001\u4E0A\u751F\u4EA7\u73AF\u5883\uFF1F",
-    hook: "\u4E24\u5929\u5199\u5B8C\u7684 Demo \u4E3A\u4F55\u6491\u4E0D\u8FC7 48 \u5C0F\u65F6\uFF1F\u4E24\u4F4D\u4E00\u7EBF\u5DE5\u7A0B\u5E08\u62C6\u89E3\u8BC4\u6D4B\u4F53\u7CFB\u3001\u6743\u9650\u62A4\u680F\u4E0E\u56DE\u6EDA\u67B6\u6784\u3002",
-    date: { y: "2026", md: "12.28", weekday: "\u5468\u4E00", time: "19:30 \u2014 21:30" },
-    place: "\u817E\u8BAF\u4F1A\u8BAE 842-910-335",
-    people: [
-      { name: "\u6797\u81F4\u8FDC", role: "\u524D\u7EBF\u90E8\u7F72\u67B6\u6784\u5E08" },
-      { name: "\u6C88\u6E05\u79BE", role: "AI \u4EA7\u54C1\u8BBE\u8BA1\u8D1F\u8D23\u4EBA" }
-    ],
-    cta: "\u626B\u7801\u9501\u5B9A\u5E2D\u4F4D\u4E0E\u56DE\u653E",
-    qr: "/brand/qr_zjuai.png",
-    article: [
-      { t: "p", x: "\u8FC7\u53BB\u5341\u4E8C\u4E2A\u6708\uFF0CAI \u5708\u6700\u4E0D\u7F3A\u7684\u5C31\u662F\u201C\u4E24\u5C0F\u65F6\u590D\u523B\u67D0\u72EC\u89D2\u517D\u4EA7\u54C1\u201D\u7684\u77ED\u89C6\u9891\u3002\u4F46\u53EA\u8981\u4F60\u771F\u7684\u628A\u4E00\u4E2A Agent \u653E\u8FDB\u771F\u5B9E\u4E1A\u52A1\u91CC\u8DD1\u4E0A\u4E24\u5468\uFF0C\u5C31\u4F1A\u53D1\u73B0\uFF1A**\u6F14\u793A\u6210\u529F\u4E0E\u751F\u4EA7\u53EF\u7528\u4E4B\u95F4\uFF0C\u9694\u7740\u4E00\u6574\u6761\u5CE1\u8C37\u3002**" },
-      { t: "facts" },
-      { t: "h2", x: "\u4E3A\u4EC0\u4E48\u201C\u80FD\u8DD1\u901A\u201D\u53CD\u800C\u6700\u5371\u9669" },
-      { t: "p", x: "\u5728\u6821\u56ED\u9879\u76EE\u548C\u9ED1\u5BA2\u677E\u91CC\uFF0C\u6211\u4EEC\u4E60\u60EF\u7528\u6700\u5E72\u51C0\u7684\u8F93\u5165\u53BB\u9A8C\u8BC1\u6700\u7406\u60F3\u7684\u8DEF\u5F84\u3002\u4E00\u65E6\u6A21\u578B\u5728\u4E09\u6B21\u6D4B\u8BD5\u91CC\u5410\u51FA\u6F02\u4EAE\u7ED3\u679C\uFF0C\u56E2\u961F\u4FBF\u6025\u7740\u52A0\u529F\u80FD\u3001\u63A5\u66F4\u591A\u5DE5\u5177\u3002" },
-      { t: "p", x: "\u6CA1\u6709\u81EA\u52A8\u5316\u56DE\u5F52\u57FA\u7EBF\uFF0C\u4EFB\u4F55\u4E00\u6B21 System Prompt \u5FAE\u8C03\u90FD\u662F\u76F2\u98DE\u3002\u5C24\u5176\u5728\u4E2D\u82F1\u6587\u6DF7\u6392\u3001\u957F\u8868\u683C\u89E3\u6790\u548C\u591A\u8F6E\u5DE5\u5177\u8C03\u7528\u573A\u666F\u4E0B\uFF0C\u6A21\u578B\u5E38\u5E38\u5728\u4F60\u6CA1\u6CE8\u610F\u7684\u89D2\u843D\u6084\u6084\u4E22\u6389\u5173\u952E\u5B57\u6BB5\u3002" },
-      { t: "quote", x: "\u51E1\u662F\u65E0\u6CD5\u88AB\u7A33\u5B9A\u590D\u73B0\u548C\u91CF\u5316\u7684\u201C\u53D8\u806A\u660E\u201D\uFF0C\u5728\u751F\u4EA7\u73AF\u5883\u91CC\u90FD\u7B49\u540C\u4E8E\u4E0D\u53EF\u63A7\u7684\u968F\u673A\u6F02\u79FB\u3002", by: "\u6797\u81F4\u8FDC" },
-      { t: "h2", x: "\u56DB\u9053\u751F\u4EA7\u7EA7\u4EA4\u4ED8\u95F8\u95E8" },
-      { t: "list", items: ["\u53EA\u8BFB\u63A2\u7D22\u5C42\uFF1A\u5141\u8BB8\u9AD8\u9891\u5E76\u884C\u68C0\u7D22\u4E0E\u8349\u7A3F\u751F\u6210\uFF0C\u5931\u8D25\u53EF\u968F\u65F6\u91CD\u8BD5\u3002", "\u7ED3\u6784\u6821\u9A8C\u5C42\uFF1A\u7528\u786E\u5B9A\u6027\u4EE3\u7801\u6821\u9A8C\u5FC5\u586B\u5B57\u6BB5\u4E0E\u5B57\u6570\u7EA2\u7EBF\u3002", "\u5B9A\u5411\u7CBE\u4FEE\u73AF\uFF1A\u53EA\u8FD4\u56DE\u7CBE\u786E\u8BCA\u65AD\uFF0C\u907F\u514D\u6574\u7BC7\u91CD\u5199\u5BFC\u81F4\u65E7\u7528\u4F8B\u9000\u5316\u3002", "\u4EBA\u5DE5\u7B7E\u53D1\u5C42\uFF1A\u6240\u6709\u5BF9\u5916\u7FA4\u53D1\u4E0E\u6743\u9650\u53D8\u66F4\uFF0C\u5FC5\u987B\u7ECF\u4EBA\u5DE5\u4E8C\u6B21\u786E\u8BA4\u3002"] },
-      { t: "h2", x: "\u4F60\u4F1A\u5E26\u8D70\u4EC0\u4E48" },
-      { t: "p", x: "\u4E00\u4EFD\u53EF\u76F4\u63A5\u590D\u7528\u7684**\u6700\u5C0F\u8BC4\u6D4B\u811A\u672C\u6A21\u677F**\u3001\u4E00\u4EFD\u6545\u969C\u590D\u76D8\u6E05\u5355\uFF0C\u4EE5\u53CA\u4ECE\u8BFE\u7A0B\u4F5C\u4E1A\u5347\u7EA7\u4E3A FDE \u5DE5\u7A0B\u4F5C\u54C1\u96C6\u7684\u5B8C\u6574\u6587\u6863\u7ED3\u6784\u3002" },
-      { t: "people" },
-      { t: "cta" }
-    ]
-  },
-  {
-    id: "loop",
-    label: "\u9ED1\u5BA2\u677E\u591C\u573A",
-    org: "LOOP \u9020\u7269\u793E",
-    orgEn: "LOOP",
-    logo: LOGO_LOOP,
-    kit: { c60: "#111318", c30: "#2E3BFF", c10: "#D9FF3D", grammar: "slant", voice: "night", seed: 4 },
-    kicker: "48H \u901A\u5BB5\u9ED1\u5BA2\u677E",
-    series: "NIGHT SHIFT \xB7 S03",
-    headline: "48 \u5C0F\u65F6\n\u628A\u60F3\u6CD5\u710A\u6210\u4EA7\u54C1",
-    keyword: "48",
-    title: "\u901A\u5BB5\u9020\u7269 S03\uFF1A48 \u5C0F\u65F6\uFF0C\u628A\u4E00\u4E2A\u60F3\u6CD5\u710A\u6210\u80FD\u7528\u7684\u4EA7\u54C1",
-    hook: "\u4E0D\u6BD4 PPT\uFF0C\u53EA\u6BD4\u80FD\u8DD1\u7684\u4E1C\u897F\u3002\u4E09\u4EBA\u4E00\u961F\uFF0C\u51CC\u6668\u4E09\u70B9\u6709\u591C\u5BB5\uFF0C\u5468\u65E5\u4E2D\u5348\u73B0\u573A\u8DEF\u6F14\u3002",
-    date: { y: "2027", md: "01.16", weekday: "\u5468\u4E94", time: "20:00 \u5F00\u710A \xB7 48H" },
-    place: "\u897F\u6EAA\u56ED\u533A 3 \u53F7\u697C \xB7 \u5730\u4E0B\u521B\u5BA2\u5C42",
-    people: [
-      { name: "\u5468\u91CE", role: "\u8BC4\u59D4 \xB7 \u72EC\u7ACB\u5F00\u53D1\u8005" },
-      { name: "Mira Chen", role: "\u8BC4\u59D4 \xB7 \u786C\u4EF6\u521B\u4E1A\u8005" }
-    ],
-    cta: "\u626B\u7801\u7EC4\u961F\u62A5\u540D",
-    qr: "/brand/qr_zjuai.png",
-    article: [
-      { t: "p", x: "\u89C4\u5219\u53EA\u6709\u4E00\u6761\uFF1A**\u5468\u65E5\u4E2D\u5348 12 \u70B9\uFF0C\u684C\u4E0A\u5FC5\u987B\u6709\u4E00\u4E2A\u80FD\u8DD1\u7684\u4E1C\u897F\u3002**\u4E0D\u6536 PPT\uFF0C\u4E0D\u6536\u6982\u5FF5\u89C6\u9891\u3002" },
-      { t: "facts" },
-      { t: "metrics", items: [{ v: "48H", l: "\u8FDE\u7EED\u5F00\u653E\u521B\u5BA2\u5C42" }, { v: "3\u4EBA", l: "\u6BCF\u961F\u4E0A\u9650\uFF0C\u73B0\u573A\u53EF\u7EC4\u961F" }, { v: "0\u4EFD", l: "PPT\uFF0C\u53EA\u770B\u771F\u673A\u8DEF\u6F14" }] },
-      { t: "h2", x: "\u6211\u4EEC\u51C6\u5907\u4E86\u4EC0\u4E48" },
-      { t: "list", items: ["24 \u5C0F\u65F6\u5F00\u653E\u7684\u710A\u53F0\u30013D \u6253\u5370\u673A\u4E0E\u793A\u6CE2\u5668\u3002", "\u6BCF\u961F 200 \u5143\u4E91\u7B97\u529B\u989D\u5EA6\u4E0E\u4E24\u5757\u5F00\u53D1\u677F\u3002", "\u51CC\u6668\u4E09\u70B9\u7684\u591C\u5BB5\uFF0C\u4EE5\u53CA\u80FD\u7761\u4E24\u5C0F\u65F6\u7684\u61D2\u4EBA\u6C99\u53D1\u3002"] },
-      { t: "quote", x: "\u6700\u597D\u7684\u4F5C\u54C1\uFF0C\u5F80\u5F80\u8BDE\u751F\u5728\u7B2C\u4E8C\u4E2A\u51CC\u6668\u4E09\u70B9\u4E4B\u540E\u3002", by: "\u5468\u91CE" },
-      { t: "h2", x: "\u600E\u4E48\u7EC4\u961F" },
-      { t: "p", x: "\u4E09\u4EBA\u4E00\u961F\uFF0C\u81F3\u5C11\u4E00\u4F4D\u4F1A\u5199\u4EE3\u7801\u3002\u6CA1\u6709\u961F\u4F0D\u4E5F\u53EF\u4EE5\u5355\u72EC\u62A5\u540D\uFF0C\u6211\u4EEC\u4F1A\u5728\u5F00\u5E55\u591C\u5E2E\u4F60\u64AE\u5408\u3002" },
-      { t: "people" },
-      { t: "cta" }
-    ]
-  },
-  {
-    id: "robo",
-    label: "\u793E\u56E2\u62DB\u65B0",
-    org: "ROBO\xB7FIELD \u673A\u5668\u4EBA\u793E",
-    orgEn: "ROBO",
-    logo: LOGO_ROBO,
-    kit: { c60: "#FFD43B", c30: "#1F3FD6", c10: "#FF4F7B", grammar: "bands", voice: "pop", seed: 9 },
-    kicker: "\u6625\u5B63\u62DB\u65B0 \xB7 \u767E\u56E2\u5927\u6218",
-    series: "SPRING RECRUIT 2027",
-    headline: "\u6765\u9020\u4E00\u53F0\n\u4F1A\u8DD1\u7684\u4E1C\u897F",
-    keyword: "\u4F1A\u8DD1",
-    title: "\u673A\u5668\u4EBA\u793E\u6625\u5B63\u62DB\u65B0\uFF1A\u4E0D\u7528\u4F1A\u7F16\u7A0B\uFF0C\u53EA\u8981\u4F60\u60F3\u9020\u4E00\u53F0\u4F1A\u8DD1\u7684\u4E1C\u897F",
-    hook: "\u96F6\u57FA\u7840\u4E5F\u6B22\u8FCE\u3002\u7B2C\u4E00\u4E2A\u6708\uFF0C\u4F60\u4F1A\u4EB2\u624B\u710A\u51FA\u4E00\u53F0\u80FD\u5FAA\u8FF9\u7684\u5C0F\u8F66\u3002",
-    date: { y: "2027", md: "02.25", weekday: "\u5468\u56DB", time: "14:00 \u2014 18:00" },
-    place: "\u7D2B\u91D1\u6E2F \xB7 \u4E1C\u533A\u5927\u8349\u576A B12 \u644A\u4F4D",
-    people: [
-      { name: "\u8BB8\u4E00\u5E06", role: "\u793E\u957F \xB7 \u673A\u68B0 21 \u7EA7" },
-      { name: "\u6E29\u67E0", role: "\u6280\u672F\u90E8 \xB7 \u63A7\u5236 22 \u7EA7" }
-    ],
-    cta: "\u626B\u7801\u52A0\u5165\u62DB\u65B0\u7FA4",
-    qr: "/brand/qr_zjuai.png",
-    article: [
-      { t: "p", x: "\u4F60\u4E0D\u9700\u8981\u4F1A\u7F16\u7A0B\uFF0C\u4E5F\u4E0D\u9700\u8981\u61C2\u7535\u8DEF\u3002**\u4F60\u53EA\u9700\u8981\u60F3\u9020\u4E00\u53F0\u4F1A\u8DD1\u7684\u4E1C\u897F\u3002**" },
-      { t: "facts" },
-      { t: "h2", x: "\u7B2C\u4E00\u4E2A\u6708\u4F60\u4F1A\u505A\u4EC0\u4E48" },
-      { t: "list", items: ["\u7B2C\u4E00\u5468\uFF1A\u62C6\u4E00\u53F0\u65E7\u626B\u5730\u673A\u5668\u4EBA\uFF0C\u770B\u61C2\u5B83\u7684\u9AA8\u67B6\u3002", "\u7B2C\u4E8C\u5468\uFF1A\u5B66\u4F1A\u710A\u63A5\uFF0C\u70B9\u4EAE\u7B2C\u4E00\u9897 LED\u3002", "\u7B2C\u56DB\u5468\uFF1A\u5E26\u7740\u81EA\u5DF1\u7684\u5FAA\u8FF9\u5C0F\u8F66\u53C2\u52A0\u793E\u5185\u8D5B\u3002"] },
-      { t: "quote", x: "\u6211\u5927\u4E00\u8FDB\u793E\u65F6\u8FDE\u87BA\u4E1D\u5200\u90FD\u62FF\u4E0D\u7A33\uFF0C\u73B0\u5728\u5728\u5E26\u961F\u6253\u5168\u56FD\u8D5B\u3002", by: "\u8BB8\u4E00\u5E06" },
-      { t: "people" },
-      { t: "cta" }
-    ]
-  },
-  {
-    id: "salon",
-    label: "\u8BFB\u4E66\u4F1A",
-    org: "\u706F\u5854\u8BFB\u4E66\u4F1A",
-    orgEn: "LIGHTHOUSE",
-    logo: LOGO_LIGHT,
-    kit: { c60: "#ECE5F7", c30: "#3B1E5E", c10: "#FF8A3D", grammar: "truchet", voice: "serif", seed: 21 },
-    kicker: "\u6162\u8BFB\u591C \xB7 \u7B2C 12 \u591C",
-    series: "SLOW READING \xB7 NO.12",
-    headline: "\u57CE\u5E02\u662F\n\u88AB\u8BB2\u8FF0\u7684\u8BB0\u5FC6",
-    keyword: "\u8BB0\u5FC6",
-    title: "\u6162\u8BFB\u591C\u7B2C 12 \u591C\uFF5C\u300A\u770B\u4E0D\u89C1\u7684\u57CE\u5E02\u300B\uFF1A\u6211\u4EEC\u5982\u4F55\u8BB2\u8FF0\u4E00\u5EA7\u57CE\u5E02",
-    hook: "\u5361\u5C14\u7EF4\u8BFA\u5199\u4E86 55 \u5EA7\u57CE\u5E02\uFF0C\u5176\u5B9E\u90FD\u5728\u5199\u5A01\u5C3C\u65AF\u3002\u8FD9\u4E00\u591C\uFF0C\u6211\u4EEC\u5404\u81EA\u5E26\u6765\u4E00\u5EA7\u201C\u770B\u4E0D\u89C1\u7684\u57CE\u5E02\u201D\u3002",
-    date: { y: "2027", md: "01.09", weekday: "\u5468\u516D", time: "14:00 \u2014 16:30" },
-    place: "\u6653\u98CE\u4E66\u5C4B \xB7 \u4E8C\u697C\u957F\u684C",
-    people: [
-      { name: "\u9648\u9ED8", role: "\u9886\u8BFB\u4EBA \xB7 \u6BD4\u8F83\u6587\u5B66\u535A\u58EB\u751F" }
-    ],
-    cta: "\u626B\u7801\u9884\u7EA6\u5EA7\u4F4D\uFF08\u9650 24 \u5E2D\uFF09",
-    qr: "/brand/qr_zjuai.png",
-    article: [
-      { t: "p", x: "\u9A6C\u53EF\xB7\u6CE2\u7F57\u5411\u5FFD\u5FC5\u70C8\u63CF\u8FF0\u4E86 55 \u5EA7\u57CE\u5E02\u3002\u8BFB\u5230\u6700\u540E\u624D\u53D1\u73B0\uFF0C**\u6BCF\u4E00\u5EA7\u90FD\u662F\u5A01\u5C3C\u65AF\u3002**" },
-      { t: "facts" },
-      { t: "h2", x: "\u8FD9\u4E00\u591C\u600E\u4E48\u8BFB" },
-      { t: "p", x: "\u8BF7\u63D0\u524D\u8BFB\u5B8C\u201C\u57CE\u5E02\u4E0E\u8BB0\u5FC6\u201D\u201C\u57CE\u5E02\u4E0E\u7B26\u53F7\u201D\u4E24\u7EC4\u3002\u5230\u573A\u540E\uFF0C\u6BCF\u4EBA\u7528\u4E09\u5206\u949F\u8BB2\u4E00\u5EA7\u4F60\u8BB0\u5FC6\u91CC\u7684\u57CE\u5E02\u2014\u2014\u4E0D\u5FC5\u771F\u5B9E\u5B58\u5728\u3002" },
-      { t: "quote", x: "\u8BB0\u5FC6\u4E2D\u7684\u5F62\u8C61\u4E00\u65E6\u88AB\u8BCD\u8BED\u56FA\u5B9A\u4F4F\uFF0C\u5C31\u88AB\u62B9\u6389\u4E86\u3002", by: "\u5361\u5C14\u7EF4\u8BFA" },
-      { t: "people" },
-      { t: "cta" }
-    ]
-  },
-  {
-    id: "sonic",
-    label: "\u7A7A\u95F4\u58F0\u666F\u5C55",
-    org: "SONIC\xB707 \u58F0\u666F\u5B9E\u9A8C\u5BA4",
-    orgEn: "SONIC",
-    logo: LOGO_SOUND,
-    kit: { c60: "#F5F6F8", c30: "#141519", c10: "#FF3B1F", grammar: "prism", voice: "swiss", seed: 17 },
-    kicker: "\u58F0\u97F3\u5EFA\u7B51\u53CC\u5E74\u5C55 \xB7 \u7279\u573A",
-    series: "EXHIBITION \xB7 NO.07",
-    headline: "\u542C\u89C1\u6DF7\u51DD\u571F\n\u91CC\u7684\u56DE\u58F0",
-    keyword: "\u56DE\u58F0",
-    title: "SONIC\xB707 \u7A7A\u95F4\u58F0\u666F\u5C55\uFF1A16 \u58F0\u9053\u91CD\u6784\u4E00\u5EA7\u65E7\u5382\u623F\u7684\u547C\u5438",
-    hook: "\u6CA1\u6709\u5C4F\u5E55\u4E0E\u89E3\u8BF4\u724C\u3002\u8D70\u8FDB 900 \u5E73\u7C73\u5DE5\u4E1A\u7B52\u4ED3\uFF0C\u5728 16 \u58F0\u9053\u58F0\u573A\u4E2D\u611F\u53D7\u5EFA\u7B51\u6750\u8D28\u672C\u8EAB\u53D1\u51FA\u7684\u4F4E\u9891\u5171\u632F\u3002",
-    date: { y: "2027", md: "03.14", weekday: "\u5468\u65E5", time: "15:00 \u2014 20:00" },
-    place: "\u8FD0\u6CB3\u5DE5\u4E1A\u9057\u5B58 \xB7 4 \u53F7\u7B52\u4ED3",
-    people: [
-      { name: "\u9646\u95FB\u58F0", role: "\u7B56\u5C55\u4EBA \xB7 \u58F0\u97F3\u827A\u672F\u5BB6" },
-      { name: "Kengo Sato", role: "\u7A7A\u95F4\u58F0\u5B66\u8BBE\u8BA1" }
-    ],
-    cta: "\u626B\u7801\u9884\u7EA6\u514D\u8D39\u5165\u573A\u65F6\u6BB5",
-    qr: "/brand/qr_zjuai.png",
-    article: [
-      { t: "p", x: "\u7EDD\u5927\u591A\u6570\u5C55\u89C8\u8981\u6C42\u4F60\u7528\u773C\u775B\u5FEB\u901F\u6D88\u8D39\u3002\u8FD9\u4E00\u6B21\uFF0C\u6211\u4EEC\u628A\u7B52\u4ED3\u91CC\u7684\u706F\u5149\u538B\u5230\u6700\u4F4E\uFF0C**\u53EA\u7559\u4E0B\u58F0\u97F3\u5728\u6DF7\u51DD\u571F\u5899\u9762\u4E4B\u95F4\u53CD\u5C04\u7684\u771F\u5B9E\u8F68\u8FF9\u3002**" },
-      { t: "facts" },
-      { t: "metrics", items: [{ v: "16ch", l: "\u73AF\u5F62\u7A7A\u95F4\u626C\u58F0\u9635\u5217" }, { v: "42min", l: "\u5B8C\u6574\u58F0\u666F\u5FAA\u73AF\u65F6\u957F" }, { v: "60\u4EBA", l: "\u5355\u573A\u6700\u5927\u5165\u573A\u4EBA\u6570" }] },
-      { t: "h2", x: "\u4E09\u4E2A\u4E0D\u53EF\u9519\u8FC7\u7684\u542C\u89C9\u5750\u6807" },
-      { t: "list", items: ["\u5317\u4FA7\u94A2\u68AF\uFF1A\u91D1\u5C5E\u6276\u624B\u88AB\u4F4E\u9891\u58F0\u6CE2\u76F4\u63A5\u9A71\u52A8\uFF0C\u4F38\u624B\u53EF\u89E6\u78B0\u632F\u52A8\u3002", "\u4E2D\u592E\u7A79\u9876\uFF1A\u7AD9\u5728\u51E0\u4F55\u5706\u5FC3\uFF0C\u56DE\u58F0\u5EF6\u8FDF\u7CBE\u786E\u62C9\u957F\u81F3 3.8 \u79D2\u3002", "\u5357\u5899\u6697\u5BA4\uFF1A\u6536\u5F55\u4E86\u8FD1\u4E09\u5341\u5E74\u8FD0\u6CB3\u8D27\u8F6E\u4E0E\u96E8\u591C\u98CE\u58F0\u7684\u78C1\u5E26\u62FC\u8D34\u3002"] },
-      { t: "callout", title: "\u89C2\u5C55\u63D0\u9192", x: "\u573A\u5185\u65E0\u5EA7\u4F4D\u4E14\u5149\u7EBF\u8F83\u6697\uFF0C\u5EFA\u8BAE\u7A7F\u8212\u9002\u5E73\u5E95\u978B\uFF1B\u4E3A\u4FDD\u62A4\u6C89\u6D78\u58F0\u573A\uFF0C\u8BF7\u52FF\u4F7F\u7528\u95EA\u5149\u706F\u4E0E\u5916\u653E\u8BBE\u5907\u3002" },
-      { t: "people" },
-      { t: "cta" }
-    ]
-  }
-];
-function createBlankScene(id) {
-  return {
-    id,
-    label: "\u81EA\u5B9A\u4E49\u6D3B\u52A8",
-    org: "\u4F60\u7684\u54C1\u724C\u6216\u7EC4\u7EC7",
-    orgEn: "STUDIO",
-    logo: LOGO_SOUND,
-    kit: { c60: "#EAF2FF", c30: "#142952", c10: "#FF5C35", grammar: "grid", voice: "swiss", seed: 19 },
-    kicker: "\u4E13\u9898\u6D3B\u52A8 \xB7 \u9884\u544A",
-    series: "SPECIAL \xB7 01",
-    headline: "\u5728\u8FD9\u91CC\u5199\u4E0B\n\u4E3B\u6807\u9898",
-    keyword: "\u4E3B\u6807\u9898",
-    title: "\u5728\u8FD9\u91CC\u8F93\u5165\u516C\u4F17\u53F7\u6587\u7AE0\u5B8C\u6574\u6807\u9898",
-    hook: "\u7528\u4E24\u53E5\u8BDD\u6982\u62EC\u4E3A\u4EC0\u4E48\u503C\u5F97\u70B9\u5F00\u2014\u2014\u5B83\u4F1A\u81EA\u52A8\u51FA\u73B0\u5728\u63A8\u6587\u5F00\u7BC7\u8272\u5757\u4E0E\u6D77\u62A5\u5BFC\u8BED\u91CC\u3002",
-    date: { y: "2027", md: "04.12", weekday: "\u5468\u516D", time: "14:00 \u2014 17:00" },
-    place: "\u586B\u5199\u6D3B\u52A8\u5730\u70B9\u6216\u7EBF\u4E0A\u94FE\u63A5",
-    people: [
-      { name: "\u4E3B\u8BB2\u4EBA\u59D3\u540D", role: "\u8EAB\u4EFD\u6216\u7B80\u4ECB" }
-    ],
-    cta: "\u626B\u7801\u62A5\u540D\u6216\u67E5\u770B\u8BE6\u60C5",
-    qr: "",
-    // Custom blank projects start without any sample club QR to prevent accidental leakage
-    article: [
-      { t: "p", x: "\u5728\u8FD9\u91CC\u5F00\u59CB\u64B0\u5199\u4F60\u7684\u6B63\u6587\u3002\u652F\u6301 **\u91CD\u70B9\u5F3A\u8C03**\uFF0C\u4E5F\u53EF\u4EE5\u70B9\u51FB\u5DE6\u4FA7\u6216\u8F93\u5165 `/` \u63D2\u5165\u65B0\u6A21\u5757\u3002" },
-      { t: "facts" },
-      { t: "h2", x: "\u6D3B\u52A8\u4EAE\u70B9" },
-      { t: "list", items: ["\u7B2C\u4E00\u6761\u6838\u5FC3\u770B\u70B9\u6216\u8BAE\u7A0B\u5B89\u6392\u3002", "\u7B2C\u4E8C\u6761\u5173\u952E\u6536\u83B7\u6216\u53C2\u4E0E\u65B9\u5F0F\u3002"] },
-      { t: "people" },
-      { t: "cta" }
-    ]
-  };
-}
-var getScene = (id, customScenes = []) => SCENES.find((s) => s.id === id) || customScenes.find((s) => s.id === id) || SCENES[0];
-
 // ../studio/public/src/system/blocks.js
+var _seq = 1;
+function makeBlockId(prefix = "b") {
+  return `${prefix}${Date.now().toString(36).slice(-4)}${(_seq++).toString(36).padStart(2, "0")}`;
+}
+function ensureBlockIds(blocks = []) {
+  const used = /* @__PURE__ */ new Set();
+  return (blocks || []).map((b, idx) => {
+    const next = { ...b };
+    let id = typeof next.id === "string" && next.id.trim() ? next.id.trim() : `b${String(idx + 1).padStart(2, "0")}`;
+    while (used.has(id)) id = `${id}_${(_seq++).toString(36)}`;
+    used.add(id);
+    next.id = id;
+    return next;
+  });
+}
 var BLOCK_CATALOG = [
-  { t: "h2", label: "\u7AE0\u8282\u6807\u9898", hint: "\u5E26\u7F16\u53F7\u4E0E 10% \u8BB0\u53F7\u6761", make: () => ({ t: "h2", x: "\u65B0\u7AE0\u8282\u6807\u9898" }) },
-  { t: "p", label: "\u6B63\u6587\u6BB5\u843D", hint: "\u652F\u6301 **\u52A0\u7C97** \u4E0E ==\u9AD8\u4EAE==", make: () => ({ t: "p", x: "\u5728\u8FD9\u91CC\u8F93\u5165\u6B63\u6587\u5185\u5BB9\uFF0C\u4F7F\u7528 **\u53CC\u661F\u53F7** \u5F3A\u8C03\u5173\u952E\u7ED3\u8BBA\u3002" }) },
-  { t: "quote", label: "\u5F15\u6587", hint: "30% \u58A8\u8272\u77ED\u6A2A\u7EBF\u4E0E\u91D1\u53E5", make: () => ({ t: "quote", x: "\u5199\u4E00\u53E5\u503C\u5F97\u8BFB\u8005\u505C\u4E0B\u6765\u7EC6\u8BFB\u7684\u5224\u65AD\u3002", by: "\u5F15\u6587\u51FA\u5904" }) },
-  { t: "list", label: "\u8981\u70B9\u5217\u8868", hint: "01 / 02 \u7F16\u53F7\u4E0E\u7EC6\u7EBF\u5206\u9694", make: () => ({ t: "list", items: ["\u7B2C\u4E00\u6761\u6838\u5FC3\u8981\u70B9\u3002", "\u7B2C\u4E8C\u6761\u6838\u5FC3\u8981\u70B9\u3002", "\u7B2C\u4E09\u6761\u6838\u5FC3\u8981\u70B9\u3002"] }) },
-  { t: "metrics", label: "\u6838\u5FC3\u6570\u636E", hint: "\u4E09\u5217\u5927\u5B57\u53F7\u6570\u5B57\u6307\u6807", make: () => ({ t: "metrics", items: [{ v: "48H", l: "\u6301\u7EED\u65F6\u957F" }, { v: "120+", l: "\u9884\u8BA1\u53C2\u4E0E\u4EBA\u6570" }, { v: "0\u95E8\u69DB", l: "\u6B22\u8FCE\u8DE8\u4E13\u4E1A\u52A0\u5165" }] }) },
-  { t: "callout", label: "\u6807\u6CE8\u63D0\u793A", hint: "\u5DE6\u4FA7\u8272\u6761\u63D0\u793A\u8BF4\u660E", make: () => ({ t: "callout", title: "\u53C2\u4E0E\u63D0\u793A", x: "\u5728\u8FD9\u91CC\u8865\u5145\u62A5\u540D\u987B\u77E5\u3001\u6750\u6599\u51C6\u5907\u6216\u4EA4\u901A\u6307\u5F15\u3002" }) },
-  { t: "gallery", label: "\u53CC\u56FE", hint: "\u5FAE\u4FE1\u5B89\u5168 50:50 \u5E76\u6392\u914D\u56FE", make: () => ({ t: "gallery", items: [{ src: "/brand/weekly_cover_art.jpg", caption: "\u5DE6\u56FE\u8BF4\u660E" }, { src: "/brand/weekly_cover_art.jpg", caption: "\u53F3\u56FE\u8BF4\u660E" }] }) },
-  { t: "facts", label: "\u6D3B\u52A8\u4FE1\u606F", hint: "60% \u5168\u5BBD\u8272\u5757\uFF08\u4E0E\u6D77\u62A5\u540C\u6B65\uFF09", make: () => ({ t: "facts" }) },
-  { t: "people", label: "\u5609\u5BBE", hint: "\u7EC6\u7EBF\u6392\u5E03\u8BB2\u8005\u540D\u5355\uFF08\u4E0E\u6D77\u62A5\u540C\u6B65\uFF09", make: () => ({ t: "people" }) },
-  { t: "cta", label: "\u62A5\u540D", hint: "30% \u5168\u5BBD\u8272\u5757 + 10% \u6807\u7B7E + \u4E8C\u7EF4\u7801", make: () => ({ t: "cta" }) }
+  { t: "p", group: "text", icon: "\xB6", label: "\u6B63\u6587\u6BB5\u843D", hint: "\u652F\u6301\u52A0\u7C97\u3001\u9AD8\u4EAE\u3001\u5916\u94FE\u5C3E\u6CE8", make: () => ({ id: makeBlockId(), t: "p", x: "" }) },
+  { t: "h2", group: "text", icon: "H2", label: "\u7AE0\u8282\u6807\u9898", hint: "\u968F\u63A8\u6587\u7248\u5F0F\u81EA\u52A8\u751F\u6210\u7AE0\u8282\u6837\u5F0F", make: () => ({ id: makeBlockId(), t: "h2", x: "\u65B0\u7AE0\u8282\u6807\u9898" }) },
+  { t: "h3", group: "text", icon: "H3", label: "\u5C0F\u8282\u6807\u9898", hint: "\u6B21\u7EA7\u5C0F\u6807\uFF0C\u68B3\u7406\u903B\u8F91\u5C42\u6B21", make: () => ({ id: makeBlockId(), t: "h3", x: "\u5C0F\u8282\u6807\u9898" }) },
+  { t: "quote", group: "text", icon: "\u201C", label: "\u91D1\u53E5\u5F15\u6587", hint: "\u9192\u76EE\u5F15\u7528\u4E0E\u51FA\u5904\u7F72\u540D", make: () => ({ id: makeBlockId(), t: "quote", x: "\u5199\u4E00\u53E5\u503C\u5F97\u8BFB\u8005\u505C\u4E0B\u6765\u7EC6\u8BFB\u7684\u5224\u65AD\u3002", by: "" }) },
+  { t: "list", group: "text", icon: "01", label: "\u8981\u70B9\u5217\u8868", hint: "\u7F16\u53F7\u6216\u8BAE\u7A0B\u8981\u70B9", make: () => ({ id: makeBlockId(), t: "list", items: ["\u7B2C\u4E00\u6761\u6838\u5FC3\u8981\u70B9\u3002", "\u7B2C\u4E8C\u6761\u6838\u5FC3\u8981\u70B9\u3002"] }) },
+  { t: "callout", group: "data", icon: "!", label: "\u6807\u6CE8\u63D0\u793A", hint: "\u987B\u77E5\u3001\u63D0\u9192\u6216\u8865\u5145\u8BF4\u660E", make: () => ({ id: makeBlockId(), t: "callout", title: "\u53C2\u4E0E\u63D0\u793A", x: "\u5728\u8FD9\u91CC\u8865\u5145\u62A5\u540D\u987B\u77E5\u3001\u8BBE\u5907\u51C6\u5907\u6216\u4EA4\u901A\u6307\u5F15\u3002" }) },
+  { t: "metrics", group: "data", icon: "#", label: "\u6838\u5FC3\u6570\u636E", hint: "\u5927\u5B57\u53F7\u6307\u6807\u5361\u7247\uFF08\u8D85 3 \u9879\u81EA\u52A8\u6362\u884C\uFF09", make: () => ({ id: makeBlockId(), t: "metrics", items: [{ v: "48H", l: "\u6301\u7EED\u65F6\u957F" }, { v: "120+", l: "\u9884\u8BA1\u53C2\u4E0E\u4EBA\u6570" }, { v: "0\u95E8\u69DB", l: "\u6B22\u8FCE\u8DE8\u4E13\u4E1A\u52A0\u5165" }] }) },
+  { t: "table", group: "data", icon: "\u229E", label: "\u8BAE\u7A0B\u8868\u683C", hint: "\u5FAE\u4FE1\u5B89\u5168\u6D41\u5F0F\u6570\u636E/\u65E5\u7A0B\u8868", make: () => ({ id: makeBlockId(), t: "table", headers: ["\u65F6\u6BB5", "\u73AF\u8282", "\u8BF4\u660E"], rows: [["19:30", "\u4E3B\u9898\u5206\u4EAB", "\u5B9E\u6218\u67B6\u6784\u62C6\u89E3"], ["20:40", "\u73B0\u573A\u95EE\u7B54", "\u5F00\u653E\u4EA4\u6D41\u4E0E\u7B54\u7591"]] }) },
+  { t: "image", group: "media", icon: "\u25A3", label: "\u5355\u56FE\u914D\u56FE", hint: "\u652F\u6301\u672C\u5730\u4E0A\u4F20\u6216\u7C98\u8D34\uFF0C\u81EA\u5E26\u56FE\u6CE8", make: () => ({ id: makeBlockId(), t: "image", src: "", caption: "" }) },
+  { t: "gallery", group: "media", icon: "\u25EB", label: "\u53CC\u56FE\u7EC4\u56FE", hint: "\u5FAE\u4FE1\u5B89\u5168\u5E76\u6392\u6216\u4EA4\u66FF\u753B\u5ECA", make: () => ({ id: makeBlockId(), t: "gallery", items: [{ src: "", caption: "\u56FE 1 \u8BF4\u660E" }, { src: "", caption: "\u56FE 2 \u8BF4\u660E" }] }) },
+  { t: "code", group: "data", icon: "</>", label: "\u4EE3\u7801 / \u547D\u4EE4", hint: "\u7B49\u5BBD\u4EE3\u7801\u5757\uFF0C\u9002\u5408\u6280\u672F\u6587\u7AE0", make: () => ({ id: makeBlockId(), t: "code", x: "npx duplex-editorial --brief event.md" }) },
+  { t: "facts", group: "sync", icon: "\u25F7", label: "\u6D3B\u52A8\u4FE1\u606F", hint: "\u65E5\u671F/\u65F6\u95F4/\u5730\u70B9\uFF08\u4E0E\u6D77\u62A5\u540C\u6B65\uFF09", make: () => ({ id: makeBlockId(), t: "facts" }) },
+  { t: "people", group: "sync", icon: "\u25CE", label: "\u5609\u5BBE\u540D\u5355", hint: "\u8BB2\u8005/\u9886\u8BFB/\u56E2\u961F\uFF08\u4E0E\u6D77\u62A5\u540C\u6B65\uFF09", make: () => ({ id: makeBlockId(), t: "people" }) },
+  { t: "cta", group: "sync", icon: "\u25A3", label: "\u884C\u52A8\u7ED3\u5C3E", hint: "\u62A5\u540D/\u5165\u7FA4/\u8D44\u6599\u4E0E\u4E8C\u7EF4\u7801\uFF08\u4E0E\u6D77\u62A5\u540C\u6B65\uFF09", make: () => ({ id: makeBlockId(), t: "cta" }) }
 ];
 var BLOCK_LABELS = Object.fromEntries([
   ...BLOCK_CATALOG.map((b) => [b.t, b.label]),
-  ["h3", "\u5C0F\u6807\u9898"],
-  ["table", "\u8868\u683C"],
-  ["image", "\u5355\u56FE"],
-  ["code", "\u4EE3\u7801\u5757"],
-  ["opening", "\u5F00\u7BC7\u8272\u5757"]
+  ["opening", "\u5F00\u7BC7\u5BFC\u8BED"]
 ]);
-function markdownToBlocks(md = "") {
+function markdownToBlocks(md = "", prevBlocks = []) {
   const lines = String(md).replace(/\r\n/g, "\n").split("\n");
   const out = [];
   let i = 0;
@@ -37434,7 +37253,7 @@ function markdownToBlocks(md = "") {
         const items = body.map((l) => l.trim()).filter(Boolean).map((l) => {
           const [src, ...rest] = l.split("|").map((s) => s.trim());
           return { src, caption: rest.join(" \xB7 ") };
-        }).filter((it) => it.src);
+        }).filter((it) => it.src || it.caption);
         if (items.length) out.push({ t: "gallery", items });
       } else {
         out.push({ t: "callout", title, x: body.join("\n").trim() });
@@ -37462,7 +37281,7 @@ function markdownToBlocks(md = "") {
       i += 1;
       continue;
     }
-    const imgMatch = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(t);
+    const imgMatch = /^!\[([^\]]*)\]\(([^)\s]*)\)$/.exec(t);
     if (imgMatch) {
       out.push({ t: "image", caption: imgMatch[1], src: imgMatch[2] });
       i += 1;
@@ -37504,720 +37323,470 @@ function markdownToBlocks(md = "") {
     }
     const para = [lines[i].trim()];
     i += 1;
-    while (i < lines.length && lines[i].trim() && !/^(?:#{2,3}\s+|>\s?|:::(?:facts|people|cta|metrics|gallery|callout)\b|```|\d+\.\s+|[-*]\s+|!\[[^\]]*\]\([^)\s]+\)$)/.test(lines[i].trim())) {
+    while (i < lines.length && lines[i].trim() && !/^(?:#{2,3}\s+|>\s?|:::(?:facts|people|cta|metrics|gallery|callout)\b|```|\d+\.\s+|[-*]\s+|!\[[^\]]*\]\([^)\s]*\)$)/.test(lines[i].trim())) {
       para.push(lines[i].trim());
       i += 1;
     }
     out.push({ t: "p", x: para.join(" ") });
   }
-  return out;
+  const usedPrev = /* @__PURE__ */ new Set();
+  const mapped = out.map((blk, idx) => {
+    const samePos = prevBlocks[idx];
+    if (samePos && samePos.id && samePos.t === blk.t && !usedPrev.has(samePos.id)) {
+      usedPrev.add(samePos.id);
+      return { id: samePos.id, ...blk };
+    }
+    const match = prevBlocks.find((p) => p && p.id && p.t === blk.t && !usedPrev.has(p.id));
+    if (match) {
+      usedPrev.add(match.id);
+      return { id: match.id, ...blk };
+    }
+    return blk;
+  });
+  return ensureBlockIds(mapped);
 }
 
-// src/store.mjs
-var MAX_ASSET_BYTES = 8 * 1024 * 1024;
-var MIME_BY_EXT = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  webp: "image/webp",
-  gif: "image/gif",
-  svg: "image/svg+xml"
-};
-var EXT_BY_MIME = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-  "image/gif": "gif",
-  "image/svg+xml": "svg"
-};
-function sanitizeId(raw, fallback = "project", maxLen = 40) {
-  const s = String(raw || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, maxLen);
-  return s || fallback;
-}
-function nowIso() {
-  return (/* @__PURE__ */ new Date()).toISOString();
-}
-function clone2(obj) {
-  return structuredClone(obj);
-}
-function sanitizeSvgBuffer(buf) {
-  let svg2 = buf.toString("utf8");
-  svg2 = svg2.replace(/<script\b[\s\S]*?<\/script>/gi, "").replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi, "").replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/javascript:/gi, "");
-  return Buffer.from(svg2, "utf8");
-}
-function extractSnapshot(scene, variants, typography) {
-  const ty = typography || scene.typography || {};
+// ../studio/public/src/system/scenes.js
+var svg = (s) => `data:image/svg+xml;utf8,${encodeURIComponent(s)}`;
+var LOGO_LOOP = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80"><g fill="#5A29E1"><polygon points="8,72 34,8 52,8 26,72"/><polygon points="40,72 66,8 84,8 58,72"/></g><text x="100" y="58" font-family="Helvetica Neue, Arial" font-weight="800" font-size="46" letter-spacing="2" fill="#5A29E1">LOOP</text></svg>`);
+var LOGO_ROBO = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 80"><g fill="#200863"><rect x="6" y="6" width="32" height="32" rx="4"/><rect x="42" y="6" width="32" height="32" rx="16"/><rect x="6" y="42" width="32" height="32" rx="16"/><rect x="42" y="42" width="32" height="32" rx="4"/></g><text x="90" y="56" font-family="Futura, Helvetica Neue, Arial" font-weight="800" font-size="38" fill="#200863">ROBO\xB7FIELD</text></svg>`);
+var LOGO_LIGHT = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 80"><g fill="#391935"><path d="M8 74 V44 A26 26 0 0 1 60 44 V74 Z"/><path d="M20 74 V48 A14 14 0 0 1 48 48 V74 Z" fill="#fff"/><rect x="31" y="6" width="6" height="16"/></g><text x="76" y="56" font-family="Songti SC, serif" font-weight="900" font-size="38" fill="#391935">\u706F\u5854\u8BFB\u4E66\u4F1A</text></svg>`);
+var LOGO_SOUND = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 80"><g fill="#0E1115"><polygon points="8,72 42,8 76,72 56,72 42,42 28,72"/><polygon points="42,52 50,72 34,72" fill="#2A66FF"/></g><text x="92" y="57" font-family="Helvetica Neue, Arial" font-weight="800" font-size="38" letter-spacing="3" fill="#0E1115">SONIC\xB707</text></svg>`);
+var LOGO_SUMMIT = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 364 80"><g fill="#002729"><rect x="8" y="8" width="28" height="28"/><rect x="42" y="8" width="28" height="28" fill="#FF7B2C"/><rect x="8" y="42" width="28" height="28"/><path d="M42 42 H70 V70 Z"/></g><text x="88" y="57" font-family="Helvetica Neue, Arial" font-weight="800" font-size="38" letter-spacing="2" fill="#002729">NEXUS\xB727</text></svg>`);
+var LOGO_REVIEW = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 80"><g fill="#001F28"><polygon points="8,72 28,8 50,8 30,72"/><circle cx="62" cy="56" r="16" fill="#FF3A33"/></g><text x="94" y="56" font-family="Helvetica Neue, Arial" font-weight="800" font-size="36" letter-spacing="2" fill="#001F28">FIELD\xB7LOG</text></svg>`);
+var LOGO_SIGNAL = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 80"><g fill="#171923"><rect x="8" y="44" width="14" height="28"/><rect x="28" y="26" width="14" height="46"/><rect x="48" y="8" width="14" height="64"/><circle cx="74" cy="18" r="8" fill="#BF1AE2"/></g><text x="94" y="57" font-family="SF Mono, Menlo, monospace" font-weight="800" font-size="38" letter-spacing="2" fill="#171923">SIGNAL</text></svg>`);
+var LOGO_CINEMA = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 80"><g fill="#1A0218"><circle cx="40" cy="40" r="32"/><circle cx="40" cy="40" r="14" fill="#fff"/><rect x="52" y="8" width="12" height="64" fill="#00FBD2"/></g><text x="86" y="56" font-family="Songti SC, serif" font-weight="900" font-size="38" letter-spacing="4" fill="#1A0218">\u4F59\u6620\u591C\u573A</text></svg>`);
+var LOGO_AWARD = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 80"><g fill="#660020"><polygon points="40,6 50,30 76,30 55,46 63,72 40,56 17,72 25,46 4,30 30,30"/><polygon points="40,26 46,40 40,50 34,40" fill="#fff"/></g><text x="90" y="56" font-family="Songti SC, serif" font-weight="900" font-size="38" letter-spacing="3" fill="#660020">\u8363\u8000\u6377\u62A5</text></svg>`);
+var SCENES = [
+  {
+    id: "zjuai",
+    label: "\u5F00\u653E\u8BFE\u5802",
+    category: "\u516C\u5F00\u8BFE",
+    summary: "\u51B0\u6676\u84DD\u4E0E\u6DF1\u6D77\u84DD\u7684\u6742\u5FD7\u7279\u5199\uFF0C\u9002\u5408\u516C\u5F00\u8BFE\u3001\u8BB2\u5EA7\u4E0E\u5B9E\u64CD\u5DE5\u4F5C\u574A",
+    articleStyle: "feature",
+    ctaType: "signup",
+    org: "\u6D59\u6C5F\u5927\u5B66\u5B66\u751F\u4EBA\u5DE5\u667A\u80FD\u534F\u4F1A",
+    orgEn: "ZJUAI",
+    logo: "/brand/logo_blue_horizontal.png",
+    kit: { c60: "#DCEAF8", c30: "#0B2A5B", c10: "#FF7489", grammar: "arc", voice: "swiss", seed: 11 },
+    kicker: "FDE \u5B9E\u64CD\u516C\u5F00\u8BFE",
+    series: "OPEN CLASS \xB7 NO.042",
+    headline: "\u628A Agent\n\u9001\u4E0A\u751F\u4EA7\u7EBF",
+    keyword: "\u751F\u4EA7\u7EBF",
+    title: "\u5F53 Demo \u4E0D\u518D\u503C\u94B1\uFF1A\u524D\u7EBF\u90E8\u7F72\u5DE5\u7A0B\u5E08\u5982\u4F55\u628A Agent \u9001\u4E0A\u751F\u4EA7\u73AF\u5883\uFF1F",
+    hook: "\u4E24\u5929\u5199\u5B8C\u7684 Demo \u4E3A\u4F55\u6491\u4E0D\u8FC7 48 \u5C0F\u65F6\uFF1F\u4E24\u4F4D\u4E00\u7EBF\u5DE5\u7A0B\u5E08\u62C6\u89E3\u8BC4\u6D4B\u4F53\u7CFB\u3001\u6743\u9650\u62A4\u680F\u4E0E\u56DE\u6EDA\u67B6\u6784\u3002",
+    digest: "\u4E24\u5929\u5199\u5B8C\u7684 Demo \u4E3A\u4F55\u6491\u4E0D\u8FC7 48 \u5C0F\u65F6\uFF1F\u4E24\u4F4D\u4E00\u7EBF FDE \u5DE5\u7A0B\u5E08\u62C6\u89E3\u8BC4\u6D4B\u4F53\u7CFB\u3001\u6743\u9650\u62A4\u680F\u4E0E\u56DE\u6EDA\u67B6\u6784\u3002",
+    date: { y: "2026", md: "12.28", weekday: "\u5468\u4E00", time: "19:30 \u2014 21:30" },
+    place: "\u817E\u8BAF\u4F1A\u8BAE 842-910-335",
+    people: [
+      { name: "\u6797\u81F4\u8FDC", role: "\u524D\u7EBF\u90E8\u7F72\u67B6\u6784\u5E08" },
+      { name: "\u6C88\u6E05\u79BE", role: "AI \u4EA7\u54C1\u8BBE\u8BA1\u8D1F\u8D23\u4EBA" }
+    ],
+    cta: "\u626B\u7801\u9501\u5B9A\u5E2D\u4F4D\u4E0E\u56DE\u653E",
+    qr: "/brand/qr_zjuai.png",
+    article: ensureBlockIds([
+      { t: "p", x: "\u8FC7\u53BB\u5341\u4E8C\u4E2A\u6708\uFF0CAI \u5708\u6700\u4E0D\u7F3A\u7684\u5C31\u662F\u201C\u4E24\u5C0F\u65F6\u590D\u523B\u67D0\u72EC\u89D2\u517D\u4EA7\u54C1\u201D\u7684\u77ED\u89C6\u9891\u3002\u4F46\u53EA\u8981\u4F60\u771F\u7684\u628A\u4E00\u4E2A Agent \u653E\u8FDB\u771F\u5B9E\u4E1A\u52A1\u91CC\u8DD1\u4E0A\u4E24\u5468\uFF0C\u5C31\u4F1A\u53D1\u73B0\uFF1A**\u6F14\u793A\u6210\u529F\u4E0E\u751F\u4EA7\u53EF\u7528\u4E4B\u95F4\uFF0C\u9694\u7740\u4E00\u6574\u6761\u5CE1\u8C37\u3002**" },
+      { t: "facts" },
+      { t: "h2", x: "\u4E3A\u4EC0\u4E48\u201C\u80FD\u8DD1\u901A\u201D\u53CD\u800C\u6700\u5371\u9669" },
+      { t: "p", x: "\u5728\u6821\u56ED\u9879\u76EE\u548C\u9ED1\u5BA2\u677E\u91CC\uFF0C\u6211\u4EEC\u4E60\u60EF\u7528\u6700\u5E72\u51C0\u7684\u8F93\u5165\u53BB\u9A8C\u8BC1\u6700\u7406\u60F3\u7684\u8DEF\u5F84\u3002\u4E00\u65E6\u6A21\u578B\u5728\u4E09\u6B21\u6D4B\u8BD5\u91CC\u5410\u51FA\u6F02\u4EAE\u7ED3\u679C\uFF0C\u56E2\u961F\u4FBF\u6025\u7740\u52A0\u529F\u80FD\u3001\u63A5\u66F4\u591A\u5DE5\u5177\u3002" },
+      { t: "p", x: "\u6CA1\u6709\u81EA\u52A8\u5316\u56DE\u5F52\u57FA\u7EBF\uFF0C\u4EFB\u4F55\u4E00\u6B21 System Prompt \u5FAE\u8C03\u90FD\u662F\u76F2\u98DE\u3002\u5C24\u5176\u5728\u4E2D\u82F1\u6587\u6DF7\u6392\u3001\u957F\u8868\u683C\u89E3\u6790\u548C\u591A\u8F6E\u5DE5\u5177\u8C03\u7528\u573A\u666F\u4E0B\uFF0C\u6A21\u578B\u5E38\u5E38\u5728\u4F60\u6CA1\u6CE8\u610F\u7684\u89D2\u843D\u6084\u6084\u4E22\u6389\u5173\u952E\u5B57\u6BB5\u3002" },
+      { t: "quote", x: "\u51E1\u662F\u65E0\u6CD5\u88AB\u7A33\u5B9A\u590D\u73B0\u548C\u91CF\u5316\u7684\u201C\u53D8\u806A\u660E\u201D\uFF0C\u5728\u751F\u4EA7\u73AF\u5883\u91CC\u90FD\u7B49\u540C\u4E8E\u4E0D\u53EF\u63A7\u7684\u968F\u673A\u6F02\u79FB\u3002", by: "\u6797\u81F4\u8FDC" },
+      { t: "h2", x: "\u56DB\u9053\u751F\u4EA7\u7EA7\u4EA4\u4ED8\u95F8\u95E8" },
+      { t: "list", items: ["\u53EA\u8BFB\u63A2\u7D22\u5C42\uFF1A\u5141\u8BB8\u9AD8\u9891\u5E76\u884C\u68C0\u7D22\u4E0E\u8349\u7A3F\u751F\u6210\uFF0C\u5931\u8D25\u53EF\u968F\u65F6\u91CD\u8BD5\u3002", "\u7ED3\u6784\u6821\u9A8C\u5C42\uFF1A\u7528\u786E\u5B9A\u6027\u4EE3\u7801\u6821\u9A8C\u5FC5\u586B\u5B57\u6BB5\u4E0E\u5B57\u6570\u7EA2\u7EBF\u3002", "\u5B9A\u5411\u7CBE\u4FEE\u73AF\uFF1A\u53EA\u8FD4\u56DE\u7CBE\u786E\u8BCA\u65AD\uFF0C\u907F\u514D\u6574\u7BC7\u91CD\u5199\u5BFC\u81F4\u65E7\u7528\u4F8B\u9000\u5316\u3002", "\u4EBA\u5DE5\u7B7E\u53D1\u5C42\uFF1A\u6240\u6709\u5BF9\u5916\u7FA4\u53D1\u4E0E\u6743\u9650\u53D8\u66F4\uFF0C\u5FC5\u987B\u7ECF\u4EBA\u5DE5\u4E8C\u6B21\u786E\u8BA4\u3002"] },
+      { t: "h2", x: "\u4F60\u4F1A\u5E26\u8D70\u4EC0\u4E48" },
+      { t: "p", x: "\u4E00\u4EFD\u53EF\u76F4\u63A5\u590D\u7528\u7684 ==\u6700\u5C0F\u8BC4\u6D4B\u811A\u672C\u6A21\u677F==\u3001\u4E00\u4EFD\u6545\u969C\u590D\u76D8\u6E05\u5355\uFF0C\u4EE5\u53CA\u4ECE\u8BFE\u7A0B\u4F5C\u4E1A\u5347\u7EA7\u4E3A FDE \u5DE5\u7A0B\u4F5C\u54C1\u96C6\u7684\u5B8C\u6574\u6587\u6863\u7ED3\u6784\u3002" },
+      { t: "people" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "loop",
+    label: "NIGHT SHIFT",
+    category: "\u8D5B\u4E8B",
+    summary: "\u5348\u591C\u58A8\u9ED1\u914D\u7535\u5149\u975B\u84DD\u4E0E\u9178\u67E0\u70B9\u775B\uFF0C\u9002\u5408\u9ED1\u5BA2\u677E\u4E0E\u6280\u672F\u7ADE\u8D5B",
+    articleStyle: "dispatch",
+    ctaType: "signup",
+    org: "LOOP \u9020\u7269\u793E",
+    orgEn: "LOOP",
+    logo: LOGO_LOOP,
+    kit: { c60: "#05070F", c30: "#5A29E1", c10: "#D4F500", grammar: "slant", voice: "night", seed: 4 },
+    kicker: "48H \u901A\u5BB5\u9ED1\u5BA2\u677E",
+    series: "NIGHT SHIFT \xB7 S03",
+    headline: "48 \u5C0F\u65F6\n\u628A\u60F3\u6CD5\u710A\u6210\u4EA7\u54C1",
+    keyword: "48",
+    title: "\u901A\u5BB5\u9020\u7269 S03\uFF1A48 \u5C0F\u65F6\uFF0C\u628A\u4E00\u4E2A\u60F3\u6CD5\u710A\u6210\u80FD\u7528\u7684\u4EA7\u54C1",
+    hook: "\u4E0D\u6BD4 PPT\uFF0C\u53EA\u6BD4\u80FD\u8DD1\u7684\u4E1C\u897F\u3002\u4E09\u4EBA\u4E00\u961F\uFF0C\u51CC\u6668\u4E09\u70B9\u6709\u591C\u5BB5\uFF0C\u5468\u65E5\u4E2D\u5348\u73B0\u573A\u8DEF\u6F14\u3002",
+    digest: "\u4E0D\u6536 PPT\uFF0C\u53EA\u770B\u771F\u673A\u8DEF\u6F14\u300248 \u5C0F\u65F6\u8FDE\u7EED\u5F00\u653E\u521B\u5BA2\u5C42\uFF0C\u4E09\u4EBA\u4E00\u961F\u73B0\u573A\u7EC4\u961F\u5F00\u710A\u3002",
+    date: { y: "2027", md: "01.16", weekday: "\u5468\u516D", time: "20:00 \u5F00\u710A \xB7 48H" },
+    place: "\u897F\u6EAA\u56ED\u533A 3 \u53F7\u697C \xB7 \u5730\u4E0B\u521B\u5BA2\u5C42",
+    people: [
+      { name: "\u5468\u91CE", role: "\u8BC4\u59D4 \xB7 \u72EC\u7ACB\u5F00\u53D1\u8005" },
+      { name: "Mira Chen", role: "\u8BC4\u59D4 \xB7 \u786C\u4EF6\u521B\u4E1A\u8005" }
+    ],
+    cta: "\u626B\u7801\u7EC4\u961F\u62A5\u540D",
+    qr: "/brand/qr_zjuai.png",
+    article: ensureBlockIds([
+      { t: "p", x: "\u89C4\u5219\u53EA\u6709\u4E00\u6761\uFF1A**\u5468\u65E5\u4E2D\u5348 12 \u70B9\uFF0C\u684C\u4E0A\u5FC5\u987B\u6709\u4E00\u4E2A\u80FD\u8DD1\u7684\u4E1C\u897F\u3002**\u4E0D\u6536 PPT\uFF0C\u4E0D\u6536\u6982\u5FF5\u89C6\u9891\u3002" },
+      { t: "facts" },
+      { t: "metrics", items: [{ v: "48H", l: "\u8FDE\u7EED\u5F00\u653E\u521B\u5BA2\u5C42" }, { v: "3\u4EBA", l: "\u6BCF\u961F\u4E0A\u9650\uFF0C\u73B0\u573A\u53EF\u7EC4\u961F" }, { v: "0\u4EFD", l: "PPT\uFF0C\u53EA\u770B\u771F\u673A\u8DEF\u6F14" }] },
+      { t: "h2", x: "48 \u5C0F\u65F6\u4F5C\u6218\u65F6\u95F4\u8868" },
+      { t: "table", headers: ["\u65F6\u6BB5", "\u8282\u70B9", "\u4EA4\u4ED8\u7269"], rows: [["\u5468\u4E94 20:00", "\u5F00\u9898\u4E0E\u81EA\u7531\u7EC4\u961F", "\u786E\u7ACB\u4E00\u53E5\u8BDD\u547D\u9898"], ["\u5468\u516D 14:00", "\u4E2D\u671F\u786C\u4EF6/\u4EE3\u7801\u4F53\u68C0", "\u6700\u5C0F\u539F\u578B\u8DD1\u901A"], ["\u5468\u65E5 12:00", "\u73B0\u573A\u771F\u673A\u8DEF\u6F14", "3 \u5206\u949F\u5B9E\u673A\u6F14\u793A"]] },
+      { t: "h2", x: "\u6211\u4EEC\u51C6\u5907\u4E86\u4EC0\u4E48" },
+      { t: "list", items: ["24 \u5C0F\u65F6\u5F00\u653E\u7684\u710A\u53F0\u30013D \u6253\u5370\u673A\u4E0E\u793A\u6CE2\u5668\u3002", "\u6BCF\u961F 200 \u5143\u4E91\u7B97\u529B\u989D\u5EA6\u4E0E\u4E24\u5757\u5F00\u53D1\u677F\u3002", "\u51CC\u6668\u4E09\u70B9\u7684\u591C\u5BB5\uFF0C\u4EE5\u53CA\u80FD\u7761\u4E24\u5C0F\u65F6\u7684\u61D2\u4EBA\u6C99\u53D1\u3002"] },
+      { t: "callout", title: "\u8BBE\u5907\u63D0\u9192", x: "\u8BF7\u81EA\u5E26\u7B14\u8BB0\u672C\u7535\u6E90\u3001\u5E38\u7528\u8F6C\u63A5\u5934\u4E0E\u57FA\u7840\u8C03\u8BD5\u7EBF\uFF1B\u73B0\u573A\u63D0\u4F9B\u5F00\u6E90\u5957\u4EF6\u501F\u7528\uFF0C\u65E0\u9700\u62BC\u91D1\u3002" },
+      { t: "quote", x: "\u6700\u597D\u7684\u4F5C\u54C1\uFF0C\u5F80\u5F80\u8BDE\u751F\u5728\u7B2C\u4E8C\u4E2A\u51CC\u6668\u4E09\u70B9\u4E4B\u540E\u3002", by: "\u5468\u91CE" },
+      { t: "people" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "robo",
+    label: "\u5F00\u52A8\uFF01\u62DB\u65B0",
+    category: "\u62DB\u65B0",
+    summary: "\u9AD8\u9971\u548C\u67E0\u6AAC\u9EC4\u3001\u6DF1\u7D2B\u4E0E\u6D0B\u7EA2\u649E\u8272\uFF0C\u5F3A\u6D77\u62A5\u957F\u5377\u8282\u594F\uFF0C\u9002\u5408\u767E\u56E2\u62DB\u65B0",
+    articleStyle: "poster",
+    ctaType: "group",
+    org: "ROBO\xB7FIELD \u673A\u5668\u4EBA\u793E",
+    orgEn: "ROBO",
+    logo: LOGO_ROBO,
+    kit: { c60: "#FFDF54", c30: "#200863", c10: "#FF2F90", grammar: "bands", voice: "pop", seed: 9 },
+    kicker: "\u6625\u5B63\u62DB\u65B0 \xB7 \u767E\u56E2\u5927\u6218",
+    series: "SPRING RECRUIT 2027",
+    headline: "\u6765\u9020\u4E00\u53F0\n\u4F1A\u8DD1\u7684\u4E1C\u897F",
+    keyword: "\u4F1A\u8DD1",
+    title: "\u673A\u5668\u4EBA\u793E\u6625\u5B63\u62DB\u65B0\uFF1A\u4E0D\u7528\u4F1A\u7F16\u7A0B\uFF0C\u53EA\u8981\u4F60\u60F3\u9020\u4E00\u53F0\u4F1A\u8DD1\u7684\u4E1C\u897F",
+    hook: "\u96F6\u57FA\u7840\u4E5F\u6B22\u8FCE\u3002\u7B2C\u4E00\u4E2A\u6708\uFF0C\u4F60\u4F1A\u4EB2\u624B\u710A\u51FA\u4E00\u53F0\u80FD\u5FAA\u8FF9\u7684\u5C0F\u8F66\u3002",
+    digest: "\u96F6\u57FA\u7840\u4E5F\u6B22\u8FCE\uFF01\u7B2C\u4E00\u4E2A\u6708\u4EB2\u624B\u710A\u51FA\u5FAA\u8FF9\u5C0F\u8F66\uFF0C\u7D2B\u91D1\u6E2F\u4E1C\u533A\u5927\u8349\u576A B12 \u644A\u4F4D\u89C1\u3002",
+    date: { y: "2027", md: "02.25", weekday: "\u5468\u56DB", time: "14:00 \u2014 18:00" },
+    place: "\u7D2B\u91D1\u6E2F \xB7 \u4E1C\u533A\u5927\u8349\u576A B12 \u644A\u4F4D",
+    people: [
+      { name: "\u8BB8\u4E00\u5E06", role: "\u793E\u957F \xB7 \u673A\u68B0 21 \u7EA7" },
+      { name: "\u6E29\u67E0", role: "\u6280\u672F\u90E8 \xB7 \u63A7\u5236 22 \u7EA7" }
+    ],
+    cta: "\u626B\u7801\u52A0\u5165\u6625\u5B63\u62DB\u65B0\u7FA4",
+    qr: "/brand/qr_zjuai.png",
+    article: ensureBlockIds([
+      { t: "p", x: "\u4F60\u4E0D\u9700\u8981\u4F1A\u7F16\u7A0B\uFF0C\u4E5F\u4E0D\u9700\u8981\u61C2\u7535\u8DEF\u3002**\u4F60\u53EA\u9700\u8981\u60F3\u9020\u4E00\u53F0\u4F1A\u8DD1\u7684\u4E1C\u897F\u3002**" },
+      { t: "facts" },
+      { t: "metrics", items: [{ v: "30\u5929", l: "\u4ECE\u96F6\u710A\u51FA\u7B2C\u4E00\u53F0\u5FAA\u8FF9\u5C0F\u8F66" }, { v: "4\u5927\u7EC4", l: "\u673A\u68B0 / \u7535\u63A7 / \u89C6\u89C9 / \u8FD0\u8425" }, { v: "0\u95E8\u69DB", l: "\u5168\u6821\u4E0D\u9650\u4E13\u4E1A\u5F00\u653E" }] },
+      { t: "h2", x: "\u7B2C\u4E00\u4E2A\u6708\u4F60\u4F1A\u505A\u4EC0\u4E48" },
+      { t: "list", items: ["\u7B2C\u4E00\u5468\uFF1A\u62C6\u4E00\u53F0\u65E7\u626B\u5730\u673A\u5668\u4EBA\uFF0C\u770B\u61C2\u5B83\u7684\u9AA8\u67B6\u3002", "\u7B2C\u4E8C\u5468\uFF1A\u5B66\u4F1A\u710A\u63A5\uFF0C\u70B9\u4EAE\u7B2C\u4E00\u9897 LED\u3002", "\u7B2C\u56DB\u5468\uFF1A\u5E26\u7740\u81EA\u5DF1\u7684\u5FAA\u8FF9\u5C0F\u8F66\u53C2\u52A0\u793E\u5185\u8D5B\u3002"] },
+      { t: "quote", x: "\u6211\u5927\u4E00\u8FDB\u793E\u65F6\u8FDE\u87BA\u4E1D\u5200\u90FD\u62FF\u4E0D\u7A33\uFF0C\u73B0\u5728\u5728\u5E26\u961F\u6253\u5168\u56FD\u8D5B\u3002", by: "\u8BB8\u4E00\u5E06" },
+      { t: "callout", title: "\u62DB\u65B0\u644A\u4F4D\u5F69\u86CB", x: "\u73B0\u573A\u64CD\u4F5C\u53CC\u8DB3\u673A\u5668\u4EBA\u8D70\u5B8C\u969C\u788D\u8D5B\u9053\uFF0C\u5373\u53EF\u9886\u53D6\u793E\u56E2\u9650\u91CF PCB \u4E66\u7B7E\u4E00\u679A\u3002" },
+      { t: "people" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "salon",
+    label: "\u706F\u4E0B\u6162\u8BFB",
+    category: "\u5C55\u6F14",
+    summary: "\u6DE1\u96FE\u4E01\u9999\u3001\u58A8\u6885\u4E0E\u6696\u6A58\u70B9\u775B\uFF0C\u7559\u767D\u5B8B\u4F53\u6587\u680F\uFF0C\u9002\u5408\u8BFB\u4E66\u4F1A\u4E0E\u6587\u5B66\u6C99\u9F99",
+    articleStyle: "column",
+    ctaType: "signup",
+    org: "\u706F\u5854\u8BFB\u4E66\u4F1A",
+    orgEn: "LIGHTHOUSE",
+    logo: LOGO_LIGHT,
+    kit: { c60: "#F5E7FF", c30: "#391935", c10: "#FF8739", grammar: "truchet", voice: "serif", seed: 21 },
+    kicker: "\u6162\u8BFB\u591C \xB7 \u7B2C 12 \u591C",
+    series: "SLOW READING \xB7 NO.12",
+    headline: "\u57CE\u5E02\u662F\n\u88AB\u8BB2\u8FF0\u7684\u8BB0\u5FC6",
+    keyword: "\u8BB0\u5FC6",
+    title: "\u6162\u8BFB\u591C\u7B2C 12 \u591C\uFF5C\u300A\u770B\u4E0D\u89C1\u7684\u57CE\u5E02\u300B\uFF1A\u6211\u4EEC\u5982\u4F55\u8BB2\u8FF0\u4E00\u5EA7\u57CE\u5E02",
+    hook: "\u5361\u5C14\u7EF4\u8BFA\u5199\u4E86 55 \u5EA7\u57CE\u5E02\uFF0C\u5176\u5B9E\u90FD\u5728\u5199\u5A01\u5C3C\u65AF\u3002\u8FD9\u4E00\u591C\uFF0C\u6211\u4EEC\u5404\u81EA\u5E26\u6765\u4E00\u5EA7\u201C\u770B\u4E0D\u89C1\u7684\u57CE\u5E02\u201D\u3002",
+    digest: "\u5361\u5C14\u7EF4\u8BFA\u5199\u4E86 55 \u5EA7\u57CE\u5E02\uFF0C\u5176\u5B9E\u90FD\u5728\u5199\u5A01\u5C3C\u65AF\u3002\u5468\u516D\u5348\u540E\uFF0C\u6653\u98CE\u4E66\u5C4B\u957F\u684C\u9650 24 \u5E2D\u3002",
+    date: { y: "2027", md: "01.09", weekday: "\u5468\u516D", time: "14:00 \u2014 16:30" },
+    place: "\u6653\u98CE\u4E66\u5C4B \xB7 \u4E8C\u697C\u957F\u684C",
+    people: [
+      { name: "\u9648\u9ED8", role: "\u9886\u8BFB\u4EBA \xB7 \u6BD4\u8F83\u6587\u5B66\u535A\u58EB\u751F" }
+    ],
+    cta: "\u626B\u7801\u9884\u7EA6\u5EA7\u4F4D\uFF08\u9650 24 \u5E2D\uFF09",
+    qr: "/brand/qr_zjuai.png",
+    article: ensureBlockIds([
+      { t: "p", x: "\u9A6C\u53EF\xB7\u6CE2\u7F57\u5411\u5FFD\u5FC5\u70C8\u63CF\u8FF0\u4E86 55 \u5EA7\u57CE\u5E02\u3002\u8BFB\u5230\u6700\u540E\u624D\u53D1\u73B0\uFF0C**\u6BCF\u4E00\u5EA7\u90FD\u662F\u5A01\u5C3C\u65AF\u3002**" },
+      { t: "facts" },
+      { t: "h2", x: "\u8FD9\u4E00\u591C\u600E\u4E48\u8BFB" },
+      { t: "p", x: "\u8BF7\u63D0\u524D\u8BFB\u5B8C\u201C\u57CE\u5E02\u4E0E\u8BB0\u5FC6\u201D\u201C\u57CE\u5E02\u4E0E\u7B26\u53F7\u201D\u4E24\u7EC4\u3002\u5230\u573A\u540E\uFF0C\u6BCF\u4EBA\u7528\u4E09\u5206\u949F\u8BB2\u4E00\u5EA7\u4F60\u8BB0\u5FC6\u91CC\u7684\u57CE\u5E02\u2014\u2014\u4E0D\u5FC5\u771F\u5B9E\u5B58\u5728\uFF0C\u53EA\u9700\u6709\u6C14\u5473\u3001\u56DE\u58F0\u6216\u67D0\u4E2A\u8F6C\u89D2\u3002" },
+      { t: "quote", x: "\u8BB0\u5FC6\u4E2D\u7684\u5F62\u8C61\u4E00\u65E6\u88AB\u8BCD\u8BED\u56FA\u5B9A\u4F4F\uFF0C\u5C31\u88AB\u62B9\u6389\u4E86\u3002", by: "\u4F0A\u5854\u6D1B\xB7\u5361\u5C14\u7EF4\u8BFA" },
+      { t: "callout", title: "\u9605\u8BFB\u51C6\u5907", x: "\u6B22\u8FCE\u643A\u5E26\u4EFB\u610F\u8BD1\u672C\u4E0E\u94C5\u7B14\uFF1B\u73B0\u573A\u63D0\u4F9B\u624B\u51B2\u70ED\u8336\u4E0E\u6D3B\u9875\u5361\u7247\uFF0C\u7528\u4E8E\u8BB0\u5F55\u5F53\u665A\u5927\u5BB6\u8BB2\u8FF0\u7684\u57CE\u5E02\u5207\u7247\u3002" },
+      { t: "people" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "sonic",
+    label: "\u56DE\u58F0\u573A",
+    category: "\u5C55\u6F14",
+    summary: "\u7F8E\u672F\u9986\u51B7\u767D\u3001\u66DC\u77F3\u9ED1\u4E0E\u514B\u83B1\u56E0\u84DD\u70B9\u775B\uFF0C\u6781\u7B80\u7559\u767D\u7B56\u5C55\u98CE",
+    articleStyle: "column",
+    ctaType: "signup",
+    org: "SONIC\xB707 \u58F0\u666F\u5B9E\u9A8C\u5BA4",
+    orgEn: "SONIC",
+    logo: LOGO_SOUND,
+    kit: { c60: "#F6F9FC", c30: "#0E1115", c10: "#2A66FF", grammar: "prism", voice: "swiss", seed: 17 },
+    kicker: "\u58F0\u97F3\u5EFA\u7B51\u53CC\u5E74\u5C55 \xB7 \u7279\u573A",
+    series: "EXHIBITION \xB7 NO.07",
+    headline: "\u542C\u89C1\u6DF7\u51DD\u571F\n\u91CC\u7684\u56DE\u58F0",
+    keyword: "\u56DE\u58F0",
+    title: "SONIC\xB707 \u7A7A\u95F4\u58F0\u666F\u5C55\uFF1A16 \u58F0\u9053\u91CD\u6784\u4E00\u5EA7\u65E7\u5382\u623F\u7684\u547C\u5438",
+    hook: "\u6CA1\u6709\u5C4F\u5E55\u4E0E\u89E3\u8BF4\u724C\u3002\u8D70\u8FDB 900 \u5E73\u7C73\u5DE5\u4E1A\u7B52\u4ED3\uFF0C\u5728 16 \u58F0\u9053\u58F0\u573A\u4E2D\u611F\u53D7\u5EFA\u7B51\u6750\u8D28\u672C\u8EAB\u53D1\u51FA\u7684\u4F4E\u9891\u5171\u632F\u3002",
+    digest: "\u6CA1\u6709\u5C4F\u5E55\u4E0E\u89E3\u8BF4\u724C\uFF0C\u5728 900 \u5E73\u7C73\u5DE5\u4E1A\u7B52\u4ED3\u91CC\u542C\u89C1 16 \u58F0\u9053\u5EFA\u7B51\u5171\u632F\u3002\u514D\u8D39\u9884\u7EA6\u5165\u573A\u3002",
+    date: { y: "2027", md: "03.14", weekday: "\u5468\u65E5", time: "15:00 \u2014 20:00" },
+    place: "\u8FD0\u6CB3\u5DE5\u4E1A\u9057\u5B58 \xB7 4 \u53F7\u7B52\u4ED3",
+    people: [
+      { name: "\u9646\u95FB\u58F0", role: "\u7B56\u5C55\u4EBA \xB7 \u58F0\u97F3\u827A\u672F\u5BB6" },
+      { name: "Kengo Sato", role: "\u7A7A\u95F4\u58F0\u5B66\u8BBE\u8BA1" }
+    ],
+    cta: "\u626B\u7801\u9884\u7EA6\u514D\u8D39\u5165\u573A\u65F6\u6BB5",
+    qr: "/brand/qr_zjuai.png",
+    article: ensureBlockIds([
+      { t: "p", x: "\u7EDD\u5927\u591A\u6570\u5C55\u89C8\u8981\u6C42\u4F60\u7528\u773C\u775B\u5FEB\u901F\u6D88\u8D39\u3002\u8FD9\u4E00\u6B21\uFF0C\u6211\u4EEC\u628A\u7B52\u4ED3\u91CC\u7684\u706F\u5149\u538B\u5230\u6700\u4F4E\uFF0C**\u53EA\u7559\u4E0B\u58F0\u97F3\u5728\u6DF7\u51DD\u571F\u5899\u9762\u4E4B\u95F4\u53CD\u5C04\u7684\u771F\u5B9E\u8F68\u8FF9\u3002**" },
+      { t: "facts" },
+      { t: "metrics", items: [{ v: "16ch", l: "\u73AF\u5F62\u7A7A\u95F4\u626C\u58F0\u9635\u5217" }, { v: "42min", l: "\u5B8C\u6574\u58F0\u666F\u5FAA\u73AF\u65F6\u957F" }, { v: "60\u4EBA", l: "\u5355\u573A\u6700\u5927\u5165\u573A\u4EBA\u6570" }] },
+      { t: "h2", x: "\u4E09\u4E2A\u4E0D\u53EF\u9519\u8FC7\u7684\u542C\u89C9\u5750\u6807" },
+      { t: "list", items: ["\u5317\u4FA7\u94A2\u68AF\uFF1A\u91D1\u5C5E\u6276\u624B\u88AB\u4F4E\u9891\u58F0\u6CE2\u76F4\u63A5\u9A71\u52A8\uFF0C\u4F38\u624B\u53EF\u89E6\u78B0\u632F\u52A8\u3002", "\u4E2D\u592E\u7A79\u9876\uFF1A\u7AD9\u5728\u51E0\u4F55\u5706\u5FC3\uFF0C\u56DE\u58F0\u5EF6\u8FDF\u7CBE\u786E\u62C9\u957F\u81F3 3.8 \u79D2\u3002", "\u5357\u5899\u6697\u5BA4\uFF1A\u6536\u5F55\u4E86\u8FD1\u4E09\u5341\u5E74\u8FD0\u6CB3\u8D27\u8F6E\u4E0E\u96E8\u591C\u98CE\u58F0\u7684\u78C1\u5E26\u62FC\u8D34\u3002"] },
+      { t: "callout", title: "\u89C2\u5C55\u987B\u77E5", x: "\u573A\u5185\u65E0\u5EA7\u4F4D\u4E14\u5149\u7EBF\u8F83\u6697\uFF0C\u5EFA\u8BAE\u7A7F\u8212\u9002\u5E73\u5E95\u978B\uFF1B\u4E3A\u4FDD\u62A4\u6C89\u6D78\u58F0\u573A\uFF0C\u8BF7\u52FF\u4F7F\u7528\u95EA\u5149\u706F\u4E0E\u5916\u653E\u8BBE\u5907\u3002" },
+      { t: "people" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "summit",
+    label: "\u4EA4\u6C47\u70B9\u5CF0\u4F1A",
+    category: "\u516C\u5F00\u8BFE",
+    summary: "\u6DF1\u6E0A\u9EDB\u9752\u3001\u51B0\u96FE\u9752\u4E0E\u4FE1\u53F7\u6A59\uFF0C\u7F51\u683C\u77E9\u9635\u6784\u56FE\uFF0C\u9002\u5408\u5E74\u5EA6\u8BBA\u575B\u4E0E\u5CF0\u4F1A",
+    articleStyle: "feature",
+    ctaType: "signup",
+    org: "NEXUS \u9752\u5E74\u79D1\u6280\u8BBA\u575B",
+    orgEn: "NEXUS",
+    logo: LOGO_SUMMIT,
+    kit: { c60: "#002729", c30: "#C3ECF6", c10: "#FF7B2C", grammar: "grid", voice: "swiss", seed: 29 },
+    kicker: "2027 \u5E74\u5EA6\u6280\u672F\u5CF0\u4F1A",
+    series: "NEXUS SUMMIT \xB7 VOL.05",
+    headline: "\u4E0B\u4E00\u4EE3\u7CFB\u7EDF\n\u4ECE\u8FD9\u91CC\u4EA4\u6C47",
+    keyword: "\u4EA4\u6C47",
+    title: "NEXUS 2027 \u5E74\u5EA6\u5CF0\u4F1A\uFF1A\u5F53\u5177\u8EAB\u667A\u80FD\u3001\u7F16\u8BD1\u5668\u4E0E\u751F\u7269\u8BA1\u7B97\u5750\u5728\u540C\u4E00\u5F20\u684C\u524D",
+    hook: "12 \u4F4D\u4E00\u7EBF\u7814\u7A76\u8005\u4E0E\u521B\u59CB\u4EBA\uFF0C\u4E00\u5929\u4E09\u573A\u786C\u6838\u95ED\u95E8\u5BF9\u8C08\uFF0C\u62D2\u7EDD\u7A7A\u6CDB\u8D8B\u52BF\u8BCD\uFF0C\u53EA\u804A\u6B63\u5728\u5361\u8116\u5B50\u7684\u771F\u95EE\u9898\u3002",
+    digest: "12 \u4F4D\u4E00\u7EBF\u7814\u7A76\u8005\u4E0E\u521B\u59CB\u4EBA\u540C\u53F0\u5BF9\u8C08\uFF0C\u8986\u76D6\u5177\u8EAB\u667A\u80FD\u3001AI Infra \u4E0E\u79D1\u5B66\u8BA1\u7B97\u4E09\u5927\u5206\u8BBA\u575B\u3002",
+    date: { y: "2027", md: "04.18", weekday: "\u5468\u65E5", time: "09:30 \u2014 18:00" },
+    place: "\u7D2B\u91D1\u6E2F\u6C42\u662F\u5927\u8BB2\u5802 \xB7 \u4E3B\u62A5\u544A\u5385",
+    people: [
+      { name: "\u987E\u660E\u8FDC", role: "\u5F00\u6E90\u63A8\u7406\u5F15\u64CE\u53D1\u8D77\u4EBA" },
+      { name: "Dr. Clara Lin", role: "\u86CB\u767D\u8BBE\u8BA1\u5B9E\u9A8C\u5BA4 PI" },
+      { name: "\u7A0B\u821F", role: "\u5177\u8EAB\u673A\u5668\u4EBA\u7CFB\u7EDF\u67B6\u6784\u5E08" }
+    ],
+    cta: "\u626B\u7801\u7533\u9886\u5CF0\u4F1A\u901A\u884C\u8BC1",
+    qr: "/brand/qr_zjuai.png",
+    article: ensureBlockIds([
+      { t: "p", x: "\u8FC7\u53BB\u4E09\u5E74\uFF0C\u6240\u6709\u6280\u672F\u5CF0\u4F1A\u90FD\u5728\u8BB2\u540C\u4E00\u4E2A\u8BCD\u3002\u4ECA\u5E74\u6211\u4EEC\u60F3\u6362\u4E00\u79CD\u8BAE\u7A0B\uFF1A**\u628A\u4E09\u4E2A\u539F\u672C\u4E92\u4E0D\u4EA4\u6D41\u7684\u786C\u6838\u9886\u57DF\u62C9\u8FDB\u540C\u4E00\u95F4\u62A5\u544A\u5385\uFF0C\u770B\u5F7C\u6B64\u7684\u5DE5\u5177\u5982\u4F55\u649E\u51FA\u706B\u82B1\u3002**" },
+      { t: "facts" },
+      { t: "metrics", items: [{ v: "12\u4F4D", l: "\u4E00\u7EBF\u7814\u7A76\u8005\u4E0E\u521B\u59CB\u4EBA" }, { v: "3\u5927", l: "\u4E3B\u65E8\u6F14\u8BB2\u4E0E\u5706\u684C\u4E13\u573A" }, { v: "500\u5E2D", l: "\u9AD8\u6821\u5E08\u751F\u514D\u8D39\u5B9E\u540D\u7533\u9886" }] },
+      { t: "h2", x: "\u5168\u5929\u6838\u5FC3\u8BAE\u7A0B" },
+      { t: "table", headers: ["\u65F6\u6BB5", "\u4E13\u573A", "\u6838\u5FC3\u8BAE\u9898"], rows: [["09:30", "\u4E3B\u8BBA\u575B", "\u4ECE\u4E07\u4EBF\u53C2\u6570\u5230\u8FB9\u7F18\u4F4E\u529F\u8017\u63A8\u7406"], ["13:30", "\u5206\u8BBA\u575B A", "AI for Science \u7684\u771F\u5B9E\u5B9E\u9A8C\u95ED\u73AF"], ["16:00", "\u95ED\u95E8\u5706\u684C", "\u9AD8\u6821\u8BFE\u9898\u7EC4\u5982\u4F55\u5F00\u6E90\u5E76\u8D70\u5411\u4EA7\u4E1A"]] },
+      { t: "quote", x: "\u771F\u6B63\u7684\u8303\u5F0F\u8DC3\u8FC1\uFF0C\u51E0\u4E4E\u90FD\u53D1\u751F\u5728\u4E24\u4E2A\u5B66\u79D1\u4EA4\u754C\u5904\u7684\u65E0\u4EBA\u533A\u3002", by: "\u987E\u660E\u8FDC" },
+      { t: "people" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "review",
+    label: "\u73B0\u573A\u5207\u7247",
+    category: "\u56DE\u987E",
+    summary: "\u7535\u9752\u5E95\u8272\u3001\u6DF1\u6D77\u6697\u9752\u4E0E\u6731\u7EA2\u70B9\u775B\uFF0C\u9002\u5408\u6D3B\u52A8\u6218\u62A5\u3001\u7CBE\u5F69\u56DE\u987E\u4E0E\u590D\u76D8",
+    articleStyle: "dispatch",
+    ctaType: "archive",
+    org: "FIELD\xB7LOG \u6D3B\u52A8\u7EAA\u5B9E\u7EC4",
+    orgEn: "FIELD\xB7LOG",
+    logo: LOGO_REVIEW,
+    kit: { c60: "#00ECED", c30: "#001F28", c10: "#FF3A33", grammar: "slant", voice: "pop", seed: 33 },
+    kicker: "\u6D3B\u52A8\u6218\u62A5 \xB7 \u7CBE\u5F69\u56DE\u987E",
+    series: "FIELD REPORT \xB7 #19",
+    headline: "\u90A3\u5929\u6211\u4EEC\n\u8DD1\u901A\u4E86 27 \u4E2A\u4F5C\u54C1",
+    keyword: "27",
+    title: "\u6D3B\u52A8\u6218\u62A5\uFF5C48 \u5C0F\u65F6\u3001114 \u4F4D\u53C2\u4E0E\u8005\u300127 \u4E2A\u53EF\u8FD0\u884C\u539F\u578B\uFF1A\u628A\u5468\u672B\u53D8\u6210\u9020\u7269\u73B0\u573A",
+    hook: "\u6536\u5B98 24 \u5C0F\u65F6\u540E\uFF0C\u6211\u4EEC\u6574\u7406\u4E86\u73B0\u573A\u6700\u5177\u542F\u53D1\u6027\u7684 3 \u4E2A\u6280\u672F\u5207\u7247\u3001\u5168\u90E8\u5F00\u6E90\u4ED3\u5E93\u4E0E\u5B8C\u6574\u8DEF\u6F14\u56DE\u653E\u3002",
+    digest: "114 \u4F4D\u53C2\u4E0E\u8005\u300127 \u4E2A\u771F\u673A\u539F\u578B\uFF01\u9644\u83B7\u5956\u4F5C\u54C1\u5F00\u6E90\u94FE\u63A5\u3001\u73B0\u573A\u590D\u76D8\u4E0E\u5B8C\u6574\u56DE\u653E\u8D44\u6599\u3002",
+    date: { y: "2027", md: "03.22", weekday: "\u5468\u4E00", time: "\u6218\u62A5\u5F52\u6863 \xB7 \u5168\u6587\u53EF\u590D\u73B0" },
+    place: "\u5168\u90E8\u4EE3\u7801\u4E0E\u56DE\u653E\u5DF2\u5F52\u6863\u81F3\u5F00\u6E90\u7EC4\u7EC7",
+    people: [
+      { name: "\u5F20\u53EF", role: "\u51A0\u519B\u961F \xB7 \u7AEF\u4FA7\u89C6\u89C9\u52A9\u624B" },
+      { name: "\u4F55\u77E5\u884C", role: "\u6700\u4F73\u5DE5\u7A0B\u5956 \xB7 \u81EA\u52A8\u6392\u73ED Agent" }
+    ],
+    cta: "\u626B\u7801\u83B7\u53D6\u5168\u90E8\u5F00\u6E90\u4ED3\u5E93\u4E0E\u56DE\u653E\u5408\u96C6",
+    qr: "/brand/qr_zjuai.png",
+    article: ensureBlockIds([
+      { t: "p", x: "\u5468\u65E5\u4E0B\u5348\u4E94\u70B9\uFF0C\u6700\u540E\u4E00\u53F0\u6295\u5F71\u4EEA\u5173\u673A\u3002\u6CA1\u6709\u7CBE\u4FEE\u7684\u5BA3\u4F20\u7247\uFF0C\u53EA\u6709\u684C\u4E0A\u8FD8\u6E29\u70ED\u7684\u5F00\u53D1\u677F\u3001\u8D34\u6EE1\u4FBF\u5229\u8D34\u7684\u767D\u677F\uFF0C\u4EE5\u53CA **27 \u4E2A\u771F\u6B63\u8DD1\u901A\u7684 Demo \u4ED3\u5E93**\u3002" },
+      { t: "metrics", items: [{ v: "114\u4EBA", l: "\u6765\u81EA 16 \u4E2A\u9662\u7CFB\u8DE8\u754C\u7EC4\u961F" }, { v: "27\u4E2A", l: "\u6700\u7EC8\u4E0A\u53F0\u5B9E\u673A\u8DEF\u6F14\u9879\u76EE" }, { v: "19\u4E2A", l: "\u8D5B\u540E 24 \u5C0F\u65F6\u5185\u516C\u5F00\u5F00\u6E90" }, { v: "3.2\u4E07\u884C", l: "\u7D2F\u8BA1\u63D0\u4EA4\u6709\u6548\u4EE3\u7801\u884C\u6570" }] },
+      { t: "h2", x: "\u6700\u8BA9\u8BC4\u59D4\u610F\u5916\u7684\u4E09\u4E2A\u5207\u7247" },
+      { t: "list", items: ["\u96F6\u6837\u672C\u76F2\u9053\u907F\u969C\u773C\u955C\uFF1A\u7528 80 \u5143\u6444\u50CF\u5934\u4E0E\u7AEF\u4FA7\u8F7B\u91CF\u6A21\u578B\u5B9E\u73B0 40ms \u8BED\u97F3\u64AD\u62A5\u3002", "\u5BBF\u820D\u7A7A\u8C03\u80FD\u8017\u8BCA\u65AD\u4EEA\uFF1A\u7ED3\u5408\u667A\u80FD\u63D2\u5EA7\u4E0E\u65F6\u5E8F\u9884\u6D4B\uFF0C\u4E00\u5468\u5B9E\u6D4B\u7701\u7535 18%\u3002", "\u53E4\u7C4D\u65AD\u53E5\u534F\u4F5C\u63D2\u4EF6\uFF1A\u8BA9\u4E2D\u6587\u7CFB\u4E0E\u8BA1\u7B97\u673A\u7CFB\u540C\u5B66\u5728\u540C\u4E00\u4E2A\u9875\u9762\u91CC\u6279\u6CE8\u6821\u52D8\u3002"] },
+      { t: "quote", x: "\u4EE5\u524D\u603B\u89C9\u5F97\u505A\u4EA7\u54C1\u9700\u8981\u5F88\u5927\u56E2\u961F\uFF0C\u8FD9\u4E2A\u5468\u672B\u53D1\u73B0\u4E09\u4E2A\u4EBA\u548C\u4E00\u58F6\u5496\u5561\u5C31\u591F\u4E86\u3002", by: "\u5F20\u53EF \xB7 \u51A0\u519B\u961F\u6210\u5458" },
+      { t: "callout", title: "\u5F00\u6E90\u4E0E\u56DE\u653E\u8BF4\u660E", x: "\u6240\u6709\u53C2\u8D5B\u9879\u76EE\u7684 [GitHub \u4F5C\u54C1\u7D22\u5F15](https://github.com/ZJUZhiyuCai) \u4E0E\u73B0\u573A 1080P \u8DEF\u6F14\u5F55\u50CF\u5DF2\u5B8C\u6210\u6574\u7406\uFF0C\u6B22\u8FCE\u4E8C\u6B21\u5F00\u53D1\u4E0E\u4EA4\u6D41\u3002" },
+      { t: "people" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "weekly",
+    label: "SIGNAL \u5468\u62A5",
+    category: "\u5468\u62A5",
+    summary: "\u51B7\u94F6\u7070\u3001\u6DF1\u70AD\u84DD\u4E0E\u7D2B\u7EA2\u4FE1\u53F7\u70B9\uFF0C\u9AD8\u5BC6\u5EA6\u6280\u672F\u5FEB\u62A5\uFF0C\u9002\u5408 AI \u5468\u62A5\u4E0E\u7CBE\u9009",
+    articleStyle: "dispatch",
+    ctaType: "archive",
+    org: "SIGNAL \u6280\u672F\u7F16\u8F91\u90E8",
+    orgEn: "SIGNAL",
+    logo: LOGO_SIGNAL,
+    kit: { c60: "#E3E5EC", c30: "#171923", c10: "#BF1AE2", grammar: "grid", voice: "night", seed: 41 },
+    kicker: "AI \u5DE5\u7A0B\u5468\u62A5 \xB7 \u7B2C 084 \u671F",
+    series: "SIGNAL WEEKLY \xB7 #084",
+    headline: "\u8FD9\u4E00\u5468\n\u5DE5\u7A0B\u8303\u5F0F\u53D8\u4E86\u4EC0\u4E48",
+    keyword: "\u8303\u5F0F",
+    title: "SIGNAL #084\uFF5C\u4E0A\u4E0B\u6587\u7F13\u5B58\u6210\u672C\u8170\u65A9\u3001MCP \u5E94\u7528\u534F\u8BAE\u843D\u5730\u4E0E 3 \u7BC7\u503C\u5F97\u7CBE\u8BFB\u7684\u8BBA\u6587",
+    hook: "\u8FC7\u6EE4 200+ \u6761\u4FE1\u606F\u566A\u97F3\uFF0C\u53EA\u4FDD\u7559\u672C\u5468\u771F\u6B63\u5F71\u54CD\u4F60\u5199\u4EE3\u7801\u548C\u505A\u4EA7\u54C1\u7684 4 \u4E2A\u6280\u672F\u4FE1\u53F7\u3002",
+    digest: "\u672C\u5468 4 \u4E2A\u9AD8\u4EF7\u503C\u4FE1\u53F7\uFF1A\u4E0A\u4E0B\u6587\u7F13\u5B58\u5DE5\u7A0B\u5B9E\u8DF5\u3001\u4EA4\u4E92\u5F0F MCP Apps \u751F\u6001\u4E0E 3 \u7BC7\u5FC5\u8BFB\u8BBA\u6587\u3002",
+    date: { y: "2027", md: "04.05", weekday: "\u5468\u4E00", time: "\u6BCF\u5468\u4E00\u65E9 08:30 \u63A8\u9001" },
+    place: "SIGNAL \u5F00\u6E90\u77E5\u8BC6\u5E93 \xB7 \u7B2C 084 \u671F",
+    people: [
+      { name: "\u7F16\u8F91\u90E8\u8F6E\u503C", role: "\u5BA1\u6821 \xB7 \u7CFB\u7EDF\u4E0E\u6A21\u578B\u7EC4" }
+    ],
+    cta: "\u56DE\u590D\u300C084\u300D\u83B7\u53D6\u672C\u671F\u5168\u90E8\u8BBA\u6587 PDF \u4E0E\u811A\u672C",
+    qr: "",
+    article: ensureBlockIds([
+      { t: "callout", title: "\u672C\u5468\u5224\u65AD", x: "2027 \u5E74\u7684 Agent \u7ADE\u4E89\u7126\u70B9\u6B63\u5728\u4ECE ==\u5355\u6B21\u7B54\u9898\u4E0A\u9650== \u8F6C\u5411 **\u591A\u8F6E\u534F\u4F5C\u4E2D\u7684\u72B6\u6001\u4E00\u81F4\u6027\u4E0E\u4F4E\u5EF6\u8FDF\u4EA4\u4E92\u4F53\u9A8C**\u3002" },
+      { t: "h2", x: "\u4E09\u4E2A\u503C\u5F97\u7ACB\u523B\u8DDF\u8FDB\u7684\u53D8\u5316" },
+      { t: "list", items: ["\u4EA4\u4E92\u5F0F\u5DE5\u5177\u534F\u8BAE\u666E\u53CA\uFF1A\u5DE5\u5177\u8C03\u7528\u4E0D\u518D\u53EA\u5410\u7EAF\u6587\u672C\uFF0C\u800C\u662F\u76F4\u63A5\u628A\u53EF\u7F16\u8F91\u5DE5\u4F5C\u53F0\u5D4C\u5165\u5BF9\u8BDD\u4FA7\u680F\u3002", "KV Cache \u547D\u4E2D\u7387\u6210\u4E3A\u7B2C\u4E00\u6210\u672C\u6307\u6807\uFF1A\u4FDD\u6301\u524D\u7F00\u7A33\u5B9A\u6BD4\u76F2\u76EE\u538B\u7F29 Prompt \u66F4\u7701\u9884\u7B97\u3002", "\u7AEF\u4FA7\u5C0F\u6A21\u578B\u7ED3\u6784\u5316\u8F93\u51FA\u7A33\u5B9A\u6027\u8DC3\u5347\uFF1A\u672C\u5730\u8BED\u6CD5\u6821\u9A8C + 4B \u6A21\u578B\u5DF2\u53EF\u627F\u62C5 70% \u8DEF\u7531\u4EFB\u52A1\u3002"] },
+      { t: "h2", x: "\u672C\u671F\u5DE5\u5177\u4E0E\u6A21\u578B\u5B9E\u6D4B\u5BF9\u7167" },
+      { t: "table", headers: ["\u65B9\u6848", "\u9996\u5B57\u5EF6\u8FDF", "\u9002\u7528\u573A\u666F"], rows: [["\u8F7B\u91CF\u8DEF\u7531\u6A21\u578B", "180 ms", "\u8868\u5355\u6821\u9A8C\u4E0E\u610F\u56FE\u5206\u7C7B"], ["\u4E3B\u529B\u63A8\u7406\u6A21\u578B", "1.4 s", "\u590D\u6742\u67B6\u6784\u8BBE\u8BA1\u4E0E\u591A\u8F6E\u89C4\u5212"], ["\u786E\u5B9A\u6027\u4EE3\u7801\u6821\u9A8C", "4 ms", "Schema / \u6392\u7248\u5B89\u5168\u4F53\u68C0"]] },
+      { t: "h2", x: "\u4E00\u6761\u53EF\u76F4\u63A5\u590D\u7528\u7684\u547D\u4EE4" },
+      { t: "code", x: "node scripts/build_pack.mjs --brief weekly_084.md --out ./dist/issue_084" },
+      { t: "p", x: "\u5EF6\u4F38\u9605\u8BFB\uFF1A[MCP Apps \u5F00\u653E\u89C4\u8303\u8BF4\u660E](https://modelcontextprotocol.io) \u4E0E [OKLCH \u8272\u5F69\u7A7A\u95F4\u5DE5\u7A0B\u6307\u5357](https://evilmartians.com/chronicles/oklch-in-css-why-quit-rgb-hsl)\u3002" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "cinema",
+    label: "\u4F59\u6620\u73B0\u573A",
+    category: "\u5C55\u6F14",
+    summary: "\u6697\u7D2B\u9152\u9ED1\u3001\u6A31\u82B1\u7C89\u4E0E\u8584\u8377\u8367\u5149\uFF0C\u7535\u5F71\u7968\u6839\u4E0E\u89C6\u89C9\u957F\u5377\uFF0C\u9002\u5408\u653E\u6620\u4E0E\u97F3\u4E50\u591C",
+    articleStyle: "poster",
+    ctaType: "signup",
+    org: "\u4F59\u6620\u80F6\u7247\u4E0E\u73B0\u573A\u516C\u793E",
+    orgEn: "AFTERGLOW",
+    logo: LOGO_CINEMA,
+    kit: { c60: "#1A0218", c30: "#FFB1D4", c10: "#00FBD2", grammar: "arc", voice: "night", seed: 52 },
+    kicker: "\u5468\u4E94\u5348\u591C\u573A \xB7 \u80F6\u7247\u4E0E\u5668\u4E50",
+    series: "MIDNIGHT SCREEN \xB7 #09",
+    headline: "\u4ECA\u665A\u8BA9\u58F0\u97F3\n\u7559\u5230\u6700\u540E\u4E00\u5E27",
+    keyword: "\u6700\u540E\u4E00\u5E27",
+    title: "\u4F59\u6620\u7B2C 9 \u591C\uFF5C35mm \u7ECF\u5178\u77ED\u7247\u653E\u6620 \xD7 \u6821\u56ED\u540E\u6447\u4E50\u961F\u73B0\u573A\u5373\u5174\u914D\u4E50",
+    hook: "\u5173\u6389\u624B\u673A\u5C4F\u5E55\u7684\u4E24\u4E2A\u534A\u5C0F\u65F6\u3002\u4E09\u90E8\u4FEE\u590D\u77ED\u7247\uFF0C\u56DB\u628A\u5408\u6210\u5668\u4E0E\u7535\u5409\u4ED6\uFF0C\u628A\u64CD\u573A\u770B\u53F0\u53D8\u6210\u9732\u5929\u58F0\u573A\u3002",
+    digest: "35mm \u7ECF\u5178\u77ED\u7247 \xD7 \u6821\u56ED\u540E\u6447\u73B0\u573A\u914D\u4E50\uFF0C\u5468\u4E94\u665A 20:00 \u9732\u5929\u8349\u576A\u5267\u573A\uFF0C\u514D\u8D39\u9886\u7968\u5165\u573A\u3002",
+    date: { y: "2027", md: "05.08", weekday: "\u5468\u4E94", time: "20:00 \u2014 22:30" },
+    place: "\u7389\u6CC9\u6821\u533A \xB7 \u6C38\u8C26\u9732\u5929\u5C0F\u5267\u573A",
+    people: [
+      { name: "\u96FE\u6E2F\u4E50\u961F", role: "\u73B0\u573A\u5373\u5174\u914D\u4E50 \xB7 \u5668\u4E50\u56DB\u4EBA\u7EC4" },
+      { name: "\u82CF\u665A", role: "\u7B56\u7247\u4EBA \xB7 \u7535\u5F71\u793E\u653E\u6620\u7EC4" }
+    ],
+    cta: "\u626B\u7801\u9886\u53D6\u7535\u5B50\u5165\u573A\u7968\uFF08\u9650 120 \u5E2D\uFF09",
+    qr: "/brand/qr_zjuai.png",
+    article: ensureBlockIds([
+      { t: "p", x: "\u590F\u591C\u98CE\u521A\u8D77\u7684\u65F6\u5019\uFF0C\u6211\u4EEC\u628A\u94F6\u5E55\u67B6\u5728\u65E7\u793C\u5802\u5916\u5899\u4E0A\u3002**\u524D\u534A\u573A\u662F\u80F6\u7247\u91CC\u7684\u6C89\u9ED8\uFF0C\u540E\u534A\u573A\u662F\u56DB\u4EF6\u4E50\u5668\u628A\u60C5\u7EEA\u63A8\u5230\u6700\u9AD8\u70B9\u3002**" },
+      { t: "facts" },
+      { t: "metrics", items: [{ v: "150min", l: "\u65E0\u4E2D\u573A\u6253\u65AD\u7684\u6C89\u6D78\u653E\u6620\u4E0E\u73B0\u573A\u6F14\u51FA" }, { v: "3\u90E8", l: "\u9AD8\u6E05\u4FEE\u590D\u72EC\u7ACB\u77ED\u7247" }, { v: "120\u5E2D", l: "\u8349\u576A\u5E2D\u4F4D\u514D\u8D39\u9884\u7EA6" }] },
+      { t: "h2", x: "\u5F53\u665A\u653E\u6620\u4E0E\u6F14\u51FA\u66F2\u76EE" },
+      { t: "list", items: ["20:00 \u5F00\u573A\u77ED\u7247\u300A\u5348\u591C\u6E21\u8F6E\u300B\uFF1A\u6781\u7B80\u73AF\u5883\u97F3\u4E0E\u6A21\u62DF\u5408\u6210\u5668\u5F00\u7BC7\u3002", "20:45 \u7126\u70B9\u5355\u5143\u300A\u73BB\u7483\u6E2F\u300B\uFF1A\u96FE\u6E2F\u4E50\u961F\u540C\u6B65\u6F14\u594F 35 \u5206\u949F\u539F\u521B\u914D\u4E50\u3002", "21:35 \u6620\u540E\u8C08\u4E0E\u9732\u5929\u70B9\u6B4C\uFF1A\u548C\u4E3B\u521B\u804A\u914D\u4E50\u6784\u601D\uFF0C\u7559\u5230\u5341\u70B9\u534A\u6563\u573A\u3002"] },
+      { t: "quote", x: "\u597D\u7535\u5F71\u6563\u573A\u540E\uFF0C\u4E0D\u8BE5\u7ACB\u523B\u88AB\u5730\u94C1\u901A\u77E5\u6253\u65AD\uFF0C\u5E94\u8BE5\u518D\u591A\u542C\u5341\u5206\u949F\u591C\u98CE\u3002", by: "\u82CF\u665A" },
+      { t: "callout", title: "\u5165\u573A\u63D0\u793A", x: "\u8349\u576A\u591C\u95F4\u7565\u51C9\uFF0C\u5EFA\u8BAE\u81EA\u5907\u8584\u5916\u5957\u4E0E\u5750\u57AB\uFF1B\u5982\u9047\u964D\u96E8\u5C06\u987A\u5EF6\u81F3\u5BA4\u5185\u9ED1\u5323\u5B50\u5267\u573A\uFF0C\u77ED\u4FE1\u53E6\u884C\u901A\u77E5\u3002" },
+      { t: "people" },
+      { t: "cta" }
+    ])
+  },
+  {
+    id: "award",
+    label: "\u805A\u5149\u65F6\u523B",
+    category: "\u56DE\u987E",
+    summary: "\u52C3\u826E\u7B2C\u6DF1\u7EA2\u3001\u971C\u96EA\u51B0\u84DD\u4E0E\u5929\u9752\u9AD8\u5149\uFF0C\u5E84\u91CD\u886C\u7EBF\u8363\u8A89\u7248\u5F0F\uFF0C\u9002\u5408\u7ADE\u8D5B\u559C\u62A5",
+    articleStyle: "feature",
+    ctaType: "none",
+    org: "\u667A\u80FD\u7CFB\u7EDF\u521B\u65B0\u5B9E\u9A8C\u5BA4",
+    orgEn: "HONORS",
+    logo: LOGO_AWARD,
+    kit: { c60: "#660020", c30: "#EDF2FD", c10: "#4DACFF", grammar: "prism", voice: "serif", seed: 63 },
+    kicker: "\u559C\u62A5 \xB7 \u56FD\u9645\u603B\u51B3\u8D5B\u7279\u7B49\u5956",
+    series: "HONOR ROLL \xB7 2027",
+    headline: "\u8FD9\u4E00\u523B\n\u5C5E\u4E8E\u6574\u4E2A\u56E2\u961F",
+    keyword: "\u56E2\u961F",
+    title: "\u559C\u62A5\uFF5C\u6211\u6821\u8DE8\u5B66\u79D1\u56E2\u961F\u65A9\u83B7 2027 \u56FD\u9645\u81EA\u4E3B\u7CFB\u7EDF\u6311\u6218\u8D5B\u5168\u7403\u7279\u7B49\u5956",
+    hook: "\u5386\u65F6\u4E5D\u4E2A\u6708\u6253\u78E8\uFF0C\u5728 42 \u4E2A\u56FD\u5BB6 310 \u652F\u51B3\u8D5B\u961F\u4F0D\u4E2D\u62FF\u4E0B\u7EFC\u5408\u7B2C\u4E00\uFF0C\u5B8C\u6574\u5F00\u6E90\u65B9\u6848\u5DF2\u83B7\u5927\u4F1A\u6700\u4F73\u590D\u73B0\u5956\u3002",
+    digest: "\u5386\u65F6\u4E5D\u4E2A\u6708\uFF0C\u5728\u5168\u7403 310 \u652F\u51B3\u8D5B\u961F\u4F0D\u4E2D\u6458\u5F97\u7279\u7B49\u5956\u4E0E\u6700\u4F73\u590D\u73B0\u5956\uFF01\u81F4\u656C\u6BCF\u4E00\u4F4D\u5E76\u80A9\u4F5C\u6218\u7684\u961F\u5458\u3002",
+    date: { y: "2027", md: "06.02", weekday: "\u5468\u4E09", time: "\u56FD\u9645\u603B\u51B3\u8D5B \xB7 \u8363\u8A89\u63ED\u6653" },
+    place: "\u745E\u58EB\u82CF\u9ECE\u4E16 \xB7 \u5168\u7403\u603B\u51B3\u8D5B\u73B0\u573A",
+    people: [
+      { name: "\u5B8B\u77E5\u5FAE", role: "\u961F\u957F \xB7 \u89C4\u5212\u4E0E\u51B3\u7B56\u7B97\u6CD5" },
+      { name: "\u6797\u5609\u6811", role: "\u786C\u4EF6\u67B6\u6784\u4E0E\u5D4C\u5165\u5F0F\u63A7\u5236" },
+      { name: "\u5468\u661F\u6CB3", role: "\u611F\u77E5\u7CFB\u7EDF\u4E0E\u4EFF\u771F\u8BC4\u6D4B" }
+    ],
+    cta: "\u70B9\u51FB\u6587\u672B\u67E5\u770B\u5F00\u6E90\u65B9\u6848\u4E0E\u6280\u672F\u62A5\u544A",
+    qr: "",
+    article: ensureBlockIds([
+      { t: "p", x: "\u5317\u4EAC\u65F6\u95F4\u4ECA\u65E5\u51CC\u6668\uFF0C2027 \u56FD\u9645\u81EA\u4E3B\u7CFB\u7EDF\u6311\u6218\u8D5B\u5168\u7403\u603B\u51B3\u8D5B\u843D\u5E55\u3002\u7531\u6211\u6821\u4E09\u540D\u672C\u79D1\u751F\u4E0E\u4E24\u540D\u7814\u7A76\u751F\u7EC4\u6210\u7684\u8DE8\u5B66\u79D1\u4EE3\u8868\u961F\uFF0C\u51ED\u501F\u9AD8\u9C81\u68D2\u6027\u7684\u7AEF\u5230\u7AEF\u611F\u77E5\u89C4\u5212\u67B6\u6784\uFF0C**\u4EE5\u5168\u573A\u6700\u9AD8\u5206\u6458\u5F97\u5168\u7403\u7279\u7B49\u5956**\u3002" },
+      { t: "metrics", items: [{ v: "No.1", l: "\u5168\u7403 310 \u652F\u53C2\u8D5B\u961F\u4F0D\u7EFC\u5408\u7B2C\u4E00" }, { v: "9\u4E2A\u6708", l: "\u4ECE\u7ACB\u9879\u5230\u5B9E\u673A\u8054\u8C03\u8FDE\u7EED\u653B\u5173" }, { v: "99.4%", l: "\u6781\u7AEF\u906E\u6321\u573A\u666F\u4EFB\u52A1\u5B8C\u6210\u7387" }] },
+      { t: "h2", x: "\u628A\u5B9E\u9A8C\u5BA4\u7B97\u6CD5\u771F\u6B63\u8DD1\u5728\u771F\u5B9E\u96E8\u96FE\u91CC" },
+      { t: "p", x: "\u51B3\u8D5B\u573A\u5730\u7A81\u9047\u964D\u96E8\u4E0E\u4F4E\u7167\u5EA6\u5E72\u6270\uFF0C\u591A\u652F\u961F\u4F0D\u7684\u7EAF\u89C6\u89C9\u65B9\u6848\u51FA\u73B0\u6F02\u79FB\u3002\u56E2\u961F\u51ED\u501F\u8D5B\u524D\u4E09\u4E2A\u6708\u642D\u5EFA\u7684\u81EA\u52A8\u5316\u5BF9\u6297\u4EFF\u771F\u8BC4\u6D4B\u96C6\uFF0C\u5728 15 \u5206\u949F\u4E34\u573A\u8C03\u8BD5\u7A97\u53E3\u5185\u8FC5\u901F\u5207\u6362\u878D\u5408\u6743\u91CD\uFF0C\u96F6\u5931\u8BEF\u5B8C\u6210\u5168\u90E8\u9AD8\u96BE\u4EFB\u52A1\u3002" },
+      { t: "quote", x: "\u5956\u676F\u53EA\u5C5E\u4E8E\u6700\u540E\u4E94\u5206\u949F\u7684\u638C\u58F0\uFF0C\u800C\u771F\u6B63\u652F\u6491\u6211\u4EEC\u8D70\u8FC7\u7EC8\u70B9\u7EBF\u7684\uFF0C\u662F\u524D\u4E24\u767E\u5929\u91CC\u6BCF\u4E00\u6B21\u5931\u8D25\u540E\u91CD\u5199\u6D4B\u8BD5\u811A\u672C\u7684\u8010\u5FC3\u3002", by: "\u5B8B\u77E5\u5FAE \xB7 \u961F\u957F" },
+      { t: "h2", x: "\u81F4\u8C22\u4E0E\u5F00\u6E90\u8BA1\u5212" },
+      { t: "p", x: "\u611F\u8C22\u6307\u5BFC\u6559\u5E08\u56E2\u961F\u4E0E\u5B9E\u9A8C\u5BA4\u63D0\u4F9B\u5168\u5929\u5019\u6D4B\u8BD5\u573A\u5730\u3002\u56E2\u961F\u5DF2\u6574\u7406\u5B8C\u6574\u6280\u672F\u62A5\u544A\u4E0E\u4EFF\u771F\u57FA\u51C6\uFF0C\u5C06\u4E8E\u4E0B\u5468\u5728\u5F00\u6E90\u793E\u533A\u516C\u5F00\u53D1\u5E03\uFF0C\u6B22\u8FCE\u6821\u5185\u5916\u540C\u5B66\u4EA4\u6D41\u5207\u78CB\u3002" },
+      { t: "people" }
+    ])
+  }
+];
+function createBlankScene(id) {
   return {
-    label: String(scene.label || "\u672A\u547D\u540D\u6D3B\u52A8").slice(0, 32),
-    org: String(scene.org || ""),
-    orgEn: String(scene.orgEn || ""),
-    logo: String(scene.logo || ""),
-    qr: String(scene.qr || ""),
-    kicker: String(scene.kicker || ""),
-    series: String(scene.series || ""),
-    headline: String(scene.headline || ""),
-    keyword: String(scene.keyword || ""),
-    title: String(scene.title || ""),
-    hook: String(scene.hook || ""),
-    date: {
-      y: String(scene.date?.y || "2027"),
-      md: String(scene.date?.md || "01.01"),
-      weekday: String(scene.date?.weekday || ""),
-      time: String(scene.date?.time || "")
-    },
-    place: String(scene.place || ""),
-    people: Array.isArray(scene.people) ? scene.people.map((p) => ({ name: String(p.name || ""), role: String(p.role || "") })) : [],
-    cta: String(scene.cta || ""),
-    kit: {
-      c60: String(scene.kit?.c60 || "#DCEAF8").toUpperCase(),
-      c30: String(scene.kit?.c30 || "#0B2A5B").toUpperCase(),
-      c10: String(scene.kit?.c10 || "#FF7489").toUpperCase(),
-      grammar: scene.kit?.grammar || "arc",
-      voice: scene.kit?.voice || "swiss",
-      seed: Number.isFinite(Number(scene.kit?.seed)) ? Number(scene.kit.seed) : 11
-    },
-    variants: {
-      story: Number(variants?.story ?? scene.variants?.story ?? 0),
-      xhs: Number(variants?.xhs ?? scene.variants?.xhs ?? 0),
-      square: Number(variants?.square ?? scene.variants?.square ?? 0),
-      banner: Number(variants?.banner ?? scene.variants?.banner ?? 0)
-    },
-    typography: {
-      size: [15, 16, 17].includes(Number(ty.size)) ? Number(ty.size) : 16,
-      lh: [1.75, 1.85, 2].includes(Number(ty.lh)) ? Number(ty.lh) : 1.85
-    },
-    article: Array.isArray(scene.article) ? clone2(scene.article) : []
+    id,
+    label: "\u81EA\u5B9A\u4E49\u6D3B\u52A8",
+    category: "\u516C\u5F00\u8BFE",
+    summary: "\u7A7A\u767D\u753B\u5E03\uFF0C\u81EA\u7531\u586B\u5165\u4EFB\u610F\u54C1\u724C\u4E0E\u6D3B\u52A8\u5185\u5BB9",
+    articleStyle: "feature",
+    ctaType: "signup",
+    org: "\u4F60\u7684\u54C1\u724C\u6216\u7EC4\u7EC7",
+    orgEn: "STUDIO",
+    logo: LOGO_SOUND,
+    kit: { c60: "#EAF2FF", c30: "#142952", c10: "#FF5C35", grammar: "grid", voice: "swiss", seed: 19 },
+    kicker: "\u4E13\u9898\u6D3B\u52A8 \xB7 \u9884\u544A",
+    series: "SPECIAL \xB7 01",
+    headline: "\u5728\u8FD9\u91CC\u5199\u4E0B\n\u4E3B\u6807\u9898",
+    keyword: "\u4E3B\u6807\u9898",
+    title: "\u5728\u8FD9\u91CC\u8F93\u5165\u516C\u4F17\u53F7\u6587\u7AE0\u5B8C\u6574\u6807\u9898",
+    hook: "\u7528\u4E24\u53E5\u8BDD\u6982\u62EC\u4E3A\u4EC0\u4E48\u503C\u5F97\u70B9\u5F00\u2014\u2014\u5B83\u4F1A\u81EA\u52A8\u51FA\u73B0\u5728\u63A8\u6587\u5F00\u7BC7\u4E0E\u6D77\u62A5\u5BFC\u8BED\u91CC\u3002",
+    digest: "\u7528\u4E00\u53E5\u8BDD\u6982\u62EC\u63A8\u6587\u4EAE\u70B9\uFF0C\u5C06\u663E\u793A\u5728\u5FAE\u4FE1\u8BA2\u9605\u6D88\u606F\u4E0E\u597D\u53CB\u8F6C\u53D1\u5361\u7247\u4E2D\u3002",
+    date: { y: "2027", md: "04.12", weekday: "\u5468\u516D", time: "14:00 \u2014 17:00" },
+    place: "\u586B\u5199\u6D3B\u52A8\u5730\u70B9\u6216\u7EBF\u4E0A\u94FE\u63A5",
+    people: [
+      { name: "\u4E3B\u8BB2\u4EBA\u59D3\u540D", role: "\u8EAB\u4EFD\u6216\u7B80\u4ECB" }
+    ],
+    cta: "\u626B\u7801\u62A5\u540D\u6216\u67E5\u770B\u8BE6\u60C5",
+    qr: "",
+    // Custom blank projects start without sample QR to prevent leakage
+    article: ensureBlockIds([
+      { t: "p", x: "\u5728\u8FD9\u91CC\u5F00\u59CB\u64B0\u5199\u4F60\u7684\u6B63\u6587\u3002\u9009\u4E2D\u4EFB\u610F\u6587\u5B57\u5373\u53EF\u52A0\u7C97\u6216\u9AD8\u4EAE\uFF0C\u7A7A\u6BB5\u843D\u8F93\u5165 `/` \u53EF\u63D2\u5165\u65B0\u6A21\u5757\u3002" },
+      { t: "facts" },
+      { t: "h2", x: "\u6D3B\u52A8\u4EAE\u70B9" },
+      { t: "list", items: ["\u7B2C\u4E00\u6761\u6838\u5FC3\u770B\u70B9\u6216\u8BAE\u7A0B\u5B89\u6392\u3002", "\u7B2C\u4E8C\u6761\u5173\u952E\u6536\u83B7\u6216\u53C2\u4E0E\u65B9\u5F0F\u3002"] },
+      { t: "people" },
+      { t: "cta" }
+    ])
   };
 }
-function blockDigest(b) {
-  if (!b) return "";
-  if (b.t === "p" || b.t === "h2" || b.t === "h3" || b.t === "code") return `${b.t}:${String(b.x || "").slice(0, 26)}`;
-  if (b.t === "quote") return `quote:${String(b.x || "").slice(0, 22)}`;
-  if (b.t === "list") return `list(${(b.items || []).length}\u9879)`;
-  if (b.t === "metrics") return `metrics(${(b.items || []).map((x) => x.v).join("/")})`;
-  if (b.t === "callout") return `callout:${String(b.title || b.x || "").slice(0, 18)}`;
-  if (b.t === "gallery") return `gallery(${(b.items || []).length}\u56FE)`;
-  if (b.t === "table") return `table(${(b.rows || []).length}\u884C)`;
-  return b.t;
+function createProjectFromTemplate(templateId, id, { keepSampleQr = false } = {}) {
+  const tpl = SCENES.find((s) => s.id === templateId) || SCENES[0];
+  const copy = structuredClone(tpl);
+  copy.id = id || `${tpl.id}_${Date.now().toString(36)}`;
+  copy.article = ensureBlockIds(copy.article || []);
+  if (!keepSampleQr && copy.qr === "/brand/qr_zjuai.png") {
+    copy.qr = "";
+  }
+  return copy;
 }
-function diffSnapshots(a, b) {
-  const changes = [];
-  if (!a || !b) return { changes, liftA: 0, liftB: 0, liftDelta: 0, changedKeys: [] };
-  const liftA = lift(a.kit).score;
-  const liftB = lift(b.kit).score;
-  const changedKeys = /* @__PURE__ */ new Set();
-  const push = (key, field, from, to) => {
-    changedKeys.add(key);
-    changes.push({ key, field, from: String(from || "\uFF08\u7A7A\uFF09"), to: String(to || "\uFF08\u7A7A\uFF09") });
-  };
-  if (a.kit.c60 !== b.kit.c60 || a.kit.c30 !== b.kit.c30 || a.kit.c10 !== b.kit.c10) {
-    push("kit.colors", "\u914D\u8272 60/30/10", `${a.kit.c60} / ${a.kit.c30} / ${a.kit.c10}`, `${b.kit.c60} / ${b.kit.c30} / ${b.kit.c10}`);
-  }
-  if (a.kit.grammar !== b.kit.grammar) push("kit.grammar", "\u51E0\u4F55\u6BCD\u9898", a.kit.grammar, b.kit.grammar);
-  if (a.kit.voice !== b.kit.voice) push("kit.voice", "\u5B57\u58F0", a.kit.voice, b.kit.voice);
-  if (a.kit.seed !== b.kit.seed) push("kit.seed", "\u6BCD\u9898\u968F\u673A\u79CD\u5B50", `#${a.kit.seed}`, `#${b.kit.seed}`);
-  if (a.headline !== b.headline) push("headline", "\u6D77\u62A5\u5927\u5B57", a.headline.replace(/\n/g, " / "), b.headline.replace(/\n/g, " / "));
-  if (a.keyword !== b.keyword) push("keyword", "\u70B9\u775B\u8BCD", a.keyword, b.keyword);
-  if (a.kicker !== b.kicker) push("kicker", "\u5F00\u7BC7\u5C0F\u6807", a.kicker, b.kicker);
-  if (a.series !== b.series) push("series", "\u7CFB\u5217\u7F16\u53F7", a.series, b.series);
-  if (a.title !== b.title) push("title", "\u63A8\u6587\u6807\u9898", a.title, b.title);
-  if (a.hook !== b.hook) push("hook", "\u5F00\u7BC7\u5BFC\u8BED", a.hook.slice(0, 32), b.hook.slice(0, 32));
-  if (a.org !== b.org) push("org", "\u4E3B\u529E\u673A\u6784", a.org, b.org);
-  const dateA = `${a.date?.y}.${a.date?.md} ${a.date?.weekday} ${a.date?.time}`.trim();
-  const dateB = `${b.date?.y}.${b.date?.md} ${b.date?.weekday} ${b.date?.time}`.trim();
-  if (dateA !== dateB) push("date", "\u6D3B\u52A8\u65F6\u95F4", dateA, dateB);
-  if (a.place !== b.place) push("place", "\u5730\u70B9", a.place, b.place);
-  if (a.cta !== b.cta) push("cta", "\u884C\u52A8\u53F7\u53EC", a.cta, b.cta);
-  const pplA = (a.people || []).map((p) => `${p.name}(${p.role})`).join("\u3001");
-  const pplB = (b.people || []).map((p) => `${p.name}(${p.role})`).join("\u3001");
-  if (pplA !== pplB) push("people", "\u5609\u5BBE\u540D\u5355", pplA, pplB);
-  if (a.logo !== b.logo) push("logo", "\u54C1\u724C Logo", a.logo ? "\u5DF2\u66F4\u6362" : "\u65E0", b.logo ? "\u65B0\u7D20\u6750" : "\u65E0");
-  if (a.qr !== b.qr) push("qr", "\u62A5\u540D\u4E8C\u7EF4\u7801", a.qr ? "\u65E7\u4E8C\u7EF4\u7801" : "\u65E0", b.qr ? "\u65B0\u4E8C\u7EF4\u7801" : "\u65E0");
-  const tyA = a.typography || { size: 16, lh: 1.85 };
-  const tyB = b.typography || { size: 16, lh: 1.85 };
-  if (tyA.size !== tyB.size || tyA.lh !== tyB.lh) {
-    push("typography", "\u63A8\u6587\u6392\u7248", `${tyA.size}px / \u884C\u8DDD ${tyA.lh}`, `${tyB.size}px / \u884C\u8DDD ${tyB.lh}`);
-  }
-  for (const [fid, fname] of [["story", "9:16 \u670B\u53CB\u5708"], ["xhs", "3:4 \u5C0F\u7EA2\u4E66"], ["square", "1:1 \u793E\u7FA4"], ["banner", "2.35:1 \u5934\u56FE"]]) {
-    if ((a.variants?.[fid] || 0) !== (b.variants?.[fid] || 0)) {
-      push(`variants.${fid}`, `${fname}\u7248\u5F0F`, `\u7248\u5F0F #${(a.variants?.[fid] || 0) + 1}`, `\u7248\u5F0F #${(b.variants?.[fid] || 0) + 1}`);
-    }
-  }
-  const artA = a.article || [];
-  const artB = b.article || [];
-  if (JSON.stringify(artA) !== JSON.stringify(artB)) {
-    const maxLen = Math.max(artA.length, artB.length);
-    const diffs = [];
-    for (let i = 0; i < maxLen; i++) {
-      if (JSON.stringify(artA[i]) !== JSON.stringify(artB[i])) {
-        diffs.push(`#${i + 1}: ${blockDigest(artA[i]) || "\uFF08\u65B0\u589E\uFF09"} \u2192 ${blockDigest(artB[i]) || "\uFF08\u5220\u9664\uFF09"}`);
-      }
-    }
-    push(
-      "article",
-      `\u6B63\u6587\u5185\u5BB9 (${diffs.length} \u5904\u53D8\u5316)`,
-      `${artA.length} \u5757`,
-      diffs.slice(0, 3).join("\uFF1B") + (diffs.length > 3 ? ` \u7B49 ${diffs.length} \u5904` : "")
-    );
-  }
-  return { changes, liftA, liftB, liftDelta: liftB - liftA, changedKeys: Array.from(changedKeys) };
-}
-function collectPatchKeys(patch = {}) {
-  const keys = /* @__PURE__ */ new Set();
-  for (const [k, v] of Object.entries(patch)) {
-    if (v === void 0) continue;
-    if (k === "kit" && v && typeof v === "object") {
-      if (v.c60 || v.c30 || v.c10) keys.add("kit.colors");
-      if (v.grammar) keys.add("kit.grammar");
-      if (v.voice) keys.add("kit.voice");
-      if (v.seed !== void 0) keys.add("kit.seed");
-    } else if (k === "variants" && v && typeof v === "object") {
-      for (const fid of Object.keys(v)) keys.add(`variants.${fid}`);
-    } else if (k === "markdown") {
-      keys.add("article");
-    } else {
-      keys.add(k);
-    }
-  }
-  return Array.from(keys);
-}
-var DuplexStore = class {
-  constructor(dataDir, brandDir) {
-    this.dataDir = path.resolve(dataDir);
-    this.brandDir = path.resolve(brandDir);
-    this.projectsDir = path.join(this.dataDir, "projects");
-    this.assetsDir = path.join(this.dataDir, "assets");
-    this.exportsDir = path.join(this.dataDir, "exports");
-    fs.mkdirSync(this.projectsDir, { recursive: true });
-    fs.mkdirSync(this.assetsDir, { recursive: true });
-    fs.mkdirSync(this.exportsDir, { recursive: true });
-    this._ensureSeeded();
-  }
-  _projectPath(projectId) {
-    const id = sanitizeId(projectId, "", 60);
-    if (!id) throw new Error("\u9879\u76EE ID \u4E0D\u80FD\u4E3A\u7A7A");
-    const full = path.resolve(this.projectsDir, `${id}.json`);
-    if (!full.startsWith(this.projectsDir + path.sep)) throw new Error("\u975E\u6CD5\u9879\u76EE ID");
-    return full;
-  }
-  _writeJsonAtomic(filePath, obj) {
-    const tmp = `${filePath}.tmp.${process.pid}.${crypto.randomBytes(4).toString("hex")}`;
-    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), "utf8");
-    fs.renameSync(tmp, filePath);
-  }
-  _readProjectRaw(projectId) {
-    const p = this._projectPath(projectId);
-    if (!fs.existsSync(p)) return null;
-    return JSON.parse(fs.readFileSync(p, "utf8"));
-  }
-  _ensureSeeded() {
-    const valid = this.listProjects();
-    if (valid.length > 0) return;
-    for (const presetId of ["zjuai", "loop", "sonic"]) {
-      const sc = getScene(presetId);
-      this.createProject({
-        id: sc.id,
-        preset: sc.id,
-        note: `\u5185\u7F6E\u793A\u8303\u6837\u7A3F \xB7 ${sc.label}`,
-        author: "system",
-        overwrite: true
-      });
-    }
-  }
-  /** Store a base64/UTF-8 data URI into content-addressed storage with SVG sanitization & size bounds. */
-  saveAssetFromDataUri(dataUri) {
-    const raw = String(dataUri || "").trim();
-    if (!raw) return "";
-    if (raw.startsWith("asset://") || raw.startsWith("/brand/")) return raw;
-    let buf;
-    let ext = "png";
-    const b64 = /^data:(image\/[a-z0-9+.-]+);base64,([\s\S]+)$/i.exec(raw);
-    const utf8Svg = /^data:image\/svg\+xml;(?:utf8|charset=utf-8),([\s\S]+)$/i.exec(raw);
-    if (b64) {
-      const mime = b64[1].toLowerCase();
-      if (!EXT_BY_MIME[mime]) throw new Error(`\u4E0D\u652F\u6301\u7684\u56FE\u7247\u7C7B\u578B\uFF1A${mime}`);
-      ext = EXT_BY_MIME[mime];
-      if (b64[2].length > Math.ceil(MAX_ASSET_BYTES * 1.4)) throw new Error("\u56FE\u7247\u4F53\u79EF\u8D85\u8FC7 8 MB \u4E0A\u9650");
-      buf = Buffer.from(b64[2], "base64");
-    } else if (utf8Svg) {
-      ext = "svg";
-      if (utf8Svg[1].length > MAX_ASSET_BYTES) throw new Error("SVG \u4F53\u79EF\u8D85\u8FC7 8 MB \u4E0A\u9650");
-      buf = Buffer.from(decodeURIComponent(utf8Svg[1]), "utf8");
-    } else {
-      throw new Error("\u4EC5\u652F\u6301\u56FE\u7247 Data URI\uFF08PNG / JPG / WebP / SVG\uFF09");
-    }
-    if (buf.length > MAX_ASSET_BYTES) throw new Error("\u56FE\u7247\u4F53\u79EF\u8D85\u8FC7 8 MB \u4E0A\u9650");
-    if (ext === "svg") buf = sanitizeSvgBuffer(buf);
-    const hash2 = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
-    const fname = `${hash2}.${ext}`;
-    const full = path.join(this.assetsDir, fname);
-    if (!fs.existsSync(full)) fs.writeFileSync(full, buf);
-    return `asset://${fname}`;
-  }
-  saveAssetFromFile(filePath) {
-    const abs = path.resolve(String(filePath));
-    if (!fs.existsSync(abs)) throw new Error(`\u627E\u4E0D\u5230\u672C\u5730\u7D20\u6750\u6587\u4EF6\uFF1A${abs}`);
-    const stat = fs.statSync(abs);
-    if (!stat.isFile()) throw new Error(`\u7D20\u6750\u8DEF\u5F84\u4E0D\u662F\u666E\u901A\u6587\u4EF6\uFF1A${abs}`);
-    if (stat.size > MAX_ASSET_BYTES) throw new Error(`\u56FE\u7247\u6587\u4EF6\u8D85\u8FC7 8 MB \u4E0A\u9650\uFF1A${abs}`);
-    const ext = path.extname(abs).slice(1).toLowerCase();
-    const mime = MIME_BY_EXT[ext];
-    if (!mime) throw new Error(`\u4E0D\u652F\u6301\u7684\u56FE\u7247\u683C\u5F0F\uFF1A.${ext}`);
-    const buf = fs.readFileSync(abs);
-    return this.saveAssetFromDataUri(`data:${mime};base64,${buf.toString("base64")}`);
-  }
-  resolveAssetToDataUri(ref) {
-    const s = String(ref || "").trim();
-    if (!s) return "";
-    if (/^data:/i.test(s)) return s;
-    if (s.startsWith("asset://")) {
-      const name = s.slice("asset://".length);
-      if (!/^[a-f0-9]{16}\.(png|jpg|jpeg|webp|gif|svg)$/i.test(name)) return "";
-      const full = path.resolve(this.assetsDir, name);
-      if (!full.startsWith(this.assetsDir + path.sep) || !fs.existsSync(full)) return "";
-      const ext = path.extname(full).slice(1).toLowerCase();
-      const mime = MIME_BY_EXT[ext] || "image/png";
-      return `data:${mime};base64,${fs.readFileSync(full).toString("base64")}`;
-    }
-    if (s.startsWith("/brand/")) {
-      const name = path.basename(s.slice("/brand/".length));
-      const full = path.resolve(this.brandDir, name);
-      if (!full.startsWith(this.brandDir + path.sep) || !fs.existsSync(full)) return "";
-      const ext = path.extname(full).slice(1).toLowerCase();
-      const mime = MIME_BY_EXT[ext] || "image/png";
-      return `data:${mime};base64,${fs.readFileSync(full).toString("base64")}`;
-    }
-    return "";
-  }
-  _externalizeSnapshotAssets(snap) {
-    const out = clone2(snap);
-    if (out.logo && /^data:/i.test(out.logo)) out.logo = this.saveAssetFromDataUri(out.logo);
-    if (out.qr && /^data:/i.test(out.qr)) out.qr = this.saveAssetFromDataUri(out.qr);
-    for (const b of out.article || []) {
-      if (b.t === "image" && b.src && /^data:/i.test(b.src)) b.src = this.saveAssetFromDataUri(b.src);
-      if (b.t === "gallery" && Array.isArray(b.items)) {
-        for (const it of b.items) {
-          if (it.src && /^data:/i.test(it.src)) it.src = this.saveAssetFromDataUri(it.src);
-        }
-      }
-    }
-    return out;
-  }
-  _applyPatchToSnapshot(cur, patch = {}) {
-    const next = {
-      ...cur,
-      ...patch.label !== void 0 ? { label: patch.label } : {},
-      ...patch.org !== void 0 ? { org: patch.org } : {},
-      ...patch.orgEn !== void 0 ? { orgEn: patch.orgEn } : {},
-      ...patch.kicker !== void 0 ? { kicker: patch.kicker } : {},
-      ...patch.series !== void 0 ? { series: patch.series } : {},
-      ...patch.headline !== void 0 ? { headline: String(patch.headline).replace(/\\n/g, "\n") } : {},
-      ...patch.keyword !== void 0 ? { keyword: patch.keyword } : {},
-      ...patch.title !== void 0 ? { title: patch.title } : {},
-      ...patch.hook !== void 0 ? { hook: patch.hook } : {},
-      ...patch.place !== void 0 ? { place: patch.place } : {},
-      ...patch.cta !== void 0 ? { cta: patch.cta } : {},
-      ...patch.logo !== void 0 ? { logo: patch.logo } : {},
-      ...patch.qr !== void 0 ? { qr: patch.qr } : {},
-      date: { ...cur.date, ...patch.date || {} },
-      people: Array.isArray(patch.people) ? patch.people : cur.people,
-      kit: { ...cur.kit, ...patch.kit || {} },
-      variants: { ...cur.variants, ...patch.variants || {} },
-      typography: { ...cur.typography || { size: 16, lh: 1.85 }, ...patch.typography || {} },
-      article: typeof patch.markdown === "string" ? markdownToBlocks(patch.markdown) : Array.isArray(patch.article) ? patch.article : cur.article
-    };
-    return this._externalizeSnapshotAssets(extractSnapshot(next, next.variants, next.typography));
-  }
-  listProjects() {
-    if (!fs.existsSync(this.projectsDir)) return [];
-    const files = fs.readdirSync(this.projectsDir).filter((f2) => f2.endsWith(".json"));
-    const list = [];
-    for (const f2 of files) {
-      try {
-        const proj = JSON.parse(fs.readFileSync(path.join(this.projectsDir, f2), "utf8"));
-        if (!proj?.id || !proj?.working?.kit) continue;
-        const cur = proj.working;
-        list.push({
-          id: proj.id,
-          label: cur.label,
-          title: cur.title,
-          org: cur.org,
-          headRev: proj.headRev,
-          draftSeq: proj.draftSeq,
-          pinnedRev: proj.pinnedRev || null,
-          dirty: Boolean(proj.dirty),
-          updatedAt: proj.updatedAt,
-          kit: { c60: cur.kit.c60, c30: cur.kit.c30, c10: cur.kit.c10, grammar: cur.kit.grammar, voice: cur.kit.voice },
-          liftScore: lift(cur.kit).score
-        });
-      } catch {
-      }
-    }
-    return list.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  }
-  /** Strict project lookup: throws if an explicit projectId does not exist. */
-  getProject(projectId) {
-    if (projectId !== void 0 && projectId !== null && String(projectId).trim() !== "") {
-      const found = this._readProjectRaw(String(projectId));
-      if (!found) throw new Error(`\u627E\u4E0D\u5230\u9879\u76EE\uFF1A${projectId}\uFF08\u53EF\u8C03\u7528 list_projects \u67E5\u770B\u73B0\u6709\u9879\u76EE\uFF09`);
-      return found;
-    }
-    const all = this.listProjects();
-    if (!all.length) {
-      const sc = getScene("zjuai");
-      return this.createProject({ id: `zjuai-${Date.now().toString(36)}`, preset: "zjuai", author: "system", overwrite: true });
-    }
-    return this._readProjectRaw(all[0].id);
-  }
-  getRevisionSnapshot(projectId, rev) {
-    const proj = this.getProject(projectId);
-    const entry = proj.revisions.find((r) => r.rev === Number(rev));
-    if (!entry) throw new Error(`\u9879\u76EE ${proj.id} \u4E2D\u627E\u4E0D\u5230\u7248\u672C v${rev}`);
-    return { project: proj, entry };
-  }
-  createProject(input2 = {}) {
-    const base = input2.preset ? clone2(getScene(input2.preset)) : createBlankScene("tmp");
-    const baseId = sanitizeId(input2.id || input2.label || (input2.preset ? input2.preset : `event-${Date.now().toString(36)}`), "event", 40);
-    let id = baseId;
-    let suffix = 2;
-    while (!input2.overwrite && fs.existsSync(this._projectPath(id))) {
-      id = `${baseId}-${suffix++}`;
-      if (suffix > 999) {
-        id = `${baseId.slice(0, 30)}-${crypto.randomBytes(4).toString("hex")}`;
-        break;
-      }
-    }
-    let logoRef = base.logo;
-    if (input2.logoPath) logoRef = this.saveAssetFromFile(input2.logoPath);
-    else if (input2.logo !== void 0) logoRef = input2.logo ? this.saveAssetFromDataUri(input2.logo) : "";
-    let qrRef = base.qr;
-    if (input2.qrPath) qrRef = this.saveAssetFromFile(input2.qrPath);
-    else if (input2.qr !== void 0) qrRef = input2.qr ? this.saveAssetFromDataUri(input2.qr) : "";
-    const merged = this._applyPatchToSnapshot(extractSnapshot(base), {
-      ...input2,
-      logo: logoRef,
-      qr: qrRef
-    });
-    const ts = nowIso();
-    const project = {
-      id,
-      createdAt: ts,
-      updatedAt: ts,
-      draftSeq: 1,
-      headRev: 1,
-      pinnedRev: null,
-      dirty: false,
-      appliedMutations: [],
-      uiPrefs: { room: input2.room === "write" ? "write" : "press", sel: "story", font: "ios", guide: true },
-      working: merged,
-      revisions: [
-        {
-          rev: 1,
-          parentRev: null,
-          restoredFrom: null,
-          author: input2.author || "agent",
-          note: input2.note || `\u521D\u7A3F \xB7 ${merged.label}`,
-          timestamp: ts,
-          liftScore: lift(merged.kit).score,
-          snapshot: clone2(merged)
-        }
-      ]
-    };
-    this._writeJsonAtomic(this._projectPath(id), project);
-    return project;
-  }
-  /**
-   * Eager draft save with optimistic concurrency & view-pref separation.
-   * View-only prefs (`room`, `sel`, `font`, `guide`) never bump `draftSeq` or mark `dirty`.
-   */
-  saveWorkingDraft(projectId, patch = {}, { uiPrefs = null, expectedHeadRev = null, expectedDraftSeq = null, mutationId = null, force = false } = {}) {
-    const project = this.getProject(projectId);
-    if (mutationId && (project.appliedMutations || []).includes(mutationId)) {
-      return { project, conflict: null, deduped: true };
-    }
-    const hasContentPatch = patch && Object.keys(patch).length > 0;
-    let conflict = null;
-    if (hasContentPatch && !force && expectedHeadRev !== null && expectedHeadRev !== project.headRev) {
-      const baseSnap = project.revisions.find((r) => r.rev === Number(expectedHeadRev))?.snapshot;
-      const serverDiff = baseSnap ? diffSnapshots(baseSnap, project.working) : { changedKeys: ["*"] };
-      const patchKeys = collectPatchKeys(patch);
-      const overlapping = patchKeys.filter((k) => serverDiff.changedKeys.includes("*") || serverDiff.changedKeys.includes(k));
-      if (overlapping.length > 0) {
-        conflict = {
-          code: "REVISION_CONFLICT",
-          actualHeadRev: project.headRev,
-          actualDraftSeq: project.draftSeq,
-          changedPaths: overlapping
-        };
-        return { project, conflict, deduped: false };
-      }
-    }
-    if (hasContentPatch && !force && expectedDraftSeq !== null && expectedDraftSeq < project.draftSeq && expectedHeadRev === project.headRev) {
-    }
-    if (hasContentPatch) {
-      project.working = this._applyPatchToSnapshot(project.working, patch);
-      const headSnap = project.revisions[project.revisions.length - 1]?.snapshot;
-      project.dirty = JSON.stringify(project.working) !== JSON.stringify(headSnap);
-      project.draftSeq += 1;
-      project.updatedAt = nowIso();
-    }
-    if (uiPrefs && typeof uiPrefs === "object") {
-      project.uiPrefs = { ...project.uiPrefs, ...uiPrefs };
-    }
-    if (mutationId) {
-      project.appliedMutations = [...(project.appliedMutations || []).slice(-31), mutationId];
-    }
-    this._writeJsonAtomic(this._projectPath(project.id), project);
-    return { project, conflict: null, deduped: false };
-  }
-  _pushRevisionInMemory(project, { author = "user", note = "", restoredFrom = null } = {}) {
-    const prevRev = project.headRev;
-    const prevSnap = project.revisions[project.revisions.length - 1]?.snapshot;
-    const diff = diffSnapshots(prevSnap, project.working);
-    const autoNote = diff.changes.length ? diff.changes.slice(0, 2).map((c) => c.field).join("\u3001") + "\u66F4\u65B0" : "\u4FDD\u5B58\u5F53\u524D\u7248\u672C\u5FEB\u7167";
-    const nextRev = prevRev + 1;
-    const ts = nowIso();
-    project.revisions.push({
-      rev: nextRev,
-      parentRev: prevRev,
-      restoredFrom,
-      author,
-      note: String(note || "").trim() || autoNote,
-      timestamp: ts,
-      liftScore: lift(project.working.kit).score,
-      snapshot: clone2(project.working)
-    });
-    project.headRev = nextRev;
-    project.dirty = false;
-    project.updatedAt = ts;
-    return { rev: nextRev, diff };
-  }
-  commitRevision(projectId, { author = "user", note = "" } = {}) {
-    const project = this.getProject(projectId);
-    const res = this._pushRevisionInMemory(project, { author, note });
-    this._writeJsonAtomic(this._projectPath(project.id), project);
-    return { project, ...res };
-  }
-  /**
-   * Single-transaction Agent iteration:
-   * 1. Pre-validates and imports any external `logoPath` / `qrPath` FIRST (never partially mutates on error).
-   * 2. If working draft has un-archived manual edits, archives them as `v(N+1)` (`author: 'user'`).
-   * 3. Applies Agent patch & commits `v(N+2)` (`author: 'agent'`), writing disk ONCE atomically.
-   */
-  iterateProject(projectId, patch = {}, { author = "agent", note = "", room = null } = {}) {
-    const project = this.getProject(projectId);
-    const enriched = { ...patch };
-    if (patch.logoPath) enriched.logo = this.saveAssetFromFile(patch.logoPath);
-    if (patch.qrPath) enriched.qr = this.saveAssetFromFile(patch.qrPath);
-    delete enriched.logoPath;
-    delete enriched.qrPath;
-    const nextWorking = this._applyPatchToSnapshot(project.working, enriched);
-    let autoSavedUserRev = null;
-    if (project.dirty && author === "agent") {
-      autoSavedUserRev = this._pushRevisionInMemory(project, {
-        author: "user",
-        note: "\u81EA\u52A8\u5F52\u6863\uFF1AAgent \u8FED\u4EE3\u524D\u7684\u624B\u52A8\u5FAE\u8C03"
-      }).rev;
-    }
-    project.working = nextWorking;
-    project.draftSeq += 1;
-    if (room) project.uiPrefs = { ...project.uiPrefs, room };
-    const { rev, diff } = this._pushRevisionInMemory(project, { author, note });
-    this._writeJsonAtomic(this._projectPath(project.id), project);
-    return { project, rev, diff, autoSavedUserRev };
-  }
-  /**
-   * Non-destructive rollback in a single atomic transaction:
-   * - Preserves any dirty un-archived draft as a user revision first so edits are NEVER lost.
-   * - Records `restoredFrom` & `parentRev`, increments `draftSeq`, and preserves true `author`.
-   */
-  restoreRevision(projectId, rev, author = "user") {
-    const project = this.getProject(projectId);
-    const target = project.revisions.find((r) => r.rev === Number(rev));
-    if (!target) throw new Error(`\u9879\u76EE ${project.id} \u4E2D\u627E\u4E0D\u5230\u7248\u672C v${rev}`);
-    let autoSavedDraftRev = null;
-    if (project.dirty) {
-      autoSavedDraftRev = this._pushRevisionInMemory(project, {
-        author: "user",
-        note: `\u56DE\u6EDA\u81F3 v${target.rev} \u524D\u81EA\u52A8\u4FDD\u7559\u7684\u8349\u7A3F`
-      }).rev;
-    }
-    project.working = clone2(target.snapshot);
-    project.draftSeq += 1;
-    const { rev: newRev, diff } = this._pushRevisionInMemory(project, {
-      author,
-      note: `\u56DE\u6EDA\u81F3 v${target.rev}\uFF08${target.note}\uFF09`,
-      restoredFrom: target.rev
-    });
-    this._writeJsonAtomic(this._projectPath(project.id), project);
-    return { project, rev: newRev, diff, autoSavedDraftRev };
-  }
-  /**
-   * Selective adoption ("混搭历史版本"): copy specific slices from `sourceRev` into working draft
-   * (`colors`, `motif`, `article`, `facts`, `brand`, `variant:story|xhs|square|banner`).
-   */
-  applyRevisionFields(projectId, sourceRev, fields = [], author = "user") {
-    const project = this.getProject(projectId);
-    const src = project.revisions.find((r) => r.rev === Number(sourceRev))?.snapshot;
-    if (!src) throw new Error(`\u627E\u4E0D\u5230\u6E90\u7248\u672C v${sourceRev}`);
-    const patch = {};
-    const applied = [];
-    for (const f2 of fields) {
-      if (f2 === "colors") {
-        patch.kit = { ...patch.kit || {}, c60: src.kit.c60, c30: src.kit.c30, c10: src.kit.c10 };
-        applied.push("\u914D\u8272");
-      } else if (f2 === "motif") {
-        patch.kit = { ...patch.kit || {}, grammar: src.kit.grammar, voice: src.kit.voice, seed: src.kit.seed };
-        applied.push("\u6BCD\u9898\u4E0E\u5B57\u58F0");
-      } else if (f2 === "article") {
-        patch.article = clone2(src.article);
-        patch.title = src.title;
-        patch.hook = src.hook;
-        patch.typography = clone2(src.typography || { size: 16, lh: 1.85 });
-        applied.push("\u63A8\u6587\u6B63\u6587\u4E0E\u6392\u7248");
-      } else if (f2 === "facts") {
-        patch.headline = src.headline;
-        patch.keyword = src.keyword;
-        patch.kicker = src.kicker;
-        patch.series = src.series;
-        patch.date = clone2(src.date);
-        patch.place = src.place;
-        patch.people = clone2(src.people);
-        patch.cta = src.cta;
-        applied.push("\u6D3B\u52A8\u4FE1\u606F\u4E0E\u6587\u6848");
-      } else if (f2 === "brand") {
-        patch.logo = src.logo;
-        patch.qr = src.qr;
-        patch.org = src.org;
-        patch.orgEn = src.orgEn;
-        applied.push("\u54C1\u724C Logo \u4E0E\u4E8C\u7EF4\u7801");
-      } else if (f2.startsWith("variant:")) {
-        const fid = f2.slice("variant:".length);
-        if (["story", "xhs", "square", "banner"].includes(fid)) {
-          patch.variants = { ...patch.variants || {}, [fid]: src.variants?.[fid] ?? 0 };
-          applied.push(`${fid} \u7248\u5F0F`);
-        }
-      }
-    }
-    if (!applied.length) throw new Error("\u672A\u9009\u62E9\u4EFB\u4F55\u53EF\u91C7\u7528\u7684\u5386\u53F2\u5B57\u6BB5");
-    project.working = this._applyPatchToSnapshot(project.working, patch);
-    project.draftSeq += 1;
-    const headSnap = project.revisions[project.revisions.length - 1]?.snapshot;
-    project.dirty = JSON.stringify(project.working) !== JSON.stringify(headSnap);
-    project.updatedAt = nowIso();
-    this._writeJsonAtomic(this._projectPath(project.id), project);
-    return { project, applied, sourceRev: Number(sourceRev), author };
-  }
-  /** Idempotent pin setter: pass a revision number to pin, or `null` to unpin. */
-  pinRevision(projectId, rev) {
-    const project = this.getProject(projectId);
-    if (rev === null || rev === void 0) {
-      project.pinnedRev = null;
-    } else {
-      const r = Number(rev);
-      if (!project.revisions.some((x) => x.rev === r)) throw new Error(`\u627E\u4E0D\u5230\u7248\u672C v${r}`);
-      project.pinnedRev = r;
-    }
-    project.updatedAt = nowIso();
-    this._writeJsonAtomic(this._projectPath(project.id), project);
-    return project;
-  }
-  compareRevisions(projectId, revA, revB) {
-    const project = this.getProject(projectId);
-    const a = project.revisions.find((r) => r.rev === Number(revA));
-    const b = revB === "working" ? { rev: "working", author: "user", note: "\u5F53\u524D\u8349\u7A3F", timestamp: project.updatedAt, snapshot: project.working } : project.revisions.find((r) => r.rev === Number(revB));
-    if (!a || !b) throw new Error(`\u65E0\u6CD5\u5BF9\u6BD4\u7248\u672C v${revA} \u4E0E ${revB}`);
-    return {
-      revA: { rev: a.rev, author: a.author, note: a.note, timestamp: a.timestamp, snapshot: a.snapshot, tokens: tokens(a.snapshot.kit) },
-      revB: { rev: b.rev, author: b.author, note: b.note, timestamp: b.timestamp, snapshot: b.snapshot, tokens: tokens(b.snapshot.kit) },
-      diff: diffSnapshots(a.snapshot, b.snapshot)
-    };
-  }
-  /** Ultra-lightweight head check for iframe focus reconciliation (< 500 B). */
-  getProjectHead(projectId) {
-    const project = this.getProject(projectId);
-    return {
-      projectId: project.id,
-      headRev: project.headRev,
-      draftSeq: project.draftSeq,
-      pinnedRev: project.pinnedRev || null,
-      dirty: Boolean(project.dirty),
-      updatedAt: project.updatedAt
-    };
-  }
-  toViewPayload(project, overrides = {}) {
-    const revList = (project.revisions || []).map((r) => ({
-      rev: r.rev,
-      parentRev: r.parentRev ?? null,
-      restoredFrom: r.restoredFrom ?? null,
-      author: r.author,
-      note: r.note,
-      timestamp: r.timestamp,
-      liftScore: r.liftScore ?? lift(r.snapshot.kit).score,
-      pinned: project.pinnedRev === r.rev,
-      kit: {
-        c60: r.snapshot.kit.c60,
-        c30: r.snapshot.kit.c30,
-        c10: r.snapshot.kit.c10,
-        grammar: r.snapshot.kit.grammar,
-        voice: r.snapshot.kit.voice,
-        seed: r.snapshot.kit.seed
-      },
-      headline: r.snapshot.headline
-    }));
-    return {
-      projectId: project.id,
-      draftSeq: project.draftSeq,
-      headRev: project.headRev,
-      pinnedRev: project.pinnedRev || null,
-      dirty: Boolean(project.dirty),
-      updatedAt: project.updatedAt,
-      uiPrefs: { ...project.uiPrefs, ...overrides.uiPrefs || {} },
-      working: project.working,
-      lift: lift(project.working.kit),
-      tokens: tokens(project.working.kit),
-      revisions: revList,
-      projects: this.listProjects(),
-      presets: SCENES.map((s) => ({
-        id: s.id,
-        label: s.label,
-        kit: { c60: s.kit.c60, c30: s.kit.c30, c10: s.kit.c10, grammar: s.kit.grammar, voice: s.kit.voice }
-      }))
-    };
-  }
-  /** Write a frozen snapshot brief into a unique immutable per-job export directory (zero concurrent collision). */
-  writeBriefForExport(project, rev = null, customOutDir = null) {
-    const snap = rev ? project.revisions.find((r) => r.rev === Number(rev))?.snapshot : project.working;
-    if (!snap) throw new Error(`\u627E\u4E0D\u5230\u7248\u672C v${rev}`);
-    const brief = clone2(snap);
-    brief.id = project.id;
-    if (brief.logo?.startsWith("asset://")) brief.logo = this.resolveAssetToDataUri(brief.logo);
-    if (brief.qr?.startsWith("asset://")) brief.qr = this.resolveAssetToDataUri(brief.qr);
-    for (const b of brief.article || []) {
-      if (b.t === "image" && b.src?.startsWith("asset://")) b.src = this.resolveAssetToDataUri(b.src);
-      if (b.t === "gallery" && Array.isArray(b.items)) {
-        for (const it of b.items) {
-          if (it.src?.startsWith("asset://")) it.src = this.resolveAssetToDataUri(it.src);
-        }
-      }
-    }
-    const revTag = rev ? `v${rev}` : `v${project.headRev}${project.dirty ? `-d${project.draftSeq}` : ""}`;
-    const jobId = crypto.randomBytes(4).toString("hex");
-    const targetDir = customOutDir ? path.resolve(customOutDir) : path.join(this.exportsDir, project.id, `${revTag}-${jobId}`);
-    fs.mkdirSync(targetDir, { recursive: true });
-    const briefPath = path.join(targetDir, "_brief.json");
-    fs.writeFileSync(briefPath, JSON.stringify(brief, null, 2), "utf8");
-    const warnings = [];
-    const isDemoScene = SCENES.some((s) => s.id === project.id);
-    if (!isDemoScene && snap.qr === "/brand/qr_zjuai.png") {
-      warnings.push("\u5F53\u524D\u6D3B\u52A8\u4ECD\u5728\u4F7F\u7528\u5185\u7F6E\u793A\u4F8B\u4E8C\u7EF4\u7801\uFF0C\u6B63\u5F0F\u53D1\u5E03\u524D\u8BF7\u66FF\u6362\u4E3A\u771F\u5B9E\u6D3B\u52A8\u4E8C\u7EF4\u7801\u3002");
-    }
-    if (!snap.qr && (snap.article || []).some((b) => b.t === "cta")) {
-      warnings.push("\u5F53\u524D\u6D3B\u52A8\u672A\u4E0A\u4F20\u62A5\u540D\u4E8C\u7EF4\u7801\uFF0C\u6D77\u62A5\u4E0E\u63A8\u6587\u62A5\u540D\u533A\u5C06\u9690\u85CF\u4E8C\u7EF4\u7801\u6846\u3002");
-    }
-    return { briefPath, outDir: targetDir, snap, revTag, warnings };
-  }
-};
+var getScene = (id, customScenes = []) => SCENES.find((s) => s.id === id) || customScenes.find((s) => s.id === id) || SCENES[0];
 
 // ../studio/public/src/system/motif.js
 function rng(seed = 7) {
@@ -38482,8 +38051,105 @@ var svgSrc = (svg2) => `data:image/svg+xml;utf8,${encodeURIComponent(svg2)}`;
 // ../studio/public/src/system/article.js
 var esc2 = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var SANS = "-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif";
+var SERIF = "'Songti SC','Noto Serif SC','STSong','Source Han Serif CN',Georgia,serif";
 var NUM = "'DIN Condensed','Helvetica Neue',Arial,sans-serif";
 var MONO = "'SF Mono',Menlo,Consolas,monospace";
+var ARTICLE_STYLES = [
+  {
+    id: "feature",
+    name: "\u5C01\u9762\u7279\u7A3F",
+    en: "FEATURE",
+    desc: "\u4E13\u9898\u6742\u5FD7\u8282\u594F \xB7 30% \u6DF1\u8272\u5F00\u7BC7\u4E0E\u5927\u53F7\u7AE0\u8282\u7F16\u53F7",
+    bestFor: "\u516C\u5F00\u8BFE / \u5CF0\u4F1A / \u8BBF\u8C08 / \u559C\u62A5",
+    defaultSize: 16,
+    defaultLh: 1.85
+  },
+  {
+    id: "column",
+    name: "\u7559\u767D\u6587\u680F",
+    en: "COLUMN",
+    desc: "\u72EC\u7ACB\u520A\u7269\u547C\u5438\u611F \xB7 \u8F7B\u76C8\u7EB8\u9762\u520A\u5934\u4E0E\u5B8B\u4F53\u7559\u767D",
+    bestFor: "\u8BFB\u4E66\u4F1A / \u5C55\u89C8 / \u6587\u5B66\u957F\u6587",
+    defaultSize: 17,
+    defaultLh: 2
+  },
+  {
+    id: "dispatch",
+    name: "\u6280\u672F\u5FEB\u62A5",
+    en: "DISPATCH",
+    desc: "\u9AD8\u5BC6\u5EA6\u53EF\u626B\u63CF\u7ED3\u6784 \xB7 \u7D27\u51D1\u520A\u5934\u4E0E\u7B49\u5BBD\u7D22\u5F15\u8868",
+    bestFor: "AI \u5468\u62A5 / \u9ED1\u5BA2\u677E / \u6218\u62A5",
+    defaultSize: 16,
+    defaultLh: 1.75
+  },
+  {
+    id: "poster",
+    name: "\u6D77\u62A5\u957F\u5377",
+    en: "POSTER",
+    desc: "\u5F3A\u89C6\u89C9\u8282\u594F \xB7 \u7968\u6839\u4FE1\u606F\u5757\u4E0E\u4E3B\u6B21\u5206\u5C42\u6307\u6807",
+    bestFor: "\u793E\u56E2\u62DB\u65B0 / \u97F3\u4E50\u591C / \u653E\u6620",
+    defaultSize: 16,
+    defaultLh: 1.85
+  }
+];
+var CTA_TYPES = [
+  { id: "signup", label: "\u62A5\u540D", en: "SIGN UP" },
+  { id: "group", label: "\u5165\u7FA4", en: "JOIN" },
+  { id: "replay", label: "\u56DE\u653E", en: "REPLAY" },
+  { id: "archive", label: "\u8D44\u6599", en: "ARCHIVE" },
+  { id: "none", label: "\u4E0D\u663E\u793A\u884C\u52A8\u5757", en: "NONE" }
+];
+function normalizeArticleStyle(raw) {
+  return ARTICLE_STYLES.some((s) => s.id === raw) ? raw : "feature";
+}
+function getCtaBadgeLabel(ctaType) {
+  const hit = CTA_TYPES.find((c) => c.id === ctaType);
+  return hit ? hit.label : "\u62A5\u540D";
+}
+function getOpeningLogoColor(styleId, t) {
+  const st = normalizeArticleStyle(styleId);
+  if (st === "column") return t.deep;
+  if (st === "poster") return t.on60;
+  return t.on30;
+}
+function getOpeningStripSpec(styleId, t) {
+  const st = normalizeArticleStyle(styleId);
+  if (st === "column") return { w: 390, h: 22, pxW: 780, pxH: 44, bg: t.paper };
+  if (st === "dispatch") return { w: 390, h: 18, pxW: 780, pxH: 36, bg: t.c30 };
+  if (st === "poster") return { w: 390, h: 118, pxW: 780, pxH: 236, bg: t.c60 };
+  return { w: 390, h: 124, pxW: 780, pxH: 248, bg: t.c30 };
+}
+function buildOpeningStripSvg(t, kit, styleId = "feature") {
+  const st = normalizeArticleStyle(styleId);
+  const spec = getOpeningStripSpec(st, t);
+  if (st === "column") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 22" width="390" height="22">
+      <line x1="0" y1="11" x2="174" y2="11" stroke="${t.rulePaper}" stroke-width="1"/>
+      <rect x="184" y="8" width="6" height="6" fill="${t.deep}"/>
+      <rect x="195" y="7" width="8" height="8" transform="rotate(45 199 11)" fill="${t.c10}"/>
+      <rect x="208" y="8" width="6" height="6" fill="${t.deep}"/>
+      <line x1="224" y1="11" x2="390" y2="11" stroke="${t.rulePaper}" stroke-width="1"/>
+    </svg>`;
+  }
+  if (st === "dispatch") {
+    const segs = [
+      [18, 56, 0.25],
+      [80, 14, 0.45],
+      [100, 96, 0.18],
+      [202, 26, 0.35],
+      [234, 64, 0.22],
+      [304, 18, 0.45]
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 18" width="390" height="18">
+      ${segs.map(([x, w, op]) => `<rect x="${x}" y="6" width="${w}" height="6" fill="${t.on30}" fill-opacity="${op}"/>`).join("")}
+      <rect x="330" y="5" width="42" height="8" fill="${t.c10}"/>
+    </svg>`;
+  }
+  if (st === "poster") {
+    return motif({ grammar: kit.grammar, w: spec.w, h: spec.h, c30: t.c30, c10: t.c10, anchor: "br", seed: kit.seed }).svg;
+  }
+  return motif({ grammar: kit.grammar, w: spec.w, h: spec.h, c30: t.paper, c10: t.c10, anchor: "br", seed: kit.seed }).svg;
+}
 function renderInline(raw, t, footnotes, footnoteMap) {
   let rest = String(raw || "");
   const parts = [];
@@ -38500,7 +38166,7 @@ function renderInline(raw, t, footnotes, footnoteMap) {
     } else if (m[2]) {
       parts.push(`<span style="background-color:${t.tintPaper};border-bottom:2px solid ${t.c10};padding:0 3px;color:${t.body};font-weight:600;">${esc2(m[2].slice(2, -2))}</span>`);
     } else if (m[3]) {
-      parts.push(`<strong style="font-weight:700;color:${t.deep};background-color:${t.tintPaper};padding:0 2px;">${esc2(m[3].slice(2, -2))}</strong>`);
+      parts.push(`<strong style="font-weight:700;color:${t.deep};">${esc2(m[3].slice(2, -2))}</strong>`);
     } else if (m[4]) {
       parts.push(`<em style="font-style:italic;color:${t.body};">${esc2(m[4].slice(1, -1))}</em>`);
     } else if (m[5]) {
@@ -38517,171 +38183,558 @@ function renderInline(raw, t, footnotes, footnoteMap) {
   }
   return parts.join("");
 }
-function buildOpeningStripSvg(t, kit) {
-  return motif({ grammar: kit.grammar, w: 390, h: 132, c30: t.paper, c10: t.c10, anchor: "br", seed: kit.seed }).svg;
+function chunkBalanced(items, maxCols = 3) {
+  const n = items.length;
+  if (n <= maxCols) return [items];
+  if (maxCols === 3 && n === 4) return [items.slice(0, 2), items.slice(2, 4)];
+  const rows = [];
+  for (let i = 0; i < n; i += maxCols) rows.push(items.slice(i, i + maxCols));
+  return rows;
+}
+function buildImgHtml(src, alt, forExport, t, extraStyle = "") {
+  if (!src) {
+    if (forExport) return "";
+    return `<section style="padding:24px 16px;background-color:${t.tintPaper};border:1px dashed ${t.rulePaper};text-align:center;"><p style="margin:0;font-size:12px;color:${t.bodyMuted};">\u5C1A\u672A\u4E0A\u4F20\u914D\u56FE \xB7 \u8BF7\u5728\u5DE6\u4FA7\u7F16\u8F91\u533A\u4E0A\u4F20\u56FE\u7247</p></section>`;
+  }
+  return `<img src="${esc2(src)}" alt="${esc2(alt || "")}" style="display:block;width:100%;height:auto;${extraStyle}" />`;
+}
+function computePublishAudit(scene, blocks, plainChars, missingImgs, hasCtaBlock) {
+  const warnings = [];
+  const ctaType = scene.ctaType || "signup";
+  blocks.forEach((b, idx) => {
+    if (b.t === "p") {
+      const len = String(b.x || "").replace(/\s|\*\*|==|`/g, "").length;
+      if (len > 170) {
+        warnings.push({ level: "warn", blockIdx: idx, text: `\u7B2C ${idx + 1} \u5757\u6BB5\u843D\u5171 ${len} \u5B57\uFF08\u624B\u673A\u7EA6 ${Math.ceil(len / 19)} \u884C\uFF09\uFF0C\u5EFA\u8BAE\u62C6\u4E3A\u4E24\u6BB5\u63D0\u5347\u53EF\u8BFB\u6027` });
+      }
+    }
+  });
+  if (missingImgs > 0) {
+    warnings.push({ level: "error", text: `\u6709 ${missingImgs} \u5904\u914D\u56FE\u5C1A\u672A\u4E0A\u4F20\uFF0C\u590D\u5236\u6216\u5BFC\u51FA\u524D\u8BF7\u8865\u5145\u56FE\u7247\u6216\u5220\u9664\u7A7A\u56FE\u5757` });
+  }
+  if (hasCtaBlock && ctaType !== "none" && (ctaType === "signup" || ctaType === "group") && !scene.qr) {
+    warnings.push({ level: "warn", text: `\u5F53\u524D\u5305\u542B\u300C${getCtaBadgeLabel(ctaType)}\u300D\u6A21\u5757\u4F46\u672A\u4E0A\u4F20\u4E8C\u7EF4\u7801\uFF0C\u5C06\u4EC5\u663E\u793A\u6587\u5B57\u5F15\u5BFC` });
+  }
+  if (!scene.title || scene.title.trim().length < 4) {
+    warnings.push({ level: "warn", text: "\u516C\u4F17\u53F7\u6587\u7AE0\u6807\u9898\u8FC7\u77ED\uFF0C\u5EFA\u8BAE\u8865\u5145\u5177\u4F53\u6D3B\u52A8\u4EAE\u70B9" });
+  } else if (scene.title.trim().length > 42) {
+    warnings.push({ level: "warn", text: `\u6587\u7AE0\u6807\u9898 ${scene.title.trim().length} \u5B57\uFF0C\u8BA2\u9605\u6D88\u606F\u6D41\u53EF\u80FD\u4F1A\u622A\u65AD\u540E\u534A\u53E5` });
+  }
+  const mdMatch = /^(\d{1,2})\.(\d{1,2})$/.exec(String(scene.date?.md || "").trim());
+  const yNum = Number(scene.date?.y);
+  const wdMap = ["\u5468\u65E5", "\u5468\u4E00", "\u5468\u4E8C", "\u5468\u4E09", "\u5468\u56DB", "\u5468\u4E94", "\u5468\u516D"];
+  if (mdMatch && Number.isFinite(yNum) && yNum >= 2020 && yNum <= 2035 && scene.date?.weekday) {
+    const dt = new Date(yNum, Number(mdMatch[1]) - 1, Number(mdMatch[2]));
+    const realWd = wdMap[dt.getDay()];
+    const givenWd = String(scene.date.weekday).trim();
+    if (wdMap.includes(givenWd) && givenWd !== realWd) {
+      warnings.push({ level: "warn", text: `\u65E5\u671F ${yNum}.${scene.date.md} \u5B9E\u9645\u4E3A${realWd}\uFF0C\u4F46\u5F53\u524D\u586B\u5199\u4E3A\u300C${givenWd}\u300D` });
+    }
+  }
+  const bodyPhotoCount = blocks.reduce((acc, b) => {
+    if (b.t === "image" && b.src) return acc + 1;
+    if (b.t === "gallery") return acc + (b.items || []).filter((it) => it && it.src).length;
+    return acc;
+  }, 0);
+  return {
+    chars: plainChars,
+    readMinutes: Math.max(1, Math.round(plainChars / 400)),
+    bodyPhotoCount,
+    missingImgs,
+    warnings
+  };
 }
 function compileArticle(scene, t, kit, opts = {}) {
+  const styleId = normalizeArticleStyle(opts.articleStyle || scene.articleStyle || "feature");
   const size = opts.size || 16;
   const lh = opts.lh || 1.85;
-  const pad = 22;
+  const pad = styleId === "column" ? 26 : styleId === "dispatch" ? 18 : styleId === "poster" ? 20 : 22;
   const forExport = Boolean(opts.forExport);
+  const bodyFont = styleId === "column" ? SERIF : SANS;
+  const ctaType = scene.ctaType || "signup";
   const images = [];
   const footnotes = [];
   const footnoteMap = /* @__PURE__ */ new Map();
   const h2 = [];
+  let missingImgs = 0;
   const trackImg = (src, label, kind = "asset") => {
     if (src) images.push({ src, label, kind });
     return src;
   };
   const inline = (s) => renderInline(s, t, footnotes, footnoteMap);
-  const wrap = (idx, type, inner) => forExport ? inner : `<div class="blk" data-blk="${idx}" data-type="${type}">${inner}</div>`;
-  const stripSvg = buildOpeningStripSvg(t, kit);
+  const wrap = (idx, type, inner, bleed = false) => {
+    const padded = bleed ? inner : `<section style="padding:0 ${pad}px;">${inner}</section>`;
+    return forExport ? padded : `<div class="blk" data-blk="${idx}" data-type="${type}">${padded}</div>`;
+  };
+  const stripSvg = buildOpeningStripSvg(t, kit, styleId);
   const stripSrc = opts.stripImg || svgSrc(stripSvg);
-  const logoHtml = opts.logoImg ? `<img src="${esc2(trackImg(opts.logoImg, "\u54C1\u724CLogo", "logo"))}" alt="${esc2(scene.org)}" style="display:block;max-height:22px;max-width:180px;width:auto;height:auto;" />` : `<p style="margin:0;font-size:13px;font-weight:700;color:${t.on30};">${esc2(scene.org)}</p>`;
-  const openingInner = `<section style="background-color:${t.c30};margin:0;padding:0;">
-  <section style="padding:30px ${pad}px 8px ${pad}px;">
-    ${logoHtml}
-    <p style="margin:36px 0 14px 0;font-size:13px;font-weight:700;letter-spacing:0.14em;color:${t.on30};"><span style="display:inline-block;width:7px;height:7px;background-color:${t.c10};margin-right:8px;vertical-align:1px;"></span>${esc2(scene.kicker)}</p>
-    <p style="margin:0;font-size:20px;font-weight:600;line-height:1.62;letter-spacing:0.01em;color:${t.on30};">${esc2(scene.hook)}</p>
+  const logoColor = getOpeningLogoColor(styleId, t);
+  const logoHtml = opts.logoImg ? `<img src="${esc2(trackImg(opts.logoImg, "\u54C1\u724CLogo", "logo"))}" alt="${esc2(scene.org)}" style="display:block;max-height:22px;max-width:170px;width:auto;height:auto;" />` : `<p style="margin:0;font-size:13px;font-weight:700;color:${logoColor};">${esc2(scene.org)}</p>`;
+  let openingInner = "";
+  if (styleId === "column") {
+    openingInner = `<section style="background-color:${t.paper};margin:0;padding:24px ${pad}px 18px ${pad}px;">
+  <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;border-top:1.5px solid ${t.deep};border-bottom:1px solid ${t.rulePaper};">
+    <tr>
+      <td valign="middle" style="padding:12px 0;">${logoHtml}</td>
+      <td align="right" valign="middle" style="padding:12px 0;font-family:${MONO};font-size:10.5px;letter-spacing:0.12em;color:${t.bodyMuted};">${esc2(scene.series || scene.kicker)}</td>
+    </tr>
+  </table>
+  <p style="margin:26px 0 10px 0;font-size:12px;letter-spacing:0.18em;color:${t.bodyMuted};"><span style="display:inline-block;width:6px;height:6px;background-color:${t.c10};margin-right:8px;vertical-align:1px;"></span>${esc2(scene.kicker)}</p>
+  <p style="margin:0 0 22px 0;font-family:${SERIF};font-size:21px;font-weight:600;line-height:1.8;letter-spacing:0.02em;color:${t.deep};">${esc2(scene.hook)}</p>
+  <img src="${esc2(trackImg(stripSrc, "\u520A\u5934\u51E0\u4F55\u88C5\u9970\u6761", "strip"))}" alt="" style="display:block;width:100%;height:auto;margin:0;border-bottom:1px solid ${t.rulePaper};" />
+</section>`;
+  } else if (styleId === "dispatch") {
+    const nearPaper2 = contrast(t.c60, t.paper) < 1.12;
+    const briefBg = nearPaper2 ? t.tintPaper : t.c60;
+    const briefInk = nearPaper2 ? t.body : t.on60;
+    const briefMuted = nearPaper2 ? t.bodyMuted : t.muted60;
+    openingInner = `<section style="margin:0;padding:0;background-color:${t.c30};">
+  <section style="padding:16px ${pad}px 14px ${pad}px;">
+    <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td valign="middle">${logoHtml}</td>
+        <td align="right" valign="middle" style="font-family:${MONO};font-size:11px;letter-spacing:0.08em;color:${t.muted30};">${esc2(scene.series || scene.date?.md || "")}</td>
+      </tr>
+    </table>
+  </section>
+  <img src="${esc2(trackImg(stripSrc, "\u5FEB\u62A5\u6570\u636E\u6BCD\u9898\u6761", "strip"))}" alt="" style="display:block;width:100%;height:auto;margin:0;" />
+  <section style="background-color:${briefBg};padding:18px ${pad}px;border-left:4px solid ${t.c10};">
+    <p style="margin:0 0 8px 0;font-family:${MONO};font-size:11px;font-weight:700;letter-spacing:0.12em;color:${briefMuted};">${esc2(scene.kicker)}</p>
+    <p style="margin:0;font-size:17.5px;font-weight:600;line-height:1.65;color:${briefInk};">${esc2(scene.hook)}</p>
+  </section>
+</section>`;
+  } else if (styleId === "poster") {
+    const hlHtml = esc2(scene.headline || scene.title || "").replace(/\n/g, "<br/>");
+    openingInner = `<section style="background-color:${t.c60};margin:0;padding:0;border-top:5px solid ${t.c30};">
+  <section style="padding:22px ${pad}px 6px ${pad}px;">
+    <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td valign="middle">${logoHtml}</td>
+        <td align="right" valign="middle"><span style="display:inline-block;padding:3px 9px;background-color:${t.c10};color:${t.on10};font-size:11px;font-weight:700;letter-spacing:0.1em;">${esc2(scene.kicker)}</span></td>
+      </tr>
+    </table>
+    <p style="margin:26px 0 0 0;font-size:30px;font-weight:800;line-height:1.22;letter-spacing:-0.02em;color:${t.on60};">${hlHtml}</p>
+  </section>
+  <img src="${esc2(trackImg(stripSrc, "\u6D77\u62A5\u4E3B\u89C6\u89C9\u6BCD\u9898\u6761", "strip"))}" alt="" style="display:block;width:100%;height:auto;margin:0;" />
+  <section style="background-color:${t.c30};padding:18px ${pad}px;">
+    <p style="margin:0;font-size:16.5px;font-weight:600;line-height:1.62;color:${t.on30};">${esc2(scene.hook)}</p>
+  </section>
+</section>`;
+  } else {
+    openingInner = `<section style="background-color:${t.c30};margin:0;padding:0;">
+  <section style="padding:28px ${pad}px 10px ${pad}px;">
+    <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td valign="middle">${logoHtml}</td>
+        <td align="right" valign="middle" style="font-family:${MONO};font-size:10.5px;letter-spacing:0.1em;color:${t.muted30};">${esc2(scene.series || "")}</td>
+      </tr>
+    </table>
+    <p style="margin:34px 0 14px 0;font-size:13px;font-weight:700;letter-spacing:0.14em;color:${t.on30};"><span style="display:inline-block;width:7px;height:7px;background-color:${t.c10};margin-right:8px;vertical-align:1px;"></span>${esc2(scene.kicker)}</p>
+    <p style="margin:0;font-size:21px;font-weight:600;line-height:1.6;letter-spacing:0.01em;color:${t.on30};">${esc2(scene.hook)}</p>
   </section>
   <img src="${esc2(trackImg(stripSrc, "\u5F00\u7BC7\u6BCD\u9898\u6761", "strip"))}" alt="" style="display:block;width:100%;height:auto;margin:0;" />
 </section>`;
+  }
   const opening = forExport ? openingInner : `<div class="blk blk-opening" data-blk="opening" data-type="opening">${openingInner}</div>`;
+  const nearPaper = contrast(t.c60, t.paper) < 1.12;
+  const factsBg = nearPaper ? mix(t.c30, t.paper, 0.935) : t.c60;
+  const factsInk = nearPaper ? t.deep : t.on60;
+  const factsMuted = nearPaper ? t.bodyMuted : t.muted60;
+  const factsBorder = nearPaper ? `border-top:1.5px solid ${t.deep};border-bottom:1px solid ${t.rulePaper};` : "";
   let h2n = 0;
+  let figNum = 0;
+  let hasCtaBlock = false;
   const blocks = (scene.article || []).map((b, idx) => {
-    let inner = "";
     switch (b.t) {
-      case "p":
-        inner = `<p style="margin:0 0 22px 0;font-size:${size}px;line-height:${lh};letter-spacing:0.02em;color:${t.body};text-align:left;">${inline(b.x)}</p>`;
-        break;
-      case "h2":
+      case "p": {
+        const html2 = `<p style="margin:0 0 ${styleId === "column" ? 24 : 20}px 0;font-family:${bodyFont};font-size:${size}px;line-height:${lh};letter-spacing:${styleId === "column" ? "0.03em" : "0.02em"};color:${t.body};text-align:left;">${inline(b.x)}</p>`;
+        return wrap(idx, "p", html2);
+      }
+      case "h2": {
         h2n += 1;
-        h2.push({ text: b.x, idx, num: String(h2n).padStart(2, "0") });
-        inner = `<section style="margin:44px 0 18px 0;">
-  <p style="margin:0;font-family:${NUM};font-size:34px;font-weight:700;line-height:1;letter-spacing:-0.01em;color:${t.deep};">${String(h2n).padStart(2, "0")}<span style="display:inline-block;width:26px;height:5px;margin:0 0 7px 12px;background-color:${t.c10};vertical-align:middle;"></span></p>
+        const num = String(h2n).padStart(2, "0");
+        h2.push({ text: b.x, idx, num, id: b.id });
+        let html2 = "";
+        if (styleId === "column") {
+          html2 = `<section style="margin:46px 0 20px 0;">
+  <p style="margin:0 0 12px 0;line-height:0;"><span style="display:inline-block;width:6px;height:6px;background-color:${t.c10};vertical-align:middle;"></span><span style="display:inline-block;width:28px;height:1px;background-color:${t.rulePaper};margin-left:8px;vertical-align:middle;"></span></p>
+  <h2 style="margin:0;font-family:${SERIF};font-size:20px;font-weight:700;line-height:1.5;letter-spacing:0.03em;color:${t.deep};">${esc2(b.x)}</h2>
+</section>`;
+        } else if (styleId === "dispatch") {
+          html2 = `<section style="margin:36px 0 16px 0;padding-top:14px;border-top:1.5px solid ${t.deep};">
+  <h2 style="margin:0;font-size:18.5px;font-weight:700;line-height:1.45;color:${t.body};"><span style="font-family:${MONO};font-size:13px;font-weight:700;color:${t.on10};background-color:${t.c10};padding:2px 6px;margin-right:9px;vertical-align:1px;">${num}</span>${esc2(b.x)}</h2>
+</section>`;
+        } else if (styleId === "poster") {
+          html2 = `<section style="margin:42px 0 18px 0;">
+  <h2 style="margin:0 0 10px 0;font-size:24px;font-weight:700;line-height:1.35;letter-spacing:-0.01em;color:${t.deep};">${esc2(b.x)}</h2>
+  <p style="margin:0;line-height:0;"><span style="display:inline-block;width:44px;height:5px;background-color:${t.c10};"></span></p>
+</section>`;
+        } else {
+          html2 = `<section style="margin:46px 0 18px 0;">
+  <p style="margin:0;font-family:${NUM};font-size:38px;font-weight:700;line-height:1;letter-spacing:-0.01em;color:${t.deep};">${num}<span style="display:inline-block;width:26px;height:5px;margin:0 0 7px 12px;background-color:${t.c10};vertical-align:middle;"></span></p>
   <h2 style="margin:12px 0 0 0;font-size:21px;font-weight:700;line-height:1.45;letter-spacing:0.01em;color:${t.body};">${esc2(b.x)}</h2>
 </section>`;
-        break;
-      case "h3":
-        inner = `<h3 style="margin:26px 0 12px 0;font-size:17px;font-weight:700;line-height:1.5;color:${t.deep};">${esc2(b.x)}</h3>`;
-        break;
-      case "quote":
-        inner = `<section style="margin:34px 0 34px 0;">
+        }
+        return wrap(idx, "h2", html2);
+      }
+      case "h3": {
+        const html2 = `<h3 style="margin:26px 0 12px 0;font-family:${bodyFont};font-size:17px;font-weight:700;line-height:1.5;color:${t.deep};">${esc2(b.x)}</h3>`;
+        return wrap(idx, "h3", html2);
+      }
+      case "quote": {
+        if (styleId === "column") {
+          const html3 = `<section style="margin:36px 0 36px 0;padding:4px 16px;text-align:center;">
+  <p style="margin:0 0 12px 0;line-height:0;"><span style="display:inline-block;width:6px;height:6px;background-color:${t.c10};"></span></p>
+  <p style="margin:0 0 12px 0;font-family:${SERIF};font-size:19px;font-weight:600;line-height:1.78;letter-spacing:0.03em;color:${t.deep};">\u300C${esc2(b.x)}\u300D</p>
+  ${b.by ? `<p style="margin:0;font-size:12.5px;color:${t.bodyMuted};text-align:right;">\u2014\u2014 ${esc2(b.by)}</p>` : ""}
+</section>`;
+          return wrap(idx, "quote", html3);
+        }
+        if (styleId === "dispatch") {
+          const html3 = `<section style="margin:24px 0 26px 0;padding:14px 16px;border-left:3px solid ${t.c10};background-color:${t.tintPaper};">
+  <p style="margin:0${b.by ? " 0 8px 0" : ""};font-size:16.5px;font-weight:600;line-height:1.65;color:${t.body};">${esc2(b.x)}</p>
+  ${b.by ? `<p style="margin:0;font-family:${MONO};font-size:11.5px;color:${t.bodyMuted};">// ${esc2(b.by)}</p>` : ""}
+</section>`;
+          return wrap(idx, "quote", html3);
+        }
+        if (styleId === "poster") {
+          const html3 = `<section style="margin:28px 0 30px 0;padding:24px ${pad}px;background-color:${t.c30};">
+  <p style="margin:0 0 12px 0;line-height:0;"><span style="display:inline-block;width:28px;height:4px;background-color:${t.c10};"></span></p>
+  <p style="margin:0${b.by ? " 0 10px 0" : ""};font-size:20px;font-weight:700;line-height:1.52;color:${t.on30};">${esc2(b.x)}</p>
+  ${b.by ? `<p style="margin:0;font-size:12.5px;color:${t.muted30};">\u2014 ${esc2(b.by)}</p>` : ""}
+</section>`;
+          return wrap(idx, "quote", html3, true);
+        }
+        const html2 = `<section style="margin:34px 0 34px 0;padding:0 12px;">
   <p style="margin:0 0 14px 0;line-height:0;"><span style="display:inline-block;width:32px;height:3px;background-color:${t.deep};"></span></p>
-  <p style="margin:0 0 10px 0;font-size:19px;font-weight:600;line-height:1.62;letter-spacing:0.01em;color:${t.deep};">${esc2(b.x)}</p>
+  <p style="margin:0 0 10px 0;font-size:20px;font-weight:600;line-height:1.62;letter-spacing:0.01em;color:${t.deep};">${esc2(b.x)}</p>
   ${b.by ? `<p style="margin:0;font-size:13px;color:${t.bodyMuted};">\u2014 ${esc2(b.by)}</p>` : ""}
 </section>`;
-        break;
-      case "list":
-        inner = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:0 0 26px 0;">${(b.items || []).map((it, i) => `<tr>
+        return wrap(idx, "quote", html2);
+      }
+      case "list": {
+        const items = b.items || [];
+        let html2 = "";
+        if (styleId === "column") {
+          html2 = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:0 0 26px 0;">${items.map((it) => `<tr>
+  <td width="24" valign="top" style="width:24px;padding:6px 0;font-family:${SERIF};font-size:${size}px;color:${t.deep};line-height:${lh};">\u2014</td>
+  <td valign="top" style="padding:6px 0;font-family:${SERIF};font-size:${size}px;line-height:${lh};color:${t.body};">${inline(it)}</td>
+</tr>`).join("")}</table>`;
+        } else if (styleId === "dispatch") {
+          html2 = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:0 0 24px 0;">${items.map((it, i) => `<tr>
+  <td width="46" valign="top" style="width:46px;padding:${i ? 11 : 4}px 0 11px 0;border-top:${i ? `1px solid ${t.rulePaper}` : "0"};font-family:${MONO};font-size:12.5px;font-weight:700;color:${t.deep};line-height:1.75;">${String(i + 1).padStart(2, "0")} \u2192</td>
+  <td valign="top" style="padding:${i ? 11 : 4}px 0 11px 0;border-top:${i ? `1px solid ${t.rulePaper}` : "0"};font-size:${size - 0.5}px;line-height:1.72;color:${t.body};">${inline(it)}</td>
+</tr>`).join("")}</table>`;
+        } else if (styleId === "poster") {
+          html2 = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:0 0 26px 0;">${items.map((it, i) => `<tr>
+  <td width="22" valign="top" style="width:22px;padding:${i ? 13 : 4}px 0 13px 0;border-top:${i ? `1px solid ${t.rulePaper}` : "0"};line-height:1.6;"><span style="display:inline-block;width:8px;height:8px;background-color:${t.c10};vertical-align:middle;"></span></td>
+  <td valign="top" style="padding:${i ? 13 : 4}px 0 13px 0;border-top:${i ? `1px solid ${t.rulePaper}` : "0"};font-size:${size}px;line-height:1.7;color:${t.body};">${inline(it)}</td>
+</tr>`).join("")}</table>`;
+        } else {
+          html2 = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:0 0 26px 0;">${items.map((it, i) => `<tr>
   <td width="34" valign="top" style="width:34px;padding:${i ? 14 : 2}px 0 14px 0;border-top:${i ? `1px solid ${t.rulePaper}` : "0"};font-family:${NUM};font-size:18px;font-weight:700;color:${t.deep};line-height:1.5;">${String(i + 1).padStart(2, "0")}</td>
   <td valign="top" style="padding:${i ? 14 : 2}px 0 14px 0;border-top:${i ? `1px solid ${t.rulePaper}` : "0"};font-size:${size - 0.5}px;line-height:1.75;color:${t.body};">${inline(it)}</td>
 </tr>`).join("")}</table>`;
-        break;
+        }
+        return wrap(idx, "list", html2);
+      }
       case "facts": {
-        const nearPaper = contrast(t.c60, t.paper) < 1.12;
-        const factsBg = nearPaper ? mix(t.c30, t.paper, 0.935) : t.c60;
-        const factsBorder = nearPaper ? `border-top:1.5px solid ${t.deep};border-bottom:1px solid ${t.rulePaper};` : "";
-        inner = `<section style="margin:6px -${pad}px 34px -${pad}px;padding:26px ${pad}px 24px ${pad}px;background-color:${factsBg};${factsBorder}">
+        if (styleId === "column") {
+          const rows = [
+            ["\u65E5\u671F", `${scene.date?.y || ""}.${scene.date?.md || ""} ${scene.date?.weekday || ""}`.trim()],
+            ["\u65F6\u95F4", scene.date?.time || ""],
+            ["\u5730\u70B9", scene.place || ""]
+          ].filter(([, v]) => v);
+          const html3 = `<section style="margin:12px 0 32px 0;border-top:1.5px solid ${t.deep};border-bottom:1px solid ${t.rulePaper};">
+  <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">${rows.map(([k, v], i) => `<tr>
+    <td width="58" valign="top" style="width:58px;padding:10px 0;${i ? `border-top:1px solid ${t.rulePaper};` : ""}font-size:12px;letter-spacing:0.14em;color:${t.bodyMuted};">${k}</td>
+    <td valign="top" style="padding:10px 0;${i ? `border-top:1px solid ${t.rulePaper};` : ""}font-family:${SERIF};font-size:14.5px;line-height:1.6;color:${t.deep};">${esc2(v)}</td>
+  </tr>`).join("")}</table>
+</section>`;
+          return wrap(idx, "facts", html3);
+        }
+        if (styleId === "dispatch") {
+          const rows = [
+            ["DATE", `${scene.date?.y || ""}.${scene.date?.md || ""} ${scene.date?.weekday || ""}`.trim()],
+            ["TIME", scene.date?.time || ""],
+            ["PLACE", scene.place || ""],
+            ["HOST", scene.org || ""]
+          ].filter(([, v]) => v);
+          const html3 = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:10px 0 28px 0;border-top:1.5px solid ${t.deep};border-bottom:1px solid ${t.rulePaper};">${rows.map(([k, v], i) => `<tr>
+  <td width="68" valign="top" style="width:68px;padding:9px 10px;background-color:${t.tintPaper};${i ? `border-top:1px solid ${t.rulePaper};` : ""}font-family:${MONO};font-size:11px;font-weight:700;letter-spacing:0.08em;color:${t.deep};">${k}</td>
+  <td valign="top" style="padding:9px 12px;${i ? `border-top:1px solid ${t.rulePaper};` : ""}font-size:13.5px;line-height:1.55;color:${t.body};">${esc2(v)}</td>
+</tr>`).join("")}</table>`;
+          return wrap(idx, "facts", html3);
+        }
+        if (styleId === "poster") {
+          const html3 = `<section style="margin:10px 0 32px 0;padding:24px ${pad}px;background-color:${factsBg};${factsBorder}">
+  <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">
+    <tr>
+      <td width="116" valign="middle" style="width:116px;padding:0 14px 0 0;border-right:1.5px dashed ${nearPaper ? t.rulePaper : t.rule60};">
+        <p style="margin:0;font-family:${NUM};font-size:52px;font-weight:700;line-height:0.88;color:${factsInk};">${esc2(scene.date?.md || "")}</p>
+        <p style="margin:8px 0 0 0;font-family:${MONO};font-size:11.5px;letter-spacing:0.1em;color:${factsMuted};">${esc2(scene.date?.y || "")} \xB7 ${esc2(scene.date?.weekday || "")}</p>
+      </td>
+      <td valign="middle" style="padding:0 0 0 16px;">
+        <p style="margin:0 0 6px 0;font-size:15.5px;font-weight:700;line-height:1.45;color:${factsInk};">${esc2(scene.date?.time || "")}</p>
+        <p style="margin:0;font-size:13.5px;line-height:1.55;color:${factsMuted};">${esc2(scene.place || "")}</p>
+      </td>
+    </tr>
+  </table>
+</section>`;
+          return wrap(idx, "facts", html3, true);
+        }
+        const html2 = `<section style="margin:10px 0 34px 0;padding:26px ${pad}px 24px ${pad}px;background-color:${factsBg};${factsBorder}">
   <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">
     <tr>
       <td width="118" valign="top" style="width:118px;padding:0 14px 0 0;">
-        <p style="margin:0;font-family:${NUM};font-size:50px;font-weight:700;line-height:0.9;color:${t.on60};">${esc2(scene.date?.md || "")}</p>
-        <p style="margin:8px 0 0 0;font-size:12px;letter-spacing:0.12em;color:${t.muted60};">${esc2(scene.date?.y || "")} \xB7 ${esc2(scene.date?.weekday || "")}</p>
+        <p style="margin:0;font-family:${NUM};font-size:50px;font-weight:700;line-height:0.9;color:${factsInk};">${esc2(scene.date?.md || "")}</p>
+        <p style="margin:8px 0 0 0;font-size:12px;letter-spacing:0.12em;color:${factsMuted};">${esc2(scene.date?.y || "")} \xB7 ${esc2(scene.date?.weekday || "")}</p>
       </td>
       <td valign="top" style="padding:2px 0 0 0;">
-        <p style="margin:0 0 6px 0;font-size:15px;font-weight:600;line-height:1.5;color:${t.on60};">${esc2(scene.date?.time || "")}</p>
-        <p style="margin:0;font-size:14px;line-height:1.6;color:${t.muted60};">${esc2(scene.place || "")}</p>
+        <p style="margin:0 0 6px 0;font-size:15px;font-weight:600;line-height:1.5;color:${factsInk};">${esc2(scene.date?.time || "")}</p>
+        <p style="margin:0;font-size:14px;line-height:1.6;color:${factsMuted};">${esc2(scene.place || "")}</p>
       </td>
     </tr>
   </table>
 </section>`;
-        break;
+        return wrap(idx, "facts", html2, true);
       }
       case "metrics": {
-        const items = (b.items || []).slice(0, 3);
-        const w = Math.floor(100 / Math.max(1, items.length));
-        inner = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:8px 0 32px 0;border-top:1.5px solid ${t.deep};border-bottom:1px solid ${t.rulePaper};"><tr>${items.map((it, i) => `<td width="${w}%" valign="top" style="width:${w}%;padding:16px ${i < items.length - 1 ? 10 : 0}px 16px ${i ? 10 : 0}px;${i ? `border-left:1px solid ${t.rulePaper};` : ""}">
-  <p style="margin:0;font-family:${NUM};font-size:34px;font-weight:700;line-height:1;color:${t.deep};">${esc2(it.v)}</p>
+        const allItems = (b.items || []).filter((it) => it && (it.v || it.l));
+        if (!allItems.length) return "";
+        let html2 = "";
+        if (styleId === "column") {
+          html2 = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:12px 0 32px 0;border-top:1.5px solid ${t.deep};border-bottom:1px solid ${t.rulePaper};">${allItems.map((it, i) => `<tr>
+  <td width="98" valign="baseline" style="width:98px;padding:12px 10px 12px 0;${i ? `border-top:1px solid ${t.rulePaper};` : ""}font-family:${NUM};font-size:30px;font-weight:700;line-height:1;color:${t.deep};">${esc2(it.v)}</td>
+  <td valign="baseline" style="padding:12px 0;${i ? `border-top:1px solid ${t.rulePaper};` : ""}font-family:${SERIF};font-size:14px;line-height:1.6;color:${t.body};">${esc2(it.l)}</td>
+</tr>`).join("")}</table>`;
+        } else if (styleId === "poster" && allItems.length >= 2) {
+          const hero = allItems[0];
+          const restRows = chunkBalanced(allItems.slice(1), 2);
+          html2 = `<section style="margin:12px 0 32px 0;">
+  <section style="padding:20px 18px;background-color:${t.tintPaper};border-top:3px solid ${t.c10};border-bottom:1px solid ${t.rulePaper};">
+    <p style="margin:0;font-family:${NUM};font-size:50px;font-weight:700;line-height:0.95;color:${t.deep};">${esc2(hero.v)}</p>
+    <p style="margin:8px 0 0 0;font-size:14px;font-weight:600;color:${t.body};">${esc2(hero.l)}</p>
+  </section>
+  ${restRows.map((row) => {
+            const w = Math.floor(100 / row.length);
+            return `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;border-bottom:1px solid ${t.rulePaper};"><tr>${row.map((it, ci) => `<td width="${w}%" valign="top" style="width:${w}%;padding:14px ${ci < row.length - 1 ? 10 : 0}px 14px ${ci ? 12 : 0}px;${ci ? `border-left:1px solid ${t.rulePaper};` : ""}">
+      <p style="margin:0;font-family:${NUM};font-size:32px;font-weight:700;line-height:1;color:${t.deep};">${esc2(it.v)}</p>
+      <p style="margin:6px 0 0 0;font-size:12.5px;line-height:1.5;color:${t.bodyMuted};">${esc2(it.l)}</p>
+    </td>`).join("")}</tr></table>`;
+          }).join("")}
+</section>`;
+        } else {
+          const rows = chunkBalanced(allItems, 3);
+          const cellBg = styleId === "dispatch" ? `background-color:${t.tintPaper};` : "";
+          const numSz = styleId === "dispatch" ? 28 : 36;
+          html2 = `<section style="margin:10px 0 32px 0;border-top:1.5px solid ${t.deep};border-bottom:1px solid ${t.rulePaper};">${rows.map((row, ri) => {
+            const w = Math.floor(100 / row.length);
+            return `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;${ri ? `border-top:1px solid ${t.rulePaper};` : ""}"><tr>${row.map((it, ci) => `<td width="${w}%" valign="top" style="width:${w}%;padding:15px 10px;${cellBg}${ci ? `border-left:1px solid ${t.rulePaper};` : ""}">
+  <p style="margin:0;font-family:${NUM};font-size:${numSz}px;font-weight:700;line-height:1;color:${t.deep};">${esc2(it.v)}</p>
   <p style="margin:8px 0 0 0;font-size:12px;line-height:1.5;color:${t.bodyMuted};">${esc2(it.l)}</p>
 </td>`).join("")}</tr></table>`;
-        break;
+          }).join("")}</section>`;
+        }
+        return wrap(idx, "metrics", html2);
       }
-      case "callout":
-        inner = `<section style="margin:26px 0 28px 0;padding:16px 18px;border-left:3px solid ${t.deep};background-color:${t.tintPaper};">
+      case "callout": {
+        if (styleId === "column") {
+          const html3 = `<section style="margin:26px 0 30px 0;padding:16px 18px;border-top:1px solid ${t.rulePaper};border-bottom:1px solid ${t.rulePaper};background-color:${t.tintPaper};">
+  ${b.title ? `<p style="margin:0 0 8px 0;font-size:12px;font-weight:700;letter-spacing:0.16em;color:${t.deep};">${esc2(b.title)}</p>` : ""}
+  <p style="margin:0;font-family:${SERIF};font-size:${size - 1}px;line-height:1.85;color:${t.body};">${inline(b.x)}</p>
+</section>`;
+          return wrap(idx, "callout", html3);
+        }
+        if (styleId === "dispatch") {
+          const html3 = `<section style="margin:22px 0 26px 0;padding:14px 16px;background-color:${t.tintPaper};border:1px solid ${t.rulePaper};">
+  ${b.title ? `<p style="margin:0 0 8px 0;"><span style="display:inline-block;padding:2px 7px;background-color:${t.c30};color:${t.on30};font-family:${MONO};font-size:10.5px;font-weight:700;letter-spacing:0.08em;">${esc2(b.title)}</span></p>` : ""}
+  <p style="margin:0;font-size:${size - 1}px;line-height:1.72;color:${t.body};">${inline(b.x)}</p>
+</section>`;
+          return wrap(idx, "callout", html3);
+        }
+        if (styleId === "poster" && String(b.x || "").length <= 70) {
+          const html3 = `<section style="margin:24px 0 28px 0;padding:16px ${pad}px;background-color:${factsBg};${factsBorder}">
+  ${b.title ? `<p style="margin:0 0 6px 0;"><span style="display:inline-block;padding:2px 7px;background-color:${t.c10};color:${t.on10};font-size:11px;font-weight:700;letter-spacing:0.08em;">${esc2(b.title)}</span></p>` : ""}
+  <p style="margin:0;font-size:${size - 0.5}px;font-weight:600;line-height:1.65;color:${factsInk};">${inline(b.x)}</p>
+</section>`;
+          return wrap(idx, "callout", html3, true);
+        }
+        const html2 = `<section style="margin:26px 0 28px 0;padding:16px 18px;border-left:3px solid ${t.deep};background-color:${t.tintPaper};">
   ${b.title ? `<p style="margin:0 0 6px 0;font-size:12.5px;font-weight:700;letter-spacing:0.08em;color:${t.deep};">${esc2(b.title)}</p>` : ""}
   <p style="margin:0;font-size:${size - 1}px;line-height:1.75;color:${t.body};">${inline(b.x)}</p>
 </section>`;
-        break;
-      case "gallery": {
-        const items = (b.items || []).slice(0, 2);
-        inner = `<section style="margin:24px 0 30px 0;">
-  <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;"><tr>${items.map((it, i) => `<td width="50%" valign="top" style="width:50%;padding:${i ? "0 0 0 5px" : "0 5px 0 0"};">
-    <img src="${esc2(trackImg(it.src, it.caption || `\u53CC\u56FE ${i + 1}`, "photo"))}" alt="${esc2(it.caption || "")}" style="display:block;width:100%;height:auto;" />
-    ${it.caption ? `<p style="margin:6px 0 0 0;font-size:12px;line-height:1.5;color:${t.bodyMuted};">${esc2(it.caption)}</p>` : ""}
-  </td>`).join("")}</tr></table>
-</section>`;
-        break;
+        return wrap(idx, "callout", html2);
       }
-      case "image":
-        inner = `<section style="margin:24px 0 28px 0;">
-  <img src="${esc2(trackImg(b.src, b.caption || "\u6B63\u6587\u914D\u56FE", "photo"))}" alt="${esc2(b.caption || "")}" style="display:block;width:100%;height:auto;" />
-  ${b.caption ? `<p style="margin:8px 0 0 0;font-size:12px;line-height:1.55;color:${t.bodyMuted};">${esc2(b.caption)}</p>` : ""}
+      case "gallery": {
+        const items = b.items || [];
+        if (!items.length) return "";
+        items.forEach((it) => {
+          if (!it?.src) missingImgs += 1;
+        });
+        if (styleId === "column") {
+          const html3 = `<section style="margin:26px 0 32px 0;">${items.map((it, i) => {
+            figNum += 1;
+            const src = it.src ? trackImg(it.src, it.caption || `\u56FE ${figNum}`, "photo") : "";
+            const imgTag = buildImgHtml(src, it.caption, forExport, t);
+            if (!imgTag) return "";
+            return `<section style="margin:${i ? "20px" : "0"} 0 0 0;">${imgTag}${it.caption ? `<p style="margin:8px 0 0 0;font-size:12px;line-height:1.6;color:${t.bodyMuted};text-align:center;">${esc2(it.caption)}</p>` : ""}</section>`;
+          }).join("")}</section>`;
+          return wrap(idx, "gallery", html3);
+        }
+        const rows = [];
+        let cursor = 0;
+        if ((styleId === "poster" || styleId === "feature") && items.length % 2 === 1) {
+          rows.push([items[0]]);
+          cursor = 1;
+        }
+        while (cursor < items.length) {
+          rows.push(items.slice(cursor, cursor + 2));
+          cursor += 2;
+        }
+        const html2 = `<section style="margin:24px 0 30px 0;">${rows.map((row, ri) => {
+          if (row.length === 1) {
+            figNum += 1;
+            const it = row[0];
+            const src = it.src ? trackImg(it.src, it.caption || `\u56FE ${figNum}`, "photo") : "";
+            const imgTag = buildImgHtml(src, it.caption, forExport, t);
+            if (!imgTag) return "";
+            const prefix = styleId === "dispatch" ? `<span style="font-family:${MONO};color:${t.deep};margin-right:6px;">FIG.${String(figNum).padStart(2, "0")}</span>` : "";
+            return `<section style="margin:${ri ? "12px" : "0"} 0 0 0;">${imgTag}${it.caption ? `<p style="margin:6px 0 0 0;font-size:12px;line-height:1.5;color:${t.bodyMuted};">${prefix}${esc2(it.caption)}</p>` : ""}</section>`;
+          }
+          return `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:${ri ? "10px" : "0"} 0 0 0;"><tr>${row.map((it, ci) => {
+            figNum += 1;
+            const src = it.src ? trackImg(it.src, it.caption || `\u53CC\u56FE ${figNum}`, "photo") : "";
+            const imgTag = buildImgHtml(src, it.caption, forExport, t);
+            const prefix = styleId === "dispatch" ? `<span style="font-family:${MONO};color:${t.deep};margin-right:4px;">FIG.${String(figNum).padStart(2, "0")}</span>` : "";
+            return `<td width="50%" valign="top" style="width:50%;padding:${ci ? "0 0 0 5px" : "0 5px 0 0"};">${imgTag}${it.caption ? `<p style="margin:6px 0 0 0;font-size:12px;line-height:1.5;color:${t.bodyMuted};">${prefix}${esc2(it.caption)}</p>` : ""}</td>`;
+          }).join("")}</tr></table>`;
+        }).join("")}</section>`;
+        return wrap(idx, "gallery", html2);
+      }
+      case "image": {
+        figNum += 1;
+        if (!b.src) missingImgs += 1;
+        const src = b.src ? trackImg(b.src, b.caption || `\u6B63\u6587\u914D\u56FE ${figNum}`, "photo") : "";
+        const imgTag = buildImgHtml(src, b.caption, forExport, t);
+        if (!imgTag && forExport) return "";
+        const capAlign = styleId === "column" ? "text-align:center;" : "";
+        const prefix = styleId === "dispatch" ? `<span style="font-family:${MONO};color:${t.deep};margin-right:6px;">FIG.${String(figNum).padStart(2, "0")}</span>` : "";
+        const html2 = `<section style="margin:24px 0 28px 0;">
+  ${imgTag}
+  ${b.caption ? `<p style="margin:8px 0 0 0;font-size:12px;line-height:1.55;color:${t.bodyMuted};${capAlign}">${prefix}${esc2(b.caption)}</p>` : ""}
 </section>`;
-        break;
+        return wrap(idx, "image", html2, styleId === "poster" && !b.caption);
+      }
       case "table": {
         const headers = b.headers || [];
         const rows = b.rows || [];
-        inner = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:18px 0 28px 0;font-size:13.5px;line-height:1.6;">
+        const html2 = `<table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:18px 0 28px 0;font-size:13.5px;line-height:1.6;">
   ${headers.length ? `<tr>${headers.map((h) => `<th align="left" style="padding:10px 8px;border-bottom:1.5px solid ${t.deep};color:${t.deep};font-weight:700;background-color:${t.tintPaper};">${esc2(h)}</th>`).join("")}</tr>` : ""}
   ${rows.map((row) => `<tr>${row.map((cell) => `<td valign="top" style="padding:10px 8px;border-bottom:1px solid ${t.rulePaper};color:${t.body};">${inline(cell)}</td>`).join("")}</tr>`).join("")}
 </table>`;
-        break;
+        return wrap(idx, "table", html2);
       }
-      case "code":
-        inner = `<section style="margin:20px 0 26px 0;padding:14px 16px;background-color:${t.tintPaper};border-top:1px solid ${t.rulePaper};border-bottom:1px solid ${t.rulePaper};">
+      case "code": {
+        const html2 = `<section style="margin:20px 0 26px 0;padding:14px 16px;background-color:${t.tintPaper};border-top:1px solid ${t.rulePaper};border-bottom:1px solid ${t.rulePaper};">
   <p style="margin:0;font-family:${MONO};font-size:12.5px;line-height:1.65;color:${t.body};white-space:pre-wrap;word-break:break-word;">${esc2(b.x)}</p>
 </section>`;
-        break;
-      case "people": {
-        const ppl = scene.people || [];
-        inner = `<section style="margin:40px 0 30px 0;">
-  <p style="margin:0 0 6px 0;font-size:12px;letter-spacing:0.16em;color:${t.bodyMuted};">${ppl.length > 1 ? "\u5609\u5BBE" : "\u4E3B\u8BB2 / \u9886\u8BFB"}</p>
-  ${ppl.map((x) => `<p style="margin:0;padding:14px 0;border-top:1px solid ${t.rulePaper};font-size:17px;font-weight:700;color:${t.body};line-height:1.5;">${esc2(x.name)}<span style="font-size:13px;font-weight:400;color:${t.bodyMuted};margin-left:10px;">${esc2(x.role)}</span></p>`).join("")}
-</section>`;
-        break;
+        return wrap(idx, "code", html2);
       }
-      case "cta":
-        inner = `<section style="margin:44px -${pad}px 0 -${pad}px;padding:30px ${pad}px 30px ${pad}px;background-color:${t.c30};">
+      case "people": {
+        const ppl = (scene.people || []).filter((x) => x && (x.name || x.role));
+        if (!ppl.length) {
+          if (forExport) return "";
+          return wrap(idx, "people", `<section style="margin:24px 0;padding:12px 14px;border:1px dashed ${t.rulePaper};"><p style="margin:0;font-size:12px;color:${t.bodyMuted};">\u5609\u5BBE\u540D\u5355\u4E3A\u7A7A\uFF08\u5BFC\u51FA\u65F6\u81EA\u52A8\u9690\u85CF\uFF09</p></section>`);
+        }
+        const heading = ppl.length > 1 ? "\u5609\u5BBE / \u56E2\u961F" : "\u4E3B\u8BB2 / \u9886\u8BFB";
+        let html2 = "";
+        if (styleId === "dispatch") {
+          html2 = `<section style="margin:32px 0 26px 0;border-top:1.5px solid ${t.deep};padding-top:12px;">
+  <p style="margin:0 0 10px 0;font-family:${MONO};font-size:11px;font-weight:700;letter-spacing:0.12em;color:${t.bodyMuted};">SPEAKERS // ${heading}</p>
+  <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">${ppl.map((x, i) => `<tr>
+    <td width="96" valign="top" style="width:96px;padding:9px 8px 9px 0;${i ? `border-top:1px solid ${t.rulePaper};` : ""}font-size:15px;font-weight:700;color:${t.deep};">${esc2(x.name)}</td>
+    <td valign="top" style="padding:9px 0;${i ? `border-top:1px solid ${t.rulePaper};` : ""}font-family:${MONO};font-size:12px;line-height:1.55;color:${t.bodyMuted};">${esc2(x.role)}</td>
+  </tr>`).join("")}</table>
+</section>`;
+        } else if (styleId === "poster") {
+          html2 = `<section style="margin:36px 0 28px 0;">
+  <p style="margin:0 0 12px 0;"><span style="display:inline-block;padding:2px 8px;background-color:${t.c30};color:${t.on30};font-size:11px;font-weight:700;letter-spacing:0.1em;">${heading}</span></p>
+  ${ppl.map((x) => `<section style="margin:0 0 10px 0;padding:12px 14px;border-left:4px solid ${t.c10};background-color:${t.tintPaper};">
+    <p style="margin:0;font-size:18px;font-weight:800;color:${t.deep};line-height:1.35;">${esc2(x.name)}</p>
+    ${x.role ? `<p style="margin:4px 0 0 0;font-size:12.5px;color:${t.bodyMuted};line-height:1.5;">${esc2(x.role)}</p>` : ""}
+  </section>`).join("")}
+</section>`;
+        } else {
+          html2 = `<section style="margin:38px 0 30px 0;">
+  <p style="margin:0 0 8px 0;font-size:12px;letter-spacing:0.16em;color:${t.bodyMuted};">${heading}</p>
+  ${ppl.map((x) => `<p style="margin:0;padding:14px 0;border-top:1px solid ${t.rulePaper};font-family:${bodyFont};font-size:17px;font-weight:700;color:${t.body};line-height:1.5;">${esc2(x.name)}<span style="font-family:${SANS};font-size:13px;font-weight:400;color:${t.bodyMuted};margin-left:10px;">${esc2(x.role)}</span></p>`).join("")}
+</section>`;
+        }
+        return wrap(idx, "people", html2);
+      }
+      case "cta": {
+        hasCtaBlock = true;
+        if (ctaType === "none") {
+          if (forExport) return "";
+          return wrap(idx, "cta", `<section style="margin:24px 0;padding:12px 14px;border:1px dashed ${t.rulePaper};"><p style="margin:0;font-size:12px;color:${t.bodyMuted};">\u884C\u52A8\u5757\u5DF2\u8BBE\u4E3A\u300C\u9690\u85CF\u300D\uFF08\u5BFC\u51FA\u65F6\u81EA\u52A8\u7701\u7565\uFF09</p></section>`);
+        }
+        const badge = getCtaBadgeLabel(ctaType);
+        const qrSrc = scene.qr ? trackImg(scene.qr, `${badge}\u4E8C\u7EF4\u7801`, "qr") : "";
+        const metaLine = [scene.date?.md, scene.date?.weekday, scene.place].filter(Boolean).join(" \xB7 ");
+        if (styleId === "column") {
+          const html3 = `<section style="margin:40px 0 0 0;padding:28px ${pad}px;background-color:${t.tintPaper};border-top:1px solid ${t.rulePaper};border-bottom:1px solid ${t.rulePaper};text-align:center;">
+  <p style="margin:0 0 10px 0;font-size:11.5px;letter-spacing:0.2em;color:${t.deep};"><span style="display:inline-block;width:6px;height:6px;background-color:${t.c10};margin-right:7px;vertical-align:1px;"></span>${esc2(badge)}</p>
+  <p style="margin:0 0 8px 0;font-family:${SERIF};font-size:18.5px;font-weight:700;line-height:1.55;color:${t.deep};">${esc2(scene.cta)}</p>
+  ${metaLine ? `<p style="margin:0${qrSrc ? " 0 18px 0" : ""};font-size:12.5px;line-height:1.6;color:${t.bodyMuted};">${esc2(metaLine)}</p>` : ""}
+  ${qrSrc ? `<p style="margin:0;text-align:center;"><img src="${esc2(qrSrc)}" alt="\u4E8C\u7EF4\u7801" style="display:inline-block;width:88px;height:88px;padding:6px;background-color:#FFFFFF;border:1px solid ${t.rulePaper};" /></p>` : ""}
+</section>`;
+          return wrap(idx, "cta", html3, true);
+        }
+        if (styleId === "poster") {
+          const html3 = `<section style="margin:40px 0 0 0;padding:34px ${pad}px;background-color:${t.c30};text-align:center;">
+  <p style="margin:0 0 14px 0;"><span style="display:inline-block;padding:4px 12px;background-color:${t.c10};color:${t.on10};font-size:12px;font-weight:700;letter-spacing:0.12em;">${esc2(badge)}</span></p>
+  <p style="margin:0 0 8px 0;font-size:22px;font-weight:700;line-height:1.4;color:${t.on30};">${esc2(scene.cta)}</p>
+  ${metaLine ? `<p style="margin:0${qrSrc ? " 0 20px 0" : ""};font-size:13px;line-height:1.6;color:${t.muted30};">${esc2(metaLine)}</p>` : ""}
+  ${qrSrc ? `<p style="margin:0;text-align:center;"><img src="${esc2(qrSrc)}" alt="\u4E8C\u7EF4\u7801" style="display:inline-block;width:108px;height:108px;padding:7px;background-color:#FFFFFF;" /></p>` : ""}
+</section>`;
+          return wrap(idx, "cta", html3, true);
+        }
+        const tagPrefix = styleId === "dispatch" ? `ACTION // ${badge}` : badge;
+        const html2 = `<section style="margin:40px 0 0 0;padding:28px ${pad}px;background-color:${t.c30};">
   <table width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">
     <tr>
-      <td valign="middle" style="padding:0 16px 0 0;">
-        <p style="margin:0 0 12px 0;"><span style="display:inline-block;padding:3px 8px;background-color:${t.c10};color:${t.on10};font-size:12px;font-weight:700;letter-spacing:0.08em;">\u62A5\u540D</span></p>
+      <td valign="middle" style="padding:0 ${qrSrc ? 16 : 0}px 0 0;">
+        <p style="margin:0 0 12px 0;"><span style="display:inline-block;padding:3px 8px;background-color:${t.c10};color:${t.on10};font-family:${styleId === "dispatch" ? MONO : SANS};font-size:11.5px;font-weight:700;letter-spacing:0.08em;">${esc2(tagPrefix)}</span></p>
         <p style="margin:0 0 8px 0;font-size:19px;font-weight:700;line-height:1.45;color:${t.on30};">${esc2(scene.cta)}</p>
-        <p style="margin:0;font-size:13px;line-height:1.6;color:${t.muted30};">${esc2(scene.date?.md || "")} ${esc2(scene.date?.weekday || "")} \xB7 ${esc2(scene.place || "")}</p>
+        ${metaLine ? `<p style="margin:0;font-size:13px;line-height:1.6;color:${t.muted30};">${esc2(metaLine)}</p>` : ""}
       </td>
-      ${scene.qr ? `<td width="104" valign="middle" style="width:104px;"><img src="${esc2(trackImg(scene.qr, "\u62A5\u540D\u4E8C\u7EF4\u7801", "qr"))}" alt="\u4E8C\u7EF4\u7801" style="display:block;width:92px;height:92px;padding:6px;background-color:#FFFFFF;" /></td>` : ""}
+      ${qrSrc ? `<td width="104" valign="middle" style="width:104px;"><img src="${esc2(qrSrc)}" alt="\u4E8C\u7EF4\u7801" style="display:block;width:92px;height:92px;padding:6px;background-color:#FFFFFF;" /></td>` : ""}
     </tr>
   </table>
 </section>`;
-        break;
+        return wrap(idx, "cta", html2, true);
+      }
       default:
         return "";
     }
-    return wrap(idx, b.t, inner);
   });
-  const footnoteSection = footnotes.length ? `<section style="margin:28px 0 0 0;padding:18px 0 0 0;border-top:1px solid ${t.rulePaper};">
-  <p style="margin:0 0 8px 0;font-size:11.5px;letter-spacing:0.14em;color:${t.bodyMuted};">\u53C2\u8003\u94FE\u63A5</p>
+  const footnoteSection = footnotes.length ? `<section style="padding:0 ${pad}px;"><section style="margin:28px 0 0 0;padding:18px 0 0 0;border-top:1px solid ${t.rulePaper};">
+  <p style="margin:0 0 8px 0;font-family:${MONO};font-size:11px;letter-spacing:0.14em;color:${t.bodyMuted};">\u53C2\u8003\u94FE\u63A5</p>
   ${footnotes.map((fn) => `<p style="margin:0 0 6px 0;font-size:12px;line-height:1.6;color:${t.bodyMuted};word-break:break-all;">[${fn.idx}] ${esc2(fn.label)}\uFF1A${esc2(fn.url)}</p>`).join("")}
-</section>` : "";
+</section></section>` : "";
+  const colophonParts = [
+    scene.org ? `\u51FA\u54C1 \xB7 ${scene.org}` : "",
+    scene.series || ""
+  ].filter(Boolean);
   const html = `<section style="margin:0;padding:0;background-color:${t.paper};font-family:${SANS};">
 ${opening}
-<section style="padding:10px ${pad}px 0 ${pad}px;">
-${blocks.join("\n")}
+<section style="padding-top:${styleId === "column" ? 30 : 26}px;">
+${blocks.filter(Boolean).join("\n")}
 ${footnoteSection}
 </section>
-<section style="padding:22px ${pad}px 28px ${pad}px;">
-  <p style="margin:0;font-size:12px;line-height:1.7;color:${t.bodyMuted};">\u51FA\u54C1 \xB7 ${esc2(scene.org)}</p>
+<section style="padding:22px ${pad}px 28px ${pad}px;${styleId === "column" ? "text-align:center;" : ""}">
+  <p style="margin:0;font-size:12px;line-height:1.7;color:${t.bodyMuted};">${esc2(colophonParts.join(" \xB7 "))}</p>
 </section>
 </section>`;
   const plainText = [
@@ -38694,21 +38747,791 @@ ${footnoteSection}
       if (b.t === "list") return (b.items || []).map((it, i) => `${i + 1}. ${it}`).join("\n");
       if (b.t === "metrics") return (b.items || []).map((it) => `${it.v} ${it.l}`).join(" / ");
       if (b.t === "callout") return `${b.title ? `${b.title}\uFF1A` : ""}${b.x}`;
+      if (b.t === "table") return [(b.headers || []).join(" | "), ...(b.rows || []).map((r) => r.join(" | "))].join("\n");
+      if (b.t === "image") return b.caption ? `[\u56FE] ${b.caption}` : "";
+      if (b.t === "gallery") return (b.items || []).map((it) => it.caption).filter(Boolean).map((c) => `[\u56FE] ${c}`).join(" / ");
+      if (b.t === "people") return (scene.people || []).map((p) => `${p.name}\uFF08${p.role}\uFF09`).join("\u3001");
       return "";
     }),
-    scene.cta
+    ctaType !== "none" ? scene.cta : ""
   ].filter(Boolean).join("\n\n");
+  const plainChars = plainText.replace(/\s|\*\*|==|`/g, "").length;
+  const publishAudit = computePublishAudit(scene, scene.article || [], plainChars, missingImgs, hasCtaBlock);
   const checks = [
     ["\u6837\u5F0F\u5168\u5185\u8054\uFF08\u65E0\u72EC\u7ACB\u6837\u5F0F\u8868\uFF09", !/<style/i.test(html)],
     ["\u65E0\u52A8\u6001\u53D8\u91CF\u6CC4\u9732", !/var\(--/.test(html)],
     ["\u5FAE\u4FE1\u5B89\u5168\u8868\u683C\u6D41\u6392\u7248", !/display:\s*grid/i.test(html) && !/position:\s*absolute/i.test(html)],
-    ["\u5B57\u4F53\u58F0\u660E\u96F6\u5F15\u53F7\u51B2\u7A81", !/style="[^"]*"[^"]*font-family:[^"]*""/i.test(html) && !html.includes('"PingFang SC"')]
+    ["\u5B57\u4F53\u58F0\u660E\u96F6\u5F15\u53F7\u51B2\u7A81", !/style="[^"]*"[^"]*font-family:[^"]*""/i.test(html) && !html.includes('"PingFang SC"')],
+    ["\u6B63\u6587\u56FE\u7247\u4E0E\u6A21\u5757\u5B8C\u6574\u65E0\u7F3A\u5931", missingImgs === 0]
   ];
   if (forExport) {
     checks.push(["\u6BCD\u9898\u6761\u4E0E Logo \u5DF2\u8F6C PNG \u4F4D\u56FE", !/data:image\/svg\+xml/i.test(html)]);
   }
-  return { html, stripSvg, images, checks, h2, footnotes, plainText };
+  return { html, stripSvg, styleId, images, checks, publishAudit, h2, footnotes, plainText };
 }
+
+// src/store.mjs
+var MAX_ASSET_BYTES = 8 * 1024 * 1024;
+var MIME_BY_EXT = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  svg: "image/svg+xml"
+};
+var EXT_BY_MIME = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/svg+xml": "svg"
+};
+function sanitizeId(raw, fallback = "project", maxLen = 40) {
+  const s = String(raw || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, maxLen);
+  return s || fallback;
+}
+function nowIso() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+function clone2(obj) {
+  return structuredClone(obj);
+}
+function sanitizeSvgBuffer(buf) {
+  let svg2 = buf.toString("utf8");
+  svg2 = svg2.replace(/<script\b[\s\S]*?<\/script>/gi, "").replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi, "").replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/javascript:/gi, "");
+  return Buffer.from(svg2, "utf8");
+}
+function extractSnapshot(scene, variants, typography) {
+  const ty = typography || scene.typography || {};
+  return {
+    label: String(scene.label || "\u672A\u547D\u540D\u6D3B\u52A8").slice(0, 32),
+    org: String(scene.org || ""),
+    orgEn: String(scene.orgEn || ""),
+    logo: String(scene.logo || ""),
+    qr: String(scene.qr || ""),
+    kicker: String(scene.kicker || ""),
+    series: String(scene.series || ""),
+    headline: String(scene.headline || ""),
+    keyword: String(scene.keyword || ""),
+    title: String(scene.title || ""),
+    hook: String(scene.hook || ""),
+    digest: String(scene.digest !== void 0 ? scene.digest : scene.hook || ""),
+    articleStyle: normalizeArticleStyle(scene.articleStyle || "feature"),
+    ctaType: ["signup", "group", "replay", "archive", "none"].includes(scene.ctaType) ? scene.ctaType : "signup",
+    date: {
+      y: String(scene.date?.y || "2027"),
+      md: String(scene.date?.md || "01.01"),
+      weekday: String(scene.date?.weekday || ""),
+      time: String(scene.date?.time || "")
+    },
+    place: String(scene.place || ""),
+    people: Array.isArray(scene.people) ? scene.people.map((p) => ({ name: String(p.name || ""), role: String(p.role || "") })) : [],
+    cta: String(scene.cta || ""),
+    kit: {
+      c60: String(scene.kit?.c60 || "#DCEAF8").toUpperCase(),
+      c30: String(scene.kit?.c30 || "#0B2A5B").toUpperCase(),
+      c10: String(scene.kit?.c10 || "#FF7489").toUpperCase(),
+      grammar: scene.kit?.grammar || "arc",
+      voice: scene.kit?.voice || "swiss",
+      seed: Number.isFinite(Number(scene.kit?.seed)) ? Number(scene.kit.seed) : 11
+    },
+    variants: {
+      story: Number(variants?.story ?? scene.variants?.story ?? 0),
+      xhs: Number(variants?.xhs ?? scene.variants?.xhs ?? 0),
+      square: Number(variants?.square ?? scene.variants?.square ?? 0),
+      banner: Number(variants?.banner ?? scene.variants?.banner ?? 0)
+    },
+    typography: {
+      size: [15, 16, 17].includes(Number(ty.size)) ? Number(ty.size) : 16,
+      lh: [1.75, 1.85, 2].includes(Number(ty.lh)) ? Number(ty.lh) : 1.85
+    },
+    article: Array.isArray(scene.article) ? ensureBlockIds(clone2(scene.article)) : []
+  };
+}
+function blockDigest(b) {
+  if (!b) return "";
+  if (b.t === "p" || b.t === "h2" || b.t === "h3" || b.t === "code") return `${b.t}:${String(b.x || "").slice(0, 26)}`;
+  if (b.t === "quote") return `quote:${String(b.x || "").slice(0, 22)}`;
+  if (b.t === "list") return `list(${(b.items || []).length}\u9879)`;
+  if (b.t === "metrics") return `metrics(${(b.items || []).map((x) => x.v).join("/")})`;
+  if (b.t === "callout") return `callout:${String(b.title || b.x || "").slice(0, 18)}`;
+  if (b.t === "gallery") return `gallery(${(b.items || []).length}\u56FE)`;
+  if (b.t === "table") return `table(${(b.rows || []).length}\u884C)`;
+  return b.t;
+}
+function diffSnapshots(a, b) {
+  const changes = [];
+  if (!a || !b) return { changes, liftA: 0, liftB: 0, liftDelta: 0, changedKeys: [] };
+  const liftA = lift(a.kit).score;
+  const liftB = lift(b.kit).score;
+  const changedKeys = /* @__PURE__ */ new Set();
+  const push = (key, field, from, to) => {
+    changedKeys.add(key);
+    changes.push({ key, field, from: String(from || "\uFF08\u7A7A\uFF09"), to: String(to || "\uFF08\u7A7A\uFF09") });
+  };
+  if (a.kit.c60 !== b.kit.c60 || a.kit.c30 !== b.kit.c30 || a.kit.c10 !== b.kit.c10) {
+    push("kit.colors", "\u914D\u8272 60/30/10", `${a.kit.c60} / ${a.kit.c30} / ${a.kit.c10}`, `${b.kit.c60} / ${b.kit.c30} / ${b.kit.c10}`);
+  }
+  if (a.kit.grammar !== b.kit.grammar) push("kit.grammar", "\u51E0\u4F55\u6BCD\u9898", a.kit.grammar, b.kit.grammar);
+  if (a.kit.voice !== b.kit.voice) push("kit.voice", "\u5B57\u58F0", a.kit.voice, b.kit.voice);
+  if (a.kit.seed !== b.kit.seed) push("kit.seed", "\u6BCD\u9898\u968F\u673A\u79CD\u5B50", `#${a.kit.seed}`, `#${b.kit.seed}`);
+  if (a.headline !== b.headline) push("headline", "\u6D77\u62A5\u5927\u5B57", a.headline.replace(/\n/g, " / "), b.headline.replace(/\n/g, " / "));
+  if (a.keyword !== b.keyword) push("keyword", "\u70B9\u775B\u8BCD", a.keyword, b.keyword);
+  if (a.kicker !== b.kicker) push("kicker", "\u5F00\u7BC7\u5C0F\u6807", a.kicker, b.kicker);
+  if (a.series !== b.series) push("series", "\u7CFB\u5217\u7F16\u53F7", a.series, b.series);
+  if (a.title !== b.title) push("title", "\u63A8\u6587\u6807\u9898", a.title, b.title);
+  if (a.hook !== b.hook) push("hook", "\u5F00\u7BC7\u5BFC\u8BED", a.hook.slice(0, 32), b.hook.slice(0, 32));
+  if ((a.digest || "") !== (b.digest || "")) push("digest", "\u5206\u4EAB\u6458\u8981", (a.digest || "").slice(0, 28), (b.digest || "").slice(0, 28));
+  if ((a.articleStyle || "feature") !== (b.articleStyle || "feature")) push("articleStyle", "\u63A8\u6587\u7248\u5F0F\u6D41\u6D3E", a.articleStyle || "feature", b.articleStyle || "feature");
+  if ((a.ctaType || "signup") !== (b.ctaType || "signup")) push("ctaType", "\u884C\u52A8\u5757\u7C7B\u578B", a.ctaType || "signup", b.ctaType || "signup");
+  if (a.org !== b.org) push("org", "\u4E3B\u529E\u673A\u6784", a.org, b.org);
+  const dateA = `${a.date?.y}.${a.date?.md} ${a.date?.weekday} ${a.date?.time}`.trim();
+  const dateB = `${b.date?.y}.${b.date?.md} ${b.date?.weekday} ${b.date?.time}`.trim();
+  if (dateA !== dateB) push("date", "\u6D3B\u52A8\u65F6\u95F4", dateA, dateB);
+  if (a.place !== b.place) push("place", "\u5730\u70B9", a.place, b.place);
+  if (a.cta !== b.cta) push("cta", "\u884C\u52A8\u53F7\u53EC", a.cta, b.cta);
+  const pplA = (a.people || []).map((p) => `${p.name}(${p.role})`).join("\u3001");
+  const pplB = (b.people || []).map((p) => `${p.name}(${p.role})`).join("\u3001");
+  if (pplA !== pplB) push("people", "\u5609\u5BBE\u540D\u5355", pplA, pplB);
+  if (a.logo !== b.logo) push("logo", "\u54C1\u724C Logo", a.logo ? "\u5DF2\u66F4\u6362" : "\u65E0", b.logo ? "\u65B0\u7D20\u6750" : "\u65E0");
+  if (a.qr !== b.qr) push("qr", "\u62A5\u540D\u4E8C\u7EF4\u7801", a.qr ? "\u65E7\u4E8C\u7EF4\u7801" : "\u65E0", b.qr ? "\u65B0\u4E8C\u7EF4\u7801" : "\u65E0");
+  const tyA = a.typography || { size: 16, lh: 1.85 };
+  const tyB = b.typography || { size: 16, lh: 1.85 };
+  if (tyA.size !== tyB.size || tyA.lh !== tyB.lh) {
+    push("typography", "\u63A8\u6587\u6392\u7248", `${tyA.size}px / \u884C\u8DDD ${tyA.lh}`, `${tyB.size}px / \u884C\u8DDD ${tyB.lh}`);
+  }
+  for (const [fid, fname] of [["story", "9:16 \u670B\u53CB\u5708"], ["xhs", "3:4 \u5C0F\u7EA2\u4E66"], ["square", "1:1 \u793E\u7FA4"], ["banner", "2.35:1 \u5934\u56FE"]]) {
+    if ((a.variants?.[fid] || 0) !== (b.variants?.[fid] || 0)) {
+      push(`variants.${fid}`, `${fname}\u7248\u5F0F`, `\u7248\u5F0F #${(a.variants?.[fid] || 0) + 1}`, `\u7248\u5F0F #${(b.variants?.[fid] || 0) + 1}`);
+    }
+  }
+  const artA = a.article || [];
+  const artB = b.article || [];
+  if (JSON.stringify(artA) !== JSON.stringify(artB)) {
+    const maxLen = Math.max(artA.length, artB.length);
+    const diffs = [];
+    for (let i = 0; i < maxLen; i++) {
+      if (JSON.stringify(artA[i]) !== JSON.stringify(artB[i])) {
+        diffs.push(`#${i + 1}: ${blockDigest(artA[i]) || "\uFF08\u65B0\u589E\uFF09"} \u2192 ${blockDigest(artB[i]) || "\uFF08\u5220\u9664\uFF09"}`);
+      }
+    }
+    push(
+      "article",
+      `\u6B63\u6587\u5185\u5BB9 (${diffs.length} \u5904\u53D8\u5316)`,
+      `${artA.length} \u5757`,
+      diffs.slice(0, 3).join("\uFF1B") + (diffs.length > 3 ? ` \u7B49 ${diffs.length} \u5904` : "")
+    );
+  }
+  return { changes, liftA, liftB, liftDelta: liftB - liftA, changedKeys: Array.from(changedKeys) };
+}
+function collectPatchKeys(patch = {}) {
+  const keys = /* @__PURE__ */ new Set();
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === void 0) continue;
+    if (k === "kit" && v && typeof v === "object") {
+      if (v.c60 || v.c30 || v.c10) keys.add("kit.colors");
+      if (v.grammar) keys.add("kit.grammar");
+      if (v.voice) keys.add("kit.voice");
+      if (v.seed !== void 0) keys.add("kit.seed");
+    } else if (k === "variants" && v && typeof v === "object") {
+      for (const fid of Object.keys(v)) keys.add(`variants.${fid}`);
+    } else if (k === "markdown") {
+      keys.add("article");
+    } else {
+      keys.add(k);
+    }
+  }
+  return Array.from(keys);
+}
+var DuplexStore = class {
+  constructor(dataDir, brandDir) {
+    this.dataDir = path.resolve(dataDir);
+    this.brandDir = path.resolve(brandDir);
+    this.projectsDir = path.join(this.dataDir, "projects");
+    this.assetsDir = path.join(this.dataDir, "assets");
+    this.exportsDir = path.join(this.dataDir, "exports");
+    fs.mkdirSync(this.projectsDir, { recursive: true });
+    fs.mkdirSync(this.assetsDir, { recursive: true });
+    fs.mkdirSync(this.exportsDir, { recursive: true });
+    this._ensureSeeded();
+  }
+  _projectPath(projectId) {
+    const id = sanitizeId(projectId, "", 60);
+    if (!id) throw new Error("\u9879\u76EE ID \u4E0D\u80FD\u4E3A\u7A7A");
+    const full = path.resolve(this.projectsDir, `${id}.json`);
+    if (!full.startsWith(this.projectsDir + path.sep)) throw new Error("\u975E\u6CD5\u9879\u76EE ID");
+    return full;
+  }
+  _writeJsonAtomic(filePath, obj) {
+    const tmp = `${filePath}.tmp.${process.pid}.${crypto.randomBytes(4).toString("hex")}`;
+    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), "utf8");
+    fs.renameSync(tmp, filePath);
+  }
+  _readProjectRaw(projectId) {
+    const p = this._projectPath(projectId);
+    if (!fs.existsSync(p)) return null;
+    return JSON.parse(fs.readFileSync(p, "utf8"));
+  }
+  _ensureSeeded() {
+    const valid = this.listProjects();
+    if (valid.length > 0) return;
+    for (const presetId of ["zjuai", "loop", "sonic"]) {
+      const sc = getScene(presetId);
+      this.createProject({
+        id: sc.id,
+        preset: sc.id,
+        note: `\u5185\u7F6E\u793A\u8303\u6837\u7A3F \xB7 ${sc.label}`,
+        author: "system",
+        overwrite: true
+      });
+    }
+  }
+  /** Store a base64/UTF-8 data URI into content-addressed storage with SVG sanitization & size bounds. */
+  saveAssetFromDataUri(dataUri) {
+    const raw = String(dataUri || "").trim();
+    if (!raw) return "";
+    if (raw.startsWith("asset://") || raw.startsWith("/brand/")) return raw;
+    let buf;
+    let ext = "png";
+    const b64 = /^data:(image\/[a-z0-9+.-]+);base64,([\s\S]+)$/i.exec(raw);
+    const utf8Svg = /^data:image\/svg\+xml;(?:utf8|charset=utf-8),([\s\S]+)$/i.exec(raw);
+    if (b64) {
+      const mime = b64[1].toLowerCase();
+      if (!EXT_BY_MIME[mime]) throw new Error(`\u4E0D\u652F\u6301\u7684\u56FE\u7247\u7C7B\u578B\uFF1A${mime}`);
+      ext = EXT_BY_MIME[mime];
+      if (b64[2].length > Math.ceil(MAX_ASSET_BYTES * 1.4)) throw new Error("\u56FE\u7247\u4F53\u79EF\u8D85\u8FC7 8 MB \u4E0A\u9650");
+      buf = Buffer.from(b64[2], "base64");
+    } else if (utf8Svg) {
+      ext = "svg";
+      if (utf8Svg[1].length > MAX_ASSET_BYTES) throw new Error("SVG \u4F53\u79EF\u8D85\u8FC7 8 MB \u4E0A\u9650");
+      buf = Buffer.from(decodeURIComponent(utf8Svg[1]), "utf8");
+    } else {
+      throw new Error("\u4EC5\u652F\u6301\u56FE\u7247 Data URI\uFF08PNG / JPG / WebP / SVG\uFF09");
+    }
+    if (buf.length > MAX_ASSET_BYTES) throw new Error("\u56FE\u7247\u4F53\u79EF\u8D85\u8FC7 8 MB \u4E0A\u9650");
+    if (ext === "svg") buf = sanitizeSvgBuffer(buf);
+    const hash2 = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
+    const fname = `${hash2}.${ext}`;
+    const full = path.join(this.assetsDir, fname);
+    if (!fs.existsSync(full)) fs.writeFileSync(full, buf);
+    return `asset://${fname}`;
+  }
+  saveAssetFromFile(filePath) {
+    const abs = path.resolve(String(filePath));
+    if (!fs.existsSync(abs)) throw new Error(`\u627E\u4E0D\u5230\u672C\u5730\u7D20\u6750\u6587\u4EF6\uFF1A${abs}`);
+    const stat = fs.statSync(abs);
+    if (!stat.isFile()) throw new Error(`\u7D20\u6750\u8DEF\u5F84\u4E0D\u662F\u666E\u901A\u6587\u4EF6\uFF1A${abs}`);
+    if (stat.size > MAX_ASSET_BYTES) throw new Error(`\u56FE\u7247\u6587\u4EF6\u8D85\u8FC7 8 MB \u4E0A\u9650\uFF1A${abs}`);
+    const ext = path.extname(abs).slice(1).toLowerCase();
+    const mime = MIME_BY_EXT[ext];
+    if (!mime) throw new Error(`\u4E0D\u652F\u6301\u7684\u56FE\u7247\u683C\u5F0F\uFF1A.${ext}`);
+    const buf = fs.readFileSync(abs);
+    return this.saveAssetFromDataUri(`data:${mime};base64,${buf.toString("base64")}`);
+  }
+  resolveAssetToDataUri(ref) {
+    const s = String(ref || "").trim();
+    if (!s) return "";
+    if (/^data:/i.test(s)) return s;
+    if (s.startsWith("asset://")) {
+      const name = s.slice("asset://".length);
+      if (!/^[a-f0-9]{16}\.(png|jpg|jpeg|webp|gif|svg)$/i.test(name)) return "";
+      const full = path.resolve(this.assetsDir, name);
+      if (!full.startsWith(this.assetsDir + path.sep) || !fs.existsSync(full)) return "";
+      const ext = path.extname(full).slice(1).toLowerCase();
+      const mime = MIME_BY_EXT[ext] || "image/png";
+      return `data:${mime};base64,${fs.readFileSync(full).toString("base64")}`;
+    }
+    if (s.startsWith("/brand/")) {
+      const name = path.basename(s.slice("/brand/".length));
+      const full = path.resolve(this.brandDir, name);
+      if (!full.startsWith(this.brandDir + path.sep) || !fs.existsSync(full)) return "";
+      const ext = path.extname(full).slice(1).toLowerCase();
+      const mime = MIME_BY_EXT[ext] || "image/png";
+      return `data:${mime};base64,${fs.readFileSync(full).toString("base64")}`;
+    }
+    return "";
+  }
+  _externalizeSnapshotAssets(snap) {
+    const out = clone2(snap);
+    if (out.logo && /^data:/i.test(out.logo)) out.logo = this.saveAssetFromDataUri(out.logo);
+    if (out.qr && /^data:/i.test(out.qr)) out.qr = this.saveAssetFromDataUri(out.qr);
+    for (const b of out.article || []) {
+      if (b.t === "image" && b.src && /^data:/i.test(b.src)) b.src = this.saveAssetFromDataUri(b.src);
+      if (b.t === "gallery" && Array.isArray(b.items)) {
+        for (const it of b.items) {
+          if (it.src && /^data:/i.test(it.src)) it.src = this.saveAssetFromDataUri(it.src);
+        }
+      }
+    }
+    return out;
+  }
+  _applyPatchToSnapshot(cur, patch = {}) {
+    const next = {
+      ...cur,
+      ...patch.label !== void 0 ? { label: patch.label } : {},
+      ...patch.org !== void 0 ? { org: patch.org } : {},
+      ...patch.orgEn !== void 0 ? { orgEn: patch.orgEn } : {},
+      ...patch.kicker !== void 0 ? { kicker: patch.kicker } : {},
+      ...patch.series !== void 0 ? { series: patch.series } : {},
+      ...patch.headline !== void 0 ? { headline: String(patch.headline).replace(/\\n/g, "\n") } : {},
+      ...patch.keyword !== void 0 ? { keyword: patch.keyword } : {},
+      ...patch.title !== void 0 ? { title: patch.title } : {},
+      ...patch.hook !== void 0 ? { hook: patch.hook } : {},
+      ...patch.digest !== void 0 ? { digest: patch.digest } : {},
+      ...patch.articleStyle !== void 0 ? { articleStyle: patch.articleStyle } : {},
+      ...patch.ctaType !== void 0 ? { ctaType: patch.ctaType } : {},
+      ...patch.place !== void 0 ? { place: patch.place } : {},
+      ...patch.cta !== void 0 ? { cta: patch.cta } : {},
+      ...patch.logo !== void 0 ? { logo: patch.logo } : {},
+      ...patch.qr !== void 0 ? { qr: patch.qr } : {},
+      date: { ...cur.date, ...patch.date || {} },
+      people: Array.isArray(patch.people) ? patch.people : cur.people,
+      kit: { ...cur.kit, ...patch.kit || {} },
+      variants: { ...cur.variants, ...patch.variants || {} },
+      typography: { ...cur.typography || { size: 16, lh: 1.85 }, ...patch.typography || {} },
+      article: typeof patch.markdown === "string" ? markdownToBlocks(patch.markdown, cur.article || []) : Array.isArray(patch.article) ? patch.article : cur.article
+    };
+    return this._externalizeSnapshotAssets(extractSnapshot(next, next.variants, next.typography));
+  }
+  listProjects() {
+    if (!fs.existsSync(this.projectsDir)) return [];
+    const files = fs.readdirSync(this.projectsDir).filter((f2) => f2.endsWith(".json"));
+    const list = [];
+    for (const f2 of files) {
+      try {
+        const proj = JSON.parse(fs.readFileSync(path.join(this.projectsDir, f2), "utf8"));
+        if (!proj?.id || !proj?.working?.kit) continue;
+        const cur = proj.working;
+        list.push({
+          id: proj.id,
+          label: cur.label,
+          title: cur.title,
+          org: cur.org,
+          headRev: proj.headRev,
+          draftSeq: proj.draftSeq,
+          pinnedRev: proj.pinnedRev || null,
+          dirty: Boolean(proj.dirty),
+          updatedAt: proj.updatedAt,
+          kit: { c60: cur.kit.c60, c30: cur.kit.c30, c10: cur.kit.c10, grammar: cur.kit.grammar, voice: cur.kit.voice },
+          liftScore: lift(cur.kit).score
+        });
+      } catch {
+      }
+    }
+    return list.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  }
+  /** Strict project lookup: throws if an explicit projectId does not exist. */
+  getProject(projectId) {
+    if (projectId !== void 0 && projectId !== null && String(projectId).trim() !== "") {
+      const found = this._readProjectRaw(String(projectId));
+      if (!found) throw new Error(`\u627E\u4E0D\u5230\u9879\u76EE\uFF1A${projectId}\uFF08\u53EF\u8C03\u7528 list_projects \u67E5\u770B\u73B0\u6709\u9879\u76EE\uFF09`);
+      return found;
+    }
+    const all = this.listProjects();
+    if (!all.length) {
+      const sc = getScene("zjuai");
+      return this.createProject({ id: `zjuai-${Date.now().toString(36)}`, preset: "zjuai", author: "system", overwrite: true });
+    }
+    return this._readProjectRaw(all[0].id);
+  }
+  getRevisionSnapshot(projectId, rev) {
+    const proj = this.getProject(projectId);
+    const entry = proj.revisions.find((r) => r.rev === Number(rev));
+    if (!entry) throw new Error(`\u9879\u76EE ${proj.id} \u4E2D\u627E\u4E0D\u5230\u7248\u672C v${rev}`);
+    return { project: proj, entry };
+  }
+  createProject(input2 = {}) {
+    const keepSampleQr = input2.author === "system" || Boolean(input2.keepSampleQr);
+    const base = input2.preset ? createProjectFromTemplate(input2.preset, null, { keepSampleQr }) : createBlankScene("tmp");
+    const baseId = sanitizeId(input2.id || input2.label || (input2.preset ? input2.preset : `event-${Date.now().toString(36)}`), "event", 40);
+    let id = baseId;
+    let suffix = 2;
+    while (!input2.overwrite && fs.existsSync(this._projectPath(id))) {
+      id = `${baseId}-${suffix++}`;
+      if (suffix > 999) {
+        id = `${baseId.slice(0, 30)}-${crypto.randomBytes(4).toString("hex")}`;
+        break;
+      }
+    }
+    let logoRef = base.logo;
+    if (input2.logoPath) logoRef = this.saveAssetFromFile(input2.logoPath);
+    else if (input2.logo !== void 0) logoRef = input2.logo ? this.saveAssetFromDataUri(input2.logo) : "";
+    let qrRef = base.qr;
+    if (input2.qrPath) qrRef = this.saveAssetFromFile(input2.qrPath);
+    else if (input2.qr !== void 0) qrRef = input2.qr ? this.saveAssetFromDataUri(input2.qr) : "";
+    const merged = this._applyPatchToSnapshot(extractSnapshot(base), {
+      ...input2,
+      logo: logoRef,
+      qr: qrRef
+    });
+    const ts = nowIso();
+    const project = {
+      id,
+      createdAt: ts,
+      updatedAt: ts,
+      draftSeq: 1,
+      headRev: 1,
+      pinnedRev: null,
+      dirty: false,
+      appliedMutations: [],
+      uiPrefs: { room: input2.room === "write" ? "write" : "press", sel: "story", font: "ios", guide: true },
+      working: merged,
+      revisions: [
+        {
+          rev: 1,
+          parentRev: null,
+          restoredFrom: null,
+          author: input2.author || "agent",
+          note: input2.note || `\u521D\u7A3F \xB7 ${merged.label}`,
+          timestamp: ts,
+          liftScore: lift(merged.kit).score,
+          snapshot: clone2(merged)
+        }
+      ]
+    };
+    this._writeJsonAtomic(this._projectPath(id), project);
+    return project;
+  }
+  /**
+   * Eager draft save with optimistic concurrency & view-pref separation.
+   * View-only prefs (`room`, `sel`, `font`, `guide`) never bump `draftSeq` or mark `dirty`.
+   */
+  saveWorkingDraft(projectId, patch = {}, { uiPrefs = null, expectedHeadRev = null, expectedDraftSeq = null, mutationId = null, force = false } = {}) {
+    const project = this.getProject(projectId);
+    if (mutationId && (project.appliedMutations || []).includes(mutationId)) {
+      return { project, conflict: null, deduped: true };
+    }
+    const hasContentPatch = patch && Object.keys(patch).length > 0;
+    let conflict = null;
+    if (hasContentPatch && !force && expectedHeadRev !== null && expectedHeadRev !== project.headRev) {
+      const baseSnap = project.revisions.find((r) => r.rev === Number(expectedHeadRev))?.snapshot;
+      const serverDiff = baseSnap ? diffSnapshots(baseSnap, project.working) : { changedKeys: ["*"] };
+      const patchKeys = collectPatchKeys(patch);
+      const overlapping = patchKeys.filter((k) => serverDiff.changedKeys.includes("*") || serverDiff.changedKeys.includes(k));
+      if (overlapping.length > 0) {
+        conflict = {
+          code: "REVISION_CONFLICT",
+          actualHeadRev: project.headRev,
+          actualDraftSeq: project.draftSeq,
+          changedPaths: overlapping
+        };
+        return { project, conflict, deduped: false };
+      }
+    }
+    if (hasContentPatch && !force && expectedDraftSeq !== null && expectedDraftSeq < project.draftSeq && expectedHeadRev === project.headRev) {
+    }
+    if (hasContentPatch) {
+      project.working = this._applyPatchToSnapshot(project.working, patch);
+      const headSnap = project.revisions[project.revisions.length - 1]?.snapshot;
+      project.dirty = JSON.stringify(project.working) !== JSON.stringify(headSnap);
+      project.draftSeq += 1;
+      project.updatedAt = nowIso();
+    }
+    if (uiPrefs && typeof uiPrefs === "object") {
+      project.uiPrefs = { ...project.uiPrefs, ...uiPrefs };
+    }
+    if (mutationId) {
+      project.appliedMutations = [...(project.appliedMutations || []).slice(-31), mutationId];
+    }
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return { project, conflict: null, deduped: false };
+  }
+  _pushRevisionInMemory(project, { author = "user", note = "", restoredFrom = null } = {}) {
+    const prevRev = project.headRev;
+    const prevSnap = project.revisions[project.revisions.length - 1]?.snapshot;
+    const diff = diffSnapshots(prevSnap, project.working);
+    const autoNote = diff.changes.length ? diff.changes.slice(0, 2).map((c) => c.field).join("\u3001") + "\u66F4\u65B0" : "\u4FDD\u5B58\u5F53\u524D\u7248\u672C\u5FEB\u7167";
+    const nextRev = prevRev + 1;
+    const ts = nowIso();
+    project.revisions.push({
+      rev: nextRev,
+      parentRev: prevRev,
+      restoredFrom,
+      author,
+      note: String(note || "").trim() || autoNote,
+      timestamp: ts,
+      liftScore: lift(project.working.kit).score,
+      snapshot: clone2(project.working)
+    });
+    project.headRev = nextRev;
+    project.dirty = false;
+    project.updatedAt = ts;
+    return { rev: nextRev, diff };
+  }
+  commitRevision(projectId, { author = "user", note = "" } = {}) {
+    const project = this.getProject(projectId);
+    const res = this._pushRevisionInMemory(project, { author, note });
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return { project, ...res };
+  }
+  /**
+   * Single-transaction Agent iteration:
+   * 1. Pre-validates and imports any external `logoPath` / `qrPath` FIRST (never partially mutates on error).
+   * 2. If working draft has un-archived manual edits, archives them as `v(N+1)` (`author: 'user'`).
+   * 3. Applies Agent patch & commits `v(N+2)` (`author: 'agent'`), writing disk ONCE atomically.
+   */
+  iterateProject(projectId, patch = {}, { author = "agent", note = "", room = null } = {}) {
+    const project = this.getProject(projectId);
+    const enriched = { ...patch };
+    if (patch.logoPath) enriched.logo = this.saveAssetFromFile(patch.logoPath);
+    if (patch.qrPath) enriched.qr = this.saveAssetFromFile(patch.qrPath);
+    delete enriched.logoPath;
+    delete enriched.qrPath;
+    const nextWorking = this._applyPatchToSnapshot(project.working, enriched);
+    let autoSavedUserRev = null;
+    if (project.dirty && author === "agent") {
+      autoSavedUserRev = this._pushRevisionInMemory(project, {
+        author: "user",
+        note: "\u81EA\u52A8\u5F52\u6863\uFF1AAgent \u8FED\u4EE3\u524D\u7684\u624B\u52A8\u5FAE\u8C03"
+      }).rev;
+    }
+    project.working = nextWorking;
+    project.draftSeq += 1;
+    if (room) project.uiPrefs = { ...project.uiPrefs, room };
+    const { rev, diff } = this._pushRevisionInMemory(project, { author, note });
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return { project, rev, diff, autoSavedUserRev };
+  }
+  /**
+   * Non-destructive rollback in a single atomic transaction:
+   * - Preserves any dirty un-archived draft as a user revision first so edits are NEVER lost.
+   * - Records `restoredFrom` & `parentRev`, increments `draftSeq`, and preserves true `author`.
+   */
+  restoreRevision(projectId, rev, author = "user") {
+    const project = this.getProject(projectId);
+    const target = project.revisions.find((r) => r.rev === Number(rev));
+    if (!target) throw new Error(`\u9879\u76EE ${project.id} \u4E2D\u627E\u4E0D\u5230\u7248\u672C v${rev}`);
+    let autoSavedDraftRev = null;
+    if (project.dirty) {
+      autoSavedDraftRev = this._pushRevisionInMemory(project, {
+        author: "user",
+        note: `\u56DE\u6EDA\u81F3 v${target.rev} \u524D\u81EA\u52A8\u4FDD\u7559\u7684\u8349\u7A3F`
+      }).rev;
+    }
+    project.working = clone2(target.snapshot);
+    project.draftSeq += 1;
+    const { rev: newRev, diff } = this._pushRevisionInMemory(project, {
+      author,
+      note: `\u56DE\u6EDA\u81F3 v${target.rev}\uFF08${target.note}\uFF09`,
+      restoredFrom: target.rev
+    });
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return { project, rev: newRev, diff, autoSavedDraftRev };
+  }
+  /**
+   * Selective adoption ("混搭历史版本"): copy specific slices from `sourceRev` into working draft
+   * (`colors`, `motif`, `article`, `facts`, `brand`, `variant:story|xhs|square|banner`).
+   */
+  applyRevisionFields(projectId, sourceRev, fields = [], author = "user") {
+    const project = this.getProject(projectId);
+    const src = project.revisions.find((r) => r.rev === Number(sourceRev))?.snapshot;
+    if (!src) throw new Error(`\u627E\u4E0D\u5230\u6E90\u7248\u672C v${sourceRev}`);
+    const patch = {};
+    const applied = [];
+    for (const f2 of fields) {
+      if (f2 === "colors") {
+        patch.kit = { ...patch.kit || {}, c60: src.kit.c60, c30: src.kit.c30, c10: src.kit.c10 };
+        applied.push("\u914D\u8272");
+      } else if (f2 === "motif") {
+        patch.kit = { ...patch.kit || {}, grammar: src.kit.grammar, voice: src.kit.voice, seed: src.kit.seed };
+        applied.push("\u6BCD\u9898\u4E0E\u5B57\u58F0");
+      } else if (f2 === "article") {
+        patch.article = clone2(src.article);
+        patch.title = src.title;
+        patch.hook = src.hook;
+        patch.digest = src.digest;
+        patch.articleStyle = src.articleStyle || "feature";
+        patch.ctaType = src.ctaType || "signup";
+        patch.typography = clone2(src.typography || { size: 16, lh: 1.85 });
+        applied.push("\u63A8\u6587\u6B63\u6587\u4E0E\u6392\u7248");
+      } else if (f2 === "articleStyle") {
+        patch.articleStyle = src.articleStyle || "feature";
+        applied.push("\u63A8\u6587\u7248\u5F0F\u6D41\u6D3E");
+      } else if (f2 === "facts") {
+        patch.headline = src.headline;
+        patch.keyword = src.keyword;
+        patch.kicker = src.kicker;
+        patch.series = src.series;
+        patch.date = clone2(src.date);
+        patch.place = src.place;
+        patch.people = clone2(src.people);
+        patch.cta = src.cta;
+        applied.push("\u6D3B\u52A8\u4FE1\u606F\u4E0E\u6587\u6848");
+      } else if (f2 === "brand") {
+        patch.logo = src.logo;
+        patch.qr = src.qr;
+        patch.org = src.org;
+        patch.orgEn = src.orgEn;
+        applied.push("\u54C1\u724C Logo \u4E0E\u4E8C\u7EF4\u7801");
+      } else if (f2.startsWith("variant:")) {
+        const fid = f2.slice("variant:".length);
+        if (["story", "xhs", "square", "banner"].includes(fid)) {
+          patch.variants = { ...patch.variants || {}, [fid]: src.variants?.[fid] ?? 0 };
+          applied.push(`${fid} \u7248\u5F0F`);
+        }
+      }
+    }
+    if (!applied.length) throw new Error("\u672A\u9009\u62E9\u4EFB\u4F55\u53EF\u91C7\u7528\u7684\u5386\u53F2\u5B57\u6BB5");
+    project.working = this._applyPatchToSnapshot(project.working, patch);
+    project.draftSeq += 1;
+    const headSnap = project.revisions[project.revisions.length - 1]?.snapshot;
+    project.dirty = JSON.stringify(project.working) !== JSON.stringify(headSnap);
+    project.updatedAt = nowIso();
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return { project, applied, sourceRev: Number(sourceRev), author };
+  }
+  /**
+   * Apply a curated template from the 10-template library in one of three safe modes:
+   * - `new_project`: creates a fresh project using the template (with sample QR stripped).
+   * - `style_only`: applies the template's 60-30-10 palette, motif, voice, seed & `articleStyle`
+   *                 while keeping all of the user's copy, logo, QR & body photos untouched!
+   * - `article_style_only`: switches only `articleStyle` to match the template's editorial layout.
+   */
+  applyTemplate(projectId, templateId, mode = "style_only", author = "user") {
+    const tpl = SCENES.find((s) => s.id === templateId);
+    if (!tpl) throw new Error(`\u627E\u4E0D\u5230\u6A21\u677F\uFF1A${templateId}`);
+    if (mode === "new_project") {
+      const proj = this.createProject({
+        preset: tpl.id,
+        author,
+        note: `\u57FA\u4E8E\u6A21\u677F\u300C${tpl.label}\u300D\u65B0\u5EFA`
+      });
+      return { project: proj, mode, template: tpl, created: true };
+    }
+    const project = this.getProject(projectId);
+    const patch = mode === "article_style_only" ? { articleStyle: tpl.articleStyle || "feature" } : {
+      kit: { ...tpl.kit },
+      articleStyle: tpl.articleStyle || "feature"
+    };
+    project.working = this._applyPatchToSnapshot(project.working, patch);
+    project.draftSeq += 1;
+    const headSnap = project.revisions[project.revisions.length - 1]?.snapshot;
+    project.dirty = JSON.stringify(project.working) !== JSON.stringify(headSnap);
+    project.updatedAt = nowIso();
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return { project, mode, template: tpl, created: false };
+  }
+  /** Idempotent pin setter: pass a revision number to pin, or `null` to unpin. */
+  pinRevision(projectId, rev) {
+    const project = this.getProject(projectId);
+    if (rev === null || rev === void 0) {
+      project.pinnedRev = null;
+    } else {
+      const r = Number(rev);
+      if (!project.revisions.some((x) => x.rev === r)) throw new Error(`\u627E\u4E0D\u5230\u7248\u672C v${r}`);
+      project.pinnedRev = r;
+    }
+    project.updatedAt = nowIso();
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return project;
+  }
+  compareRevisions(projectId, revA, revB) {
+    const project = this.getProject(projectId);
+    const a = project.revisions.find((r) => r.rev === Number(revA));
+    const b = revB === "working" ? { rev: "working", author: "user", note: "\u5F53\u524D\u8349\u7A3F", timestamp: project.updatedAt, snapshot: project.working } : project.revisions.find((r) => r.rev === Number(revB));
+    if (!a || !b) throw new Error(`\u65E0\u6CD5\u5BF9\u6BD4\u7248\u672C v${revA} \u4E0E ${revB}`);
+    return {
+      revA: { rev: a.rev, author: a.author, note: a.note, timestamp: a.timestamp, snapshot: a.snapshot, tokens: tokens(a.snapshot.kit) },
+      revB: { rev: b.rev, author: b.author, note: b.note, timestamp: b.timestamp, snapshot: b.snapshot, tokens: tokens(b.snapshot.kit) },
+      diff: diffSnapshots(a.snapshot, b.snapshot)
+    };
+  }
+  /** Ultra-lightweight head check for iframe focus reconciliation (< 500 B). */
+  getProjectHead(projectId) {
+    const project = this.getProject(projectId);
+    return {
+      projectId: project.id,
+      headRev: project.headRev,
+      draftSeq: project.draftSeq,
+      pinnedRev: project.pinnedRev || null,
+      dirty: Boolean(project.dirty),
+      updatedAt: project.updatedAt
+    };
+  }
+  toViewPayload(project, overrides = {}) {
+    const revList = (project.revisions || []).map((r) => ({
+      rev: r.rev,
+      parentRev: r.parentRev ?? null,
+      restoredFrom: r.restoredFrom ?? null,
+      author: r.author,
+      note: r.note,
+      timestamp: r.timestamp,
+      liftScore: r.liftScore ?? lift(r.snapshot.kit).score,
+      pinned: project.pinnedRev === r.rev,
+      kit: {
+        c60: r.snapshot.kit.c60,
+        c30: r.snapshot.kit.c30,
+        c10: r.snapshot.kit.c10,
+        grammar: r.snapshot.kit.grammar,
+        voice: r.snapshot.kit.voice,
+        seed: r.snapshot.kit.seed
+      },
+      headline: r.snapshot.headline
+    }));
+    return {
+      projectId: project.id,
+      draftSeq: project.draftSeq,
+      headRev: project.headRev,
+      pinnedRev: project.pinnedRev || null,
+      dirty: Boolean(project.dirty),
+      updatedAt: project.updatedAt,
+      uiPrefs: { ...project.uiPrefs, ...overrides.uiPrefs || {} },
+      working: project.working,
+      lift: lift(project.working.kit),
+      tokens: tokens(project.working.kit),
+      revisions: revList,
+      projects: this.listProjects(),
+      presets: SCENES.map((s) => ({
+        id: s.id,
+        label: s.label,
+        category: s.category || "\u516C\u5F00\u8BFE",
+        summary: s.summary || "",
+        articleStyle: s.articleStyle || "feature",
+        ctaType: s.ctaType || "signup",
+        org: s.org,
+        kicker: s.kicker,
+        headline: s.headline,
+        keyword: s.keyword,
+        hook: s.hook,
+        liftScore: lift(s.kit).score,
+        kit: { c60: s.kit.c60, c30: s.kit.c30, c10: s.kit.c10, grammar: s.kit.grammar, voice: s.kit.voice, seed: s.kit.seed }
+      }))
+    };
+  }
+  /** Write a frozen snapshot brief into a unique immutable per-job export directory (zero concurrent collision). */
+  writeBriefForExport(project, rev = null, customOutDir = null) {
+    const snap = rev ? project.revisions.find((r) => r.rev === Number(rev))?.snapshot : project.working;
+    if (!snap) throw new Error(`\u627E\u4E0D\u5230\u7248\u672C v${rev}`);
+    const brief = clone2(snap);
+    brief.id = project.id;
+    if (brief.logo?.startsWith("asset://")) brief.logo = this.resolveAssetToDataUri(brief.logo);
+    if (brief.qr?.startsWith("asset://")) brief.qr = this.resolveAssetToDataUri(brief.qr);
+    for (const b of brief.article || []) {
+      if (b.t === "image" && b.src?.startsWith("asset://")) b.src = this.resolveAssetToDataUri(b.src);
+      if (b.t === "gallery" && Array.isArray(b.items)) {
+        for (const it of b.items) {
+          if (it.src?.startsWith("asset://")) it.src = this.resolveAssetToDataUri(it.src);
+        }
+      }
+    }
+    const revTag = rev ? `v${rev}` : `v${project.headRev}${project.dirty ? `-d${project.draftSeq}` : ""}`;
+    const jobId = crypto.randomBytes(4).toString("hex");
+    const targetDir = customOutDir ? path.resolve(customOutDir) : path.join(this.exportsDir, project.id, `${revTag}-${jobId}`);
+    fs.mkdirSync(targetDir, { recursive: true });
+    const briefPath = path.join(targetDir, "_brief.json");
+    fs.writeFileSync(briefPath, JSON.stringify(brief, null, 2), "utf8");
+    const warnings = [];
+    const isDemoScene = SCENES.some((s) => s.id === project.id);
+    if (!isDemoScene && snap.qr === "/brand/qr_zjuai.png") {
+      warnings.push("\u5F53\u524D\u6D3B\u52A8\u4ECD\u5728\u4F7F\u7528\u5185\u7F6E\u793A\u4F8B\u4E8C\u7EF4\u7801\uFF0C\u6B63\u5F0F\u53D1\u5E03\u524D\u8BF7\u66FF\u6362\u4E3A\u771F\u5B9E\u6D3B\u52A8\u4E8C\u7EF4\u7801\u3002");
+    }
+    if (!snap.qr && (snap.article || []).some((b) => b.t === "cta")) {
+      warnings.push("\u5F53\u524D\u6D3B\u52A8\u672A\u4E0A\u4F20\u62A5\u540D\u4E8C\u7EF4\u7801\uFF0C\u6D77\u62A5\u4E0E\u63A8\u6587\u62A5\u540D\u533A\u5C06\u9690\u85CF\u4E8C\u7EF4\u7801\u6846\u3002");
+    }
+    return { briefPath, outDir: targetDir, snap, revTag, warnings };
+  }
+};
 
 // src/server.mjs
 var __dirname = path2.dirname(fileURLToPath(import.meta.url));
@@ -38807,6 +39630,9 @@ server.registerResource(
   }
 );
 var HexSchema = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
+var PresetIdEnum = external_exports.enum(["zjuai", "loop", "robo", "salon", "sonic", "summit", "review", "weekly", "cinema", "award"]);
+var ArticleStyleEnum = external_exports.enum(["feature", "column", "dispatch", "poster"]);
+var CtaTypeEnum = external_exports.enum(["signup", "group", "replay", "archive", "none"]);
 var KitPatchSchema = external_exports.object({
   c60: HexSchema.optional(),
   c30: HexSchema.optional(),
@@ -38835,21 +39661,22 @@ var PersonSchema = external_exports.object({
   name: external_exports.string().max(40),
   role: external_exports.string().max(80)
 }).strict();
+var BlockIdField = { id: external_exports.string().max(48).optional() };
 var ArticleBlockSchema = external_exports.discriminatedUnion("t", [
-  external_exports.object({ t: external_exports.literal("p"), x: external_exports.string() }),
-  external_exports.object({ t: external_exports.literal("h2"), x: external_exports.string() }),
-  external_exports.object({ t: external_exports.literal("h3"), x: external_exports.string() }),
-  external_exports.object({ t: external_exports.literal("code"), x: external_exports.string() }),
-  external_exports.object({ t: external_exports.literal("quote"), x: external_exports.string(), by: external_exports.string().optional() }),
-  external_exports.object({ t: external_exports.literal("list"), items: external_exports.array(external_exports.string()) }),
-  external_exports.object({ t: external_exports.literal("metrics"), items: external_exports.array(external_exports.object({ v: external_exports.string(), l: external_exports.string() })) }),
-  external_exports.object({ t: external_exports.literal("callout"), title: external_exports.string().optional(), x: external_exports.string() }),
-  external_exports.object({ t: external_exports.literal("gallery"), items: external_exports.array(external_exports.object({ src: external_exports.string(), caption: external_exports.string().optional() })) }),
-  external_exports.object({ t: external_exports.literal("image"), src: external_exports.string(), caption: external_exports.string().optional() }),
-  external_exports.object({ t: external_exports.literal("table"), headers: external_exports.array(external_exports.string()), rows: external_exports.array(external_exports.array(external_exports.string())) }),
-  external_exports.object({ t: external_exports.literal("facts") }),
-  external_exports.object({ t: external_exports.literal("people") }),
-  external_exports.object({ t: external_exports.literal("cta") })
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("p"), x: external_exports.string() }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("h2"), x: external_exports.string() }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("h3"), x: external_exports.string() }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("code"), x: external_exports.string() }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("quote"), x: external_exports.string(), by: external_exports.string().optional() }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("list"), items: external_exports.array(external_exports.string()) }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("metrics"), items: external_exports.array(external_exports.object({ v: external_exports.string(), l: external_exports.string() })) }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("callout"), title: external_exports.string().optional(), x: external_exports.string() }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("gallery"), items: external_exports.array(external_exports.object({ src: external_exports.string(), caption: external_exports.string().optional() })) }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("image"), src: external_exports.string(), caption: external_exports.string().optional() }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("table"), headers: external_exports.array(external_exports.string()), rows: external_exports.array(external_exports.array(external_exports.string())) }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("facts") }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("people") }),
+  external_exports.object({ ...BlockIdField, t: external_exports.literal("cta") })
 ]);
 var UiPrefsPatchSchema = external_exports.object({
   room: external_exports.enum(["write", "press", "compare"]).optional(),
@@ -38866,7 +39693,10 @@ var ProjectPatchFields = {
   headline: external_exports.string().max(120).optional().describe("Poster headline (use \\n for deliberate 2-line break)"),
   keyword: external_exports.string().max(24).optional().describe("2-4 char focal keyword highlighted in 10% spark colour & banner centre"),
   title: external_exports.string().max(160).optional().describe("Full WeChat article title"),
-  hook: external_exports.string().max(300).optional().describe("Opening 1-2 sentence hook used in WeChat 30% opener and 9:16 poster"),
+  hook: external_exports.string().max(300).optional().describe("Opening 1-2 sentence hook used in WeChat opener and 9:16 poster"),
+  digest: external_exports.string().max(240).optional().describe("WeChat feed & forward share card summary"),
+  articleStyle: ArticleStyleEnum.optional().describe("WeChat article editorial layout style: feature | column | dispatch | poster"),
+  ctaType: CtaTypeEnum.optional().describe("Closing CTA badge type: signup | group | replay | archive | none"),
   date: DatePatchSchema,
   place: external_exports.string().max(120).optional().describe("Event location or meeting link"),
   people: external_exports.array(PersonSchema).max(20).optional().describe("Speakers or hosts list"),
@@ -38891,6 +39721,9 @@ var StrictUiPatchSchema = external_exports.object({
   keyword: ProjectPatchFields.keyword,
   title: ProjectPatchFields.title,
   hook: ProjectPatchFields.hook,
+  digest: ProjectPatchFields.digest,
+  articleStyle: ProjectPatchFields.articleStyle,
+  ctaType: ProjectPatchFields.ctaType,
   date: DatePatchSchema,
   place: ProjectPatchFields.place,
   people: ProjectPatchFields.people,
@@ -38906,6 +39739,7 @@ var AdoptFieldEnum = external_exports.enum([
   "colors",
   "motif",
   "article",
+  "articleStyle",
   "facts",
   "brand",
   "variant:story",
@@ -38917,18 +39751,25 @@ function summarizeProjectForModel(payload, extraLines = []) {
   const w = payload.working;
   const dummyPng = "data:image/png;base64,AA==";
   const ty = w.typography || { size: 16, lh: 1.85 };
-  const compiled = compileArticle(w, tokens(w.kit), w.kit, { size: ty.size, lh: ty.lh, logoImg: dummyPng, stripImg: dummyPng, forExport: true });
+  const compiled = compileArticle(w, tokens(w.kit), w.kit, {
+    articleStyle: w.articleStyle || "feature",
+    size: ty.size,
+    lh: ty.lh,
+    logoImg: dummyPng,
+    stripImg: dummyPng,
+    forExport: true
+  });
   const checksOk = compiled.checks.every(([, ok]) => ok);
   return [
     `\u9879\u76EE\uFF1A${w.label} (${payload.projectId}) \xB7 \u7248\u672C v${payload.headRev} (seq ${payload.draftSeq})${payload.dirty ? " \xB7 \u542B\u672A\u5F52\u6863\u5FAE\u8C03" : ""}${payload.pinnedRev ? ` \xB7 \u5B9A\u7A3F v${payload.pinnedRev}` : ""}`,
     `\u914D\u8272 60/30/10\uFF1A${w.kit.c60} / ${w.kit.c30} / ${w.kit.c10}\uFF08\u63D0\u6C14\u6307\u6570 ${payload.lift.score}/100${payload.lift.notes.length ? `\uFF1B\u63D0\u9192\uFF1A${payload.lift.notes.join("\uFF1B")}` : ""}\uFF09`,
-    `\u6BCD\u9898\uFF1A${w.kit.grammar} \xB7 \u5B57\u58F0\uFF1A${w.kit.voice} \xB7 \u63A8\u6587\u5B57\u53F7/\u884C\u8DDD\uFF1A${ty.size}px/${ty.lh} \xB7 \u7248\u5F0F\uFF1A9:16#${w.variants.story + 1} / 3:4#${w.variants.xhs + 1} / 1:1#${w.variants.square + 1} / \u5934\u56FE#${w.variants.banner + 1}`,
+    `\u6BCD\u9898\uFF1A${w.kit.grammar} \xB7 \u5B57\u58F0\uFF1A${w.kit.voice} \xB7 \u63A8\u6587\u6D41\u6D3E\uFF1A${w.articleStyle || "feature"} (${ty.size}px/${ty.lh}) \xB7 \u7248\u5F0F\uFF1A9:16#${w.variants.story + 1} / 3:4#${w.variants.xhs + 1} / 1:1#${w.variants.square + 1} / \u5934\u56FE#${w.variants.banner + 1}`,
     `\u6D77\u62A5\u5927\u5B57\uFF1A\u300C${w.headline.replace(/\n/g, " / ")}\u300D\uFF08\u70B9\u775B\u8BCD\uFF1A${w.keyword || "\u65E0"}\uFF09`,
     `\u7ED3\u6784\u9884\u68C0\uFF08\u6B63\u5F0F\u5BFC\u51FA\u65F6\u505A\u4F4D\u56FE\u5B9E\u6D4B\uFF09\uFF1A${checksOk ? "\u901A\u8FC7" : "\u5F02\u5E38"} \xB7 \u5386\u53F2\u5FEB\u7167 ${payload.revisions.length} \u4E2A`,
     ...extraLines
   ].join("\n");
 }
-function runExportSubprocess({ briefPath, outDir, variants, typography }) {
+function runExportSubprocess({ briefPath, outDir, variants, typography, articleStyle }) {
   return new Promise((resolve, reject) => {
     const ty = typography || { size: 16, lh: 1.85 };
     const args = [
@@ -38942,7 +39783,9 @@ function runExportSubprocess({ briefPath, outDir, variants, typography }) {
       "--size",
       String(ty.size || 16),
       "--lh",
-      String(ty.lh || 1.85)
+      String(ty.lh || 1.85),
+      "--article-style",
+      String(articleStyle || "feature")
     ];
     const proc = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
     const MAX_BUF = 2 * 1024 * 1024;
@@ -39018,7 +39861,7 @@ j(
     inputSchema: external_exports.object({
       projectId: external_exports.string().optional().describe("Project ID to display (defaults to most recently updated project)"),
       room: external_exports.enum(["write", "press", "compare"]).optional().describe("Target room: write | press | compare"),
-      preset: external_exports.enum(["zjuai", "loop", "robo", "salon", "sonic"]).optional().describe("Optional starter preset to open/create when projectId is omitted")
+      preset: PresetIdEnum.optional().describe("Optional starter preset (10 curated templates) to open/create when projectId is omitted")
     }),
     _meta: WORKBENCH_META
   },
@@ -39046,7 +39889,7 @@ server.registerTool(
     description: "Create a new Duplex publicity project (v1) from an event brief, Markdown article, or starter preset, with optional local Logo/QR files. Call open_workbench({ projectId }) immediately afterwards to display it in the side pane.",
     inputSchema: external_exports.object({
       id: external_exports.string().optional().describe("Optional URL-safe project slug"),
-      preset: external_exports.enum(["zjuai", "loop", "robo", "salon", "sonic"]).optional().describe("Starter visual/tone preset"),
+      preset: PresetIdEnum.optional().describe("Starter visual/tone preset from 10 curated templates"),
       note: external_exports.string().optional().describe("Revision v1 note"),
       room: external_exports.enum(["write", "press"]).optional(),
       ...ProjectPatchFields
@@ -39192,7 +40035,8 @@ server.registerTool(
       briefPath,
       outDir,
       variants: snap.variants,
-      typography: snap.typography
+      typography: snap.typography,
+      articleStyle: snap.articleStyle || "feature"
     });
     const copyHelperPath = path2.join(outDir, manifest.wechat.copyHelperHtml);
     const previewPath = manifest.wechat.previewPng ? path2.join(outDir, manifest.wechat.previewPng) : null;
@@ -39256,8 +40100,10 @@ j(
   {
     description: "App-only: create a new blank or preset project from inside the workbench UI.",
     inputSchema: external_exports.object({
-      preset: external_exports.enum(["zjuai", "loop", "robo", "salon", "sonic"]).optional(),
-      label: external_exports.string().max(32).optional()
+      preset: PresetIdEnum.optional(),
+      label: external_exports.string().max(32).optional(),
+      markdown: external_exports.string().optional(),
+      room: external_exports.enum(["write", "press"]).optional()
     }),
     _meta: APP_ONLY_META
   },
@@ -39265,10 +40111,35 @@ j(
     const proj = store.createProject({
       preset: args.preset,
       label: args.label || (args.preset ? void 0 : "\u65B0\u6D3B\u52A8"),
+      markdown: args.markdown,
+      room: args.room,
       author: "user",
-      note: args.preset ? "\u57FA\u4E8E\u793A\u8303\u6A21\u677F\u65B0\u5EFA" : "\u65B0\u5EFA\u7A7A\u767D\u6D3B\u52A8"
+      note: args.preset ? "\u57FA\u4E8E\u6A21\u677F\u65B0\u5EFA" : "\u65B0\u5EFA\u7A7A\u767D\u6D3B\u52A8"
     });
     return { content: [{ type: "text", text: "ok" }], structuredContent: store.toViewPayload(proj) };
+  }
+);
+j(
+  server,
+  "app_apply_template",
+  {
+    description: "App-only: apply one of the 10 templates as a new project, visual-style-only (preserving copy), or article-style-only.",
+    inputSchema: external_exports.object({
+      projectId: external_exports.string().optional(),
+      templateId: PresetIdEnum,
+      mode: external_exports.enum(["new_project", "style_only", "article_style_only"]).default("style_only")
+    }),
+    _meta: APP_ONLY_META
+  },
+  async ({ projectId, templateId, mode }) => {
+    const res = store.applyTemplate(projectId, templateId, mode, "user");
+    return {
+      content: [{ type: "text", text: "ok" }],
+      structuredContent: {
+        ...store.toViewPayload(res.project),
+        appliedTemplate: { id: res.template.id, label: res.template.label, mode: res.mode, created: res.created }
+      }
+    };
   }
 );
 j(

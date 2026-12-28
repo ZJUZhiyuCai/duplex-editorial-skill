@@ -84,7 +84,8 @@ const ctx = {
   state,
   toast,
   clearToast,
-  current: () => currentData,
+  // Always resolve fresh state so consecutive edits before next full render never clobber prior fields!
+  current: () => ({ ...resolve(state), logo: currentData?.logo }),
   setRoom(room) {
     clearToast();
     state.room = room === 'press' ? 'press' : 'write';

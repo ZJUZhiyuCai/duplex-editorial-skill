@@ -134,6 +134,9 @@ server.registerResource(
 /* ---------------- 2. Unified Strict Zod Schemas (Model + App) ---------------- */
 
 const HexSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const PresetIdEnum = z.enum(['zjuai', 'loop', 'robo', 'salon', 'sonic', 'summit', 'review', 'weekly', 'cinema', 'award']);
+const ArticleStyleEnum = z.enum(['feature', 'column', 'dispatch', 'poster']);
+const CtaTypeEnum = z.enum(['signup', 'group', 'replay', 'archive', 'none']);
 
 const KitPatchSchema = z.object({
   c60: HexSchema.optional(),
@@ -168,21 +171,22 @@ const PersonSchema = z.object({
   role: z.string().max(80),
 }).strict();
 
+const BlockIdField = { id: z.string().max(48).optional() };
 const ArticleBlockSchema = z.discriminatedUnion('t', [
-  z.object({ t: z.literal('p'), x: z.string() }),
-  z.object({ t: z.literal('h2'), x: z.string() }),
-  z.object({ t: z.literal('h3'), x: z.string() }),
-  z.object({ t: z.literal('code'), x: z.string() }),
-  z.object({ t: z.literal('quote'), x: z.string(), by: z.string().optional() }),
-  z.object({ t: z.literal('list'), items: z.array(z.string()) }),
-  z.object({ t: z.literal('metrics'), items: z.array(z.object({ v: z.string(), l: z.string() })) }),
-  z.object({ t: z.literal('callout'), title: z.string().optional(), x: z.string() }),
-  z.object({ t: z.literal('gallery'), items: z.array(z.object({ src: z.string(), caption: z.string().optional() })) }),
-  z.object({ t: z.literal('image'), src: z.string(), caption: z.string().optional() }),
-  z.object({ t: z.literal('table'), headers: z.array(z.string()), rows: z.array(z.array(z.string())) }),
-  z.object({ t: z.literal('facts') }),
-  z.object({ t: z.literal('people') }),
-  z.object({ t: z.literal('cta') }),
+  z.object({ ...BlockIdField, t: z.literal('p'), x: z.string() }),
+  z.object({ ...BlockIdField, t: z.literal('h2'), x: z.string() }),
+  z.object({ ...BlockIdField, t: z.literal('h3'), x: z.string() }),
+  z.object({ ...BlockIdField, t: z.literal('code'), x: z.string() }),
+  z.object({ ...BlockIdField, t: z.literal('quote'), x: z.string(), by: z.string().optional() }),
+  z.object({ ...BlockIdField, t: z.literal('list'), items: z.array(z.string()) }),
+  z.object({ ...BlockIdField, t: z.literal('metrics'), items: z.array(z.object({ v: z.string(), l: z.string() })) }),
+  z.object({ ...BlockIdField, t: z.literal('callout'), title: z.string().optional(), x: z.string() }),
+  z.object({ ...BlockIdField, t: z.literal('gallery'), items: z.array(z.object({ src: z.string(), caption: z.string().optional() })) }),
+  z.object({ ...BlockIdField, t: z.literal('image'), src: z.string(), caption: z.string().optional() }),
+  z.object({ ...BlockIdField, t: z.literal('table'), headers: z.array(z.string()), rows: z.array(z.array(z.string())) }),
+  z.object({ ...BlockIdField, t: z.literal('facts') }),
+  z.object({ ...BlockIdField, t: z.literal('people') }),
+  z.object({ ...BlockIdField, t: z.literal('cta') }),
 ]);
 
 const UiPrefsPatchSchema = z.object({
@@ -201,7 +205,10 @@ const ProjectPatchFields = {
   headline: z.string().max(120).optional().describe('Poster headline (use \\n for deliberate 2-line break)'),
   keyword: z.string().max(24).optional().describe('2-4 char focal keyword highlighted in 10% spark colour & banner centre'),
   title: z.string().max(160).optional().describe('Full WeChat article title'),
-  hook: z.string().max(300).optional().describe('Opening 1-2 sentence hook used in WeChat 30% opener and 9:16 poster'),
+  hook: z.string().max(300).optional().describe('Opening 1-2 sentence hook used in WeChat opener and 9:16 poster'),
+  digest: z.string().max(240).optional().describe('WeChat feed & forward share card summary'),
+  articleStyle: ArticleStyleEnum.optional().describe('WeChat article editorial layout style: feature | column | dispatch | poster'),
+  ctaType: CtaTypeEnum.optional().describe('Closing CTA badge type: signup | group | replay | archive | none'),
   date: DatePatchSchema,
   place: z.string().max(120).optional().describe('Event location or meeting link'),
   people: z.array(PersonSchema).max(20).optional().describe('Speakers or hosts list'),
@@ -227,6 +234,9 @@ const StrictUiPatchSchema = z.object({
   keyword: ProjectPatchFields.keyword,
   title: ProjectPatchFields.title,
   hook: ProjectPatchFields.hook,
+  digest: ProjectPatchFields.digest,
+  articleStyle: ProjectPatchFields.articleStyle,
+  ctaType: ProjectPatchFields.ctaType,
   date: DatePatchSchema,
   place: ProjectPatchFields.place,
   people: ProjectPatchFields.people,
@@ -243,6 +253,7 @@ const AdoptFieldEnum = z.enum([
   'colors',
   'motif',
   'article',
+  'articleStyle',
   'facts',
   'brand',
   'variant:story',
@@ -255,19 +266,26 @@ function summarizeProjectForModel(payload, extraLines = []) {
   const w = payload.working;
   const dummyPng = 'data:image/png;base64,AA==';
   const ty = w.typography || { size: 16, lh: 1.85 };
-  const compiled = compileArticle(w, tokens(w.kit), w.kit, { size: ty.size, lh: ty.lh, logoImg: dummyPng, stripImg: dummyPng, forExport: true });
+  const compiled = compileArticle(w, tokens(w.kit), w.kit, {
+    articleStyle: w.articleStyle || 'feature',
+    size: ty.size,
+    lh: ty.lh,
+    logoImg: dummyPng,
+    stripImg: dummyPng,
+    forExport: true,
+  });
   const checksOk = compiled.checks.every(([, ok]) => ok);
   return [
     `项目：${w.label} (${payload.projectId}) · 版本 v${payload.headRev} (seq ${payload.draftSeq})${payload.dirty ? ' · 含未归档微调' : ''}${payload.pinnedRev ? ` · 定稿 v${payload.pinnedRev}` : ''}`,
     `配色 60/30/10：${w.kit.c60} / ${w.kit.c30} / ${w.kit.c10}（提气指数 ${payload.lift.score}/100${payload.lift.notes.length ? `；提醒：${payload.lift.notes.join('；')}` : ''}）`,
-    `母题：${w.kit.grammar} · 字声：${w.kit.voice} · 推文字号/行距：${ty.size}px/${ty.lh} · 版式：9:16#${w.variants.story + 1} / 3:4#${w.variants.xhs + 1} / 1:1#${w.variants.square + 1} / 头图#${w.variants.banner + 1}`,
+    `母题：${w.kit.grammar} · 字声：${w.kit.voice} · 推文流派：${w.articleStyle || 'feature'} (${ty.size}px/${ty.lh}) · 版式：9:16#${w.variants.story + 1} / 3:4#${w.variants.xhs + 1} / 1:1#${w.variants.square + 1} / 头图#${w.variants.banner + 1}`,
     `海报大字：「${w.headline.replace(/\n/g, ' / ')}」（点睛词：${w.keyword || '无'}）`,
     `结构预检（正式导出时做位图实测）：${checksOk ? '通过' : '异常'} · 历史快照 ${payload.revisions.length} 个`,
     ...extraLines,
   ].join('\n');
 }
 
-function runExportSubprocess({ briefPath, outDir, variants, typography }) {
+function runExportSubprocess({ briefPath, outDir, variants, typography, articleStyle }) {
   return new Promise((resolve, reject) => {
     const ty = typography || { size: 16, lh: 1.85 };
     const args = [
@@ -277,6 +295,7 @@ function runExportSubprocess({ briefPath, outDir, variants, typography }) {
       '--variants', `${variants.story},${variants.xhs},${variants.square},${variants.banner}`,
       '--size', String(ty.size || 16),
       '--lh', String(ty.lh || 1.85),
+      '--article-style', String(articleStyle || 'feature'),
     ];
     const proc = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     const MAX_BUF = 2 * 1024 * 1024;
@@ -352,7 +371,7 @@ registerAppTool(
     inputSchema: z.object({
       projectId: z.string().optional().describe('Project ID to display (defaults to most recently updated project)'),
       room: z.enum(['write', 'press', 'compare']).optional().describe('Target room: write | press | compare'),
-      preset: z.enum(['zjuai', 'loop', 'robo', 'salon', 'sonic']).optional().describe('Optional starter preset to open/create when projectId is omitted'),
+      preset: PresetIdEnum.optional().describe('Optional starter preset (10 curated templates) to open/create when projectId is omitted'),
     }),
     _meta: WORKBENCH_META,
   },
@@ -381,7 +400,7 @@ server.registerTool(
     description: 'Create a new Duplex publicity project (v1) from an event brief, Markdown article, or starter preset, with optional local Logo/QR files. Call open_workbench({ projectId }) immediately afterwards to display it in the side pane.',
     inputSchema: z.object({
       id: z.string().optional().describe('Optional URL-safe project slug'),
-      preset: z.enum(['zjuai', 'loop', 'robo', 'salon', 'sonic']).optional().describe('Starter visual/tone preset'),
+      preset: PresetIdEnum.optional().describe('Starter visual/tone preset from 10 curated templates'),
       note: z.string().optional().describe('Revision v1 note'),
       room: z.enum(['write', 'press']).optional(),
       ...ProjectPatchFields,
@@ -534,6 +553,7 @@ server.registerTool(
       outDir,
       variants: snap.variants,
       typography: snap.typography,
+      articleStyle: snap.articleStyle || 'feature',
     });
     const copyHelperPath = path.join(outDir, manifest.wechat.copyHelperHtml);
     const previewPath = manifest.wechat.previewPng ? path.join(outDir, manifest.wechat.previewPng) : null;
@@ -602,8 +622,10 @@ registerAppTool(
   {
     description: 'App-only: create a new blank or preset project from inside the workbench UI.',
     inputSchema: z.object({
-      preset: z.enum(['zjuai', 'loop', 'robo', 'salon', 'sonic']).optional(),
+      preset: PresetIdEnum.optional(),
       label: z.string().max(32).optional(),
+      markdown: z.string().optional(),
+      room: z.enum(['write', 'press']).optional(),
     }),
     _meta: APP_ONLY_META,
   },
@@ -611,10 +633,36 @@ registerAppTool(
     const proj = store.createProject({
       preset: args.preset,
       label: args.label || (args.preset ? undefined : '新活动'),
+      markdown: args.markdown,
+      room: args.room,
       author: 'user',
-      note: args.preset ? '基于示范模板新建' : '新建空白活动',
+      note: args.preset ? '基于模板新建' : '新建空白活动',
     });
     return { content: [{ type: 'text', text: 'ok' }], structuredContent: store.toViewPayload(proj) };
+  },
+);
+
+registerAppTool(
+  server,
+  'app_apply_template',
+  {
+    description: 'App-only: apply one of the 10 templates as a new project, visual-style-only (preserving copy), or article-style-only.',
+    inputSchema: z.object({
+      projectId: z.string().optional(),
+      templateId: PresetIdEnum,
+      mode: z.enum(['new_project', 'style_only', 'article_style_only']).default('style_only'),
+    }),
+    _meta: APP_ONLY_META,
+  },
+  async ({ projectId, templateId, mode }) => {
+    const res = store.applyTemplate(projectId, templateId, mode, 'user');
+    return {
+      content: [{ type: 'text', text: 'ok' }],
+      structuredContent: {
+        ...store.toViewPayload(res.project),
+        appliedTemplate: { id: res.template.id, label: res.template.label, mode: res.mode, created: res.created },
+      },
+    };
   },
 );
 

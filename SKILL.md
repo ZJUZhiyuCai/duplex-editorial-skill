@@ -12,8 +12,9 @@ description: >-
 # Duplex Editorial · 一稿双刊宣传工作台与出图流
 
 同一份活动文案 + 任意品牌 Logo，同步维护并产出两类定位泾渭分明的成品：
-1. **微信公众号推文**：可直接粘贴至 `mp.weixin.qq.com` 的纯内联 HTML（自动将单色 Logo 与开篇母题条转为实底 2× PNG）、离线一键复制页、按序配图 PNG 包与 390px 预览图；
-2. **四画幅 2× 高清传播海报**：`9:16` 朋友圈/视频号（1080×1920）、`3:4` 小红书（1200×1600）、`1:1` 社群公告（1200×1200）、`2.35:1` 公众号头图（1800×766）。
+1. **微信公众号推文（4 套独立排版流派）**：支持一键在 `feature`（封面特稿）、`column`（留白文栏）、`dispatch`（技术快报）、`poster`（海报长卷）之间切换；可直接粘贴至 `mp.weixin.qq.com` 的纯内联 HTML（自动将单色 Logo 与开篇母题条转为实底 2× PNG）、2.35:1 订阅号与 1:1 转发卡实时预览、离线一键复制页与按序配图包；
+2. **10 套校园与科技宣传视觉世界**：覆盖公开课、黑客松、招新、读书会、声景展、年度峰会、活动战报、AI 周报、午夜放映与竞赛喜报，每套均含 OKLCH 验证的 60-30-10 配色（提气 ≥ 89）、专属母题与匹配推文流派，支持「实时试排 / 仅套用视觉（保留文案）/ 基于模板新建」；
+3. **四画幅 2× 高清传播海报**：`9:16` 朋友圈/视频号（1080×1920）、`3:4` 小红书（1200×1600）、`1:1` 社群公告（1200×1200）、`2.35:1` 公众号头图（1800×766）。
 
 ---
 
@@ -67,6 +68,7 @@ description: >-
      [--proposal auto|day|field|night|spot|mist|deep] \
      [--grammar auto|arc|slant|bands|truchet|prism|grid] \
      [--voice swiss|night|pop|serif] \
+     [--article-style feature|column|dispatch|poster] \
      [--variants 0,0,0,0]
    ```
 3. 核验 `output_pack/design_manifest.json`（确认 `wechat.checksPassed === true` 且 `lift.score >= 80`，详见 [references/wechat-safety.md](./references/wechat-safety.md)），并实际查看 `posters/*.png` 与 `wechat/wechat_preview_390@2x.png` 无错位后再交付。

@@ -1,7 +1,7 @@
 {
   "name": "duplex-editorial",
   "displayName": "Duplex 一稿双刊",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Two-Room MCP App Workbench & Agent Skill for WeChat Official Account articles and 4-format HD promotional posters with OKLCH 60-30-10 color systems, cross-field ink inversion, and version iteration.",
   "logo": "assets/logo.svg",
   "author": {

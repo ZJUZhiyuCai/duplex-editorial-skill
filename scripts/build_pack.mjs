@@ -63,7 +63,7 @@ function printHelp() {
 
 Usage:
   node scripts/build_pack.mjs --brief <event.json|event.md> --out <dir> [options]
-  node scripts/build_pack.mjs --scene <zjuai|loop|robo|salon|sonic> --out <dir> [options]
+  node scripts/build_pack.mjs --scene <zjuai|loop|robo|salon|sonic|summit|review|weekly|cinema|award> --out <dir> [options]
 
 Options:
   --logo <file>          Override brand logo (PNG / SVG / JPG; white cutouts preserved)
@@ -72,6 +72,7 @@ Options:
   --colors <hex,hex,hex> Custom 60,30,10 hex triple (e.g. "#DCEAF8,#0B2A5B,#FF7489")
   --grammar <name>       auto | arc | slant | bands | truchet | prism | grid
   --voice <name>         swiss | night | pop | serif
+  --article-style <name> feature | column | dispatch | poster (WeChat article layout style)
   --seed <int>           Motif random seed
   --variants <s,x,q,b>   Layout variants 0..2 for story,xhs,square,banner (default 0,0,0,0)
   --size <15|16|17>      WeChat body font size (default 16)
@@ -257,6 +258,7 @@ async function main() {
         colors,
         grammar: args.grammar || null,
         voice: args.voice || null,
+        articleStyle: args['article-style'] || args.articleStyle || null,
         seed: args.seed !== undefined ? Number(args.seed) : undefined,
         variants,
         size: args.size ? Number(args.size) : 16,

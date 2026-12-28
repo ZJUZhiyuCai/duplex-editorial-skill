@@ -42,7 +42,7 @@ BUILD_JS = """async (cfg) => {
   const { proposals, tokens, lift } = await import('/src/system/color.js');
   const { analyzeLogo, tintLogo, rasterizeSvgToPng, GRAMMARS } = await import('/src/system/motif.js');
   const { FORMATS, buildPosterExportHtml, variantName } = await import('/src/system/posters.js');
-  const { compileArticle, buildOpeningStripSvg } = await import('/src/system/article.js');
+  const { compileArticle, buildOpeningStripSvg, getOpeningLogoColor, getOpeningStripSpec, normalizeArticleStyle } = await import('/src/system/article.js');
 
   async function toDataUri(url) {
     if (!url || /^data:/i.test(url)) return url;
@@ -95,10 +95,13 @@ BUILD_JS = """async (cfg) => {
   const t = tokens(kit);
   const liftInfo = lift(kit);
 
-  // 3. Prepare WeChat PNG assets (Logo + opaque-c30 motif strip + QR + body photos)
-  const logoImg = logo.maskUrl ? await tintLogo(logo.maskUrl, t.on30, 44) : null;
-  const stripSvg = buildOpeningStripSvg(t, kit);
-  const stripImg = await rasterizeSvgToPng(stripSvg, 780, 264, t.c30);
+  // 3. Prepare WeChat PNG assets (Logo + opaque-ground motif strip + QR + body photos)
+  const articleStyle = normalizeArticleStyle(opts.articleStyle || scene.articleStyle || 'feature');
+  const logoColor = getOpeningLogoColor(articleStyle, t);
+  const logoImg = logo.maskUrl ? await tintLogo(logo.maskUrl, logoColor, 44) : null;
+  const stripSpec = getOpeningStripSpec(articleStyle, t);
+  const stripSvg = buildOpeningStripSvg(t, kit, articleStyle);
+  const stripImg = await rasterizeSvgToPng(stripSvg, stripSpec.pxW, stripSpec.pxH, stripSpec.bg);
 
   if (scene.qr && !/^data:/i.test(scene.qr)) scene.qr = await toDataUri(scene.qr);
   for (const b of scene.article || []) {
@@ -111,6 +114,7 @@ BUILD_JS = """async (cfg) => {
   }
 
   const compiled = compileArticle(scene, t, kit, {
+    articleStyle,
     size: opts.size || 16,
     lh: opts.lh || 1.85,
     logoImg,

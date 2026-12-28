@@ -155,6 +155,17 @@ export function swapPolarity({ c60, c30, c10 }) {
   return { c60: c30, c30: c60, c10 };
 }
 
+/** Mix `fg` toward `bg` by `t`, backing off toward `fg` if small-text contrast falls below `min`. */
+function safeMuted(fg, bg, t, min = 4.5) {
+  let k = t;
+  let col = mix(fg, bg, k);
+  while (k > 0.04 && contrast(col, bg) < min) {
+    k = Math.max(0, k - 0.06);
+    col = mix(fg, bg, k);
+  }
+  return col;
+}
+
 /** Semantic inks for every field + article paper. Nothing here dims c10. */
 export function tokens({ c60, c30, c10 }) {
   const g = hexToOklch(c60), m = hexToOklch(c30);
@@ -171,15 +182,15 @@ export function tokens({ c60, c30, c10 }) {
   const deep = inkOn(paper, [c30, dark60 ? c60 : null, oklch(0.3, Math.max(m.c, g.c, 0.08), inkHue)], 4.5);
   return {
     c60, c30, c10, on60, on30, on10, dark60,
-    muted60: mix(on60, c60, 0.36),
-    rule60: mix(on60, c60, 0.8),
-    muted30: mix(on30, c30, 0.3),
+    muted60: safeMuted(on60, c60, 0.34, 4.5),
+    rule60: mix(on60, c60, 0.78),
+    muted30: safeMuted(on30, c30, 0.28, 4.5),
     // the spark may be used as text only when it truly reads at display size
     sparkAsText: contrast(c10, c60) >= 3,
     sparkOn30: contrast(c10, c30) >= 3,
     paper, body,
     deep,
-    bodyMuted: mix(body, paper, 0.42),
+    bodyMuted: safeMuted(body, paper, 0.4, 4.6),
     rulePaper: mix(body, paper, 0.85),
     tintPaper: mix(c60, paper, dark60 ? 0.88 : (yellowZone ? 0.66 : 0.44)),
   };

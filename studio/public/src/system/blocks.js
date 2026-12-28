@@ -1,31 +1,85 @@
 /**
- * Duplex · Structured block catalog & bidirectional Markdown bridge
+ * Duplex · Structured block catalog, stable IDs & bidirectional Markdown bridge
  *
- * Keeps Writing Room's direct visual editing and Markdown source pasting 100% unified:
- *   blocksToMarkdown(blocks)  <->  markdownToBlocks(md)
+ * Keeps Writing Room's in-place visual editing and Markdown source pasting 100% unified:
+ *   blocksToMarkdown(blocks)  <->  markdownToBlocks(md, prevBlocks)
  */
 
+let _seq = 1;
+export function makeBlockId(prefix = 'b') {
+  return `${prefix}${Date.now().toString(36).slice(-4)}${(_seq++).toString(36).padStart(2, '0')}`;
+}
+
+export function ensureBlockIds(blocks = []) {
+  const used = new Set();
+  return (blocks || []).map((b, idx) => {
+    const next = { ...b };
+    let id = typeof next.id === 'string' && next.id.trim() ? next.id.trim() : `b${String(idx + 1).padStart(2, '0')}`;
+    while (used.has(id)) id = `${id}_${(_seq++).toString(36)}`;
+    used.add(id);
+    next.id = id;
+    return next;
+  });
+}
+
 export const BLOCK_CATALOG = [
-  { t: 'h2', label: '章节标题', hint: '带编号与 10% 记号条', make: () => ({ t: 'h2', x: '新章节标题' }) },
-  { t: 'p', label: '正文段落', hint: '支持 **加粗** 与 ==高亮==', make: () => ({ t: 'p', x: '在这里输入正文内容，使用 **双星号** 强调关键结论。' }) },
-  { t: 'quote', label: '引文', hint: '30% 墨色短横线与金句', make: () => ({ t: 'quote', x: '写一句值得读者停下来细读的判断。', by: '引文出处' }) },
-  { t: 'list', label: '要点列表', hint: '01 / 02 编号与细线分隔', make: () => ({ t: 'list', items: ['第一条核心要点。', '第二条核心要点。', '第三条核心要点。'] }) },
-  { t: 'metrics', label: '核心数据', hint: '三列大字号数字指标', make: () => ({ t: 'metrics', items: [{ v: '48H', l: '持续时长' }, { v: '120+', l: '预计参与人数' }, { v: '0门槛', l: '欢迎跨专业加入' }] }) },
-  { t: 'callout', label: '标注提示', hint: '左侧色条提示说明', make: () => ({ t: 'callout', title: '参与提示', x: '在这里补充报名须知、材料准备或交通指引。' }) },
-  { t: 'gallery', label: '双图', hint: '微信安全 50:50 并排配图', make: () => ({ t: 'gallery', items: [{ src: '/brand/weekly_cover_art.jpg', caption: '左图说明' }, { src: '/brand/weekly_cover_art.jpg', caption: '右图说明' }] }) },
-  { t: 'facts', label: '活动信息', hint: '60% 全宽色块（与海报同步）', make: () => ({ t: 'facts' }) },
-  { t: 'people', label: '嘉宾', hint: '细线排布讲者名单（与海报同步）', make: () => ({ t: 'people' }) },
-  { t: 'cta', label: '报名', hint: '30% 全宽色块 + 10% 标签 + 二维码', make: () => ({ t: 'cta' }) },
+  { t: 'p', group: 'text', icon: '¶', label: '正文段落', hint: '支持加粗、高亮、外链尾注', make: () => ({ id: makeBlockId(), t: 'p', x: '' }) },
+  { t: 'h2', group: 'text', icon: 'H2', label: '章节标题', hint: '随推文版式自动生成章节样式', make: () => ({ id: makeBlockId(), t: 'h2', x: '新章节标题' }) },
+  { t: 'h3', group: 'text', icon: 'H3', label: '小节标题', hint: '次级小标，梳理逻辑层次', make: () => ({ id: makeBlockId(), t: 'h3', x: '小节标题' }) },
+  { t: 'quote', group: 'text', icon: '“', label: '金句引文', hint: '醒目引用与出处署名', make: () => ({ id: makeBlockId(), t: 'quote', x: '写一句值得读者停下来细读的判断。', by: '' }) },
+  { t: 'list', group: 'text', icon: '01', label: '要点列表', hint: '编号或议程要点', make: () => ({ id: makeBlockId(), t: 'list', items: ['第一条核心要点。', '第二条核心要点。'] }) },
+  { t: 'callout', group: 'data', icon: '!', label: '标注提示', hint: '须知、提醒或补充说明', make: () => ({ id: makeBlockId(), t: 'callout', title: '参与提示', x: '在这里补充报名须知、设备准备或交通指引。' }) },
+  { t: 'metrics', group: 'data', icon: '#', label: '核心数据', hint: '大字号指标卡片（超 3 项自动换行）', make: () => ({ id: makeBlockId(), t: 'metrics', items: [{ v: '48H', l: '持续时长' }, { v: '120+', l: '预计参与人数' }, { v: '0门槛', l: '欢迎跨专业加入' }] }) },
+  { t: 'table', group: 'data', icon: '⊞', label: '议程表格', hint: '微信安全流式数据/日程表', make: () => ({ id: makeBlockId(), t: 'table', headers: ['时段', '环节', '说明'], rows: [['19:30', '主题分享', '实战架构拆解'], ['20:40', '现场问答', '开放交流与答疑']] }) },
+  { t: 'image', group: 'media', icon: '▣', label: '单图配图', hint: '支持本地上传或粘贴，自带图注', make: () => ({ id: makeBlockId(), t: 'image', src: '', caption: '' }) },
+  { t: 'gallery', group: 'media', icon: '◫', label: '双图组图', hint: '微信安全并排或交替画廊', make: () => ({ id: makeBlockId(), t: 'gallery', items: [{ src: '', caption: '图 1 说明' }, { src: '', caption: '图 2 说明' }] }) },
+  { t: 'code', group: 'data', icon: '</>', label: '代码 / 命令', hint: '等宽代码块，适合技术文章', make: () => ({ id: makeBlockId(), t: 'code', x: 'npx duplex-editorial --brief event.md' }) },
+  { t: 'facts', group: 'sync', icon: '◷', label: '活动信息', hint: '日期/时间/地点（与海报同步）', make: () => ({ id: makeBlockId(), t: 'facts' }) },
+  { t: 'people', group: 'sync', icon: '◎', label: '嘉宾名单', hint: '讲者/领读/团队（与海报同步）', make: () => ({ id: makeBlockId(), t: 'people' }) },
+  { t: 'cta', group: 'sync', icon: '▣', label: '行动结尾', hint: '报名/入群/资料与二维码（与海报同步）', make: () => ({ id: makeBlockId(), t: 'cta' }) },
 ];
+
+export const SYNCED_BLOCK_TYPES = new Set(['facts', 'people', 'cta']);
+export const CONVERTIBLE_TYPES = ['p', 'h2', 'h3', 'quote', 'list', 'callout', 'code'];
 
 export const BLOCK_LABELS = Object.fromEntries([
   ...BLOCK_CATALOG.map((b) => [b.t, b.label]),
-  ['h3', '小标题'],
-  ['table', '表格'],
-  ['image', '单图'],
-  ['code', '代码块'],
-  ['opening', '开篇色块'],
+  ['opening', '开篇导语'],
 ]);
+
+/** Convert between text-like blocks cleanly without losing the author's wording. */
+export function convertBlock(block, targetType) {
+  if (!block || block.t === targetType) return block;
+  const id = block.id || makeBlockId();
+  const extractText = (b) => {
+    if (typeof b.x === 'string') return b.x;
+    if (Array.isArray(b.items)) {
+      return b.items.map((it) => (typeof it === 'string' ? it : `${it.v || ''} ${it.l || ''}`.trim())).join('\n');
+    }
+    return '';
+  };
+  const text = extractText(block).trim();
+  switch (targetType) {
+    case 'p':
+      return { id, t: 'p', x: text.replace(/\n+/g, ' ') };
+    case 'h2':
+      return { id, t: 'h2', x: text.replace(/\n+/g, ' ').replace(/\*\*|==|`/g, '').slice(0, 60) };
+    case 'h3':
+      return { id, t: 'h3', x: text.replace(/\n+/g, ' ').replace(/\*\*|==|`/g, '').slice(0, 60) };
+    case 'quote':
+      return { id, t: 'quote', x: text.replace(/\n+/g, ' '), by: block.by || '' };
+    case 'list': {
+      const items = text ? text.split(/\n|(?<=[。！？；])\s*/).map((s) => s.trim()).filter(Boolean) : ['要点一'];
+      return { id, t: 'list', items: items.length ? items : ['要点一'] };
+    }
+    case 'callout':
+      return { id, t: 'callout', title: block.title || '提示', x: text };
+    case 'code':
+      return { id, t: 'code', x: text };
+    default:
+      return block;
+  }
+}
 
 export function blocksToMarkdown(blocks = []) {
   return blocks.map((b) => {
@@ -40,8 +94,8 @@ export function blocksToMarkdown(blocks = []) {
       case 'cta': return ':::cta';
       case 'metrics': return `:::metrics\n${(b.items || []).map((it) => `${it.v} | ${it.l}`).join('\n')}\n:::`;
       case 'callout': return `:::callout${b.title ? ` ${b.title}` : ''}\n${b.x}\n:::`;
-      case 'gallery': return `:::gallery\n${(b.items || []).map((it) => `${it.src} | ${it.caption || ''}`).join('\n')}\n:::`;
-      case 'image': return `![${b.caption || ''}](${b.src})`;
+      case 'gallery': return `:::gallery\n${(b.items || []).map((it) => `${it.src || ''} | ${it.caption || ''}`).join('\n')}\n:::`;
+      case 'image': return `![${b.caption || ''}](${b.src || ''})`;
       case 'code': return `\`\`\`\n${b.x}\n\`\`\``;
       case 'table': {
         const hs = b.headers || [];
@@ -54,10 +108,10 @@ export function blocksToMarkdown(blocks = []) {
       }
       default: return '';
     }
-  }).filter(Boolean).join('\n\n');
+  }).filter((s) => s !== undefined && s !== null && s !== '').join('\n\n');
 }
 
-export function markdownToBlocks(md = '') {
+export function markdownToBlocks(md = '', prevBlocks = []) {
   const lines = String(md).replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let i = 0;
@@ -94,7 +148,7 @@ export function markdownToBlocks(md = '') {
         const items = body.map((l) => l.trim()).filter(Boolean).map((l) => {
           const [src, ...rest] = l.split('|').map((s) => s.trim());
           return { src, caption: rest.join(' · ') };
-        }).filter((it) => it.src);
+        }).filter((it) => it.src || it.caption);
         if (items.length) out.push({ t: 'gallery', items });
       } else {
         out.push({ t: 'callout', title, x: body.join('\n').trim() });
@@ -119,8 +173,8 @@ export function markdownToBlocks(md = '') {
     if (/^##\s+/.test(t)) { out.push({ t: 'h2', x: t.replace(/^##\s+/, '').trim() }); i += 1; continue; }
     if (/^###\s+/.test(t)) { out.push({ t: 'h3', x: t.replace(/^###\s+/, '').trim() }); i += 1; continue; }
 
-    // Standalone image
-    const imgMatch = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(t);
+    // Standalone image (also permits empty src so incomplete placeholders survive round-trip)
+    const imgMatch = /^!\[([^\]]*)\]\(([^)\s]*)\)$/.exec(t);
     if (imgMatch) {
       out.push({ t: 'image', caption: imgMatch[1], src: imgMatch[2] });
       i += 1;
@@ -167,14 +221,13 @@ export function markdownToBlocks(md = '') {
       continue;
     }
 
-    // Paragraph (join contiguous plain lines; always consume at least the current line so
-    // incomplete syntax like `:::`, `:::gall`, or `![img` while typing can NEVER infinite-loop!)
+    // Paragraph (always consumes lines[i] first so incomplete syntax never infinite-loops)
     const para = [lines[i].trim()];
     i += 1;
     while (
       i < lines.length
       && lines[i].trim()
-      && !/^(?:#{2,3}\s+|>\s?|:::(?:facts|people|cta|metrics|gallery|callout)\b|```|\d+\.\s+|[-*]\s+|!\[[^\]]*\]\([^)\s]+\)$)/.test(lines[i].trim())
+      && !/^(?:#{2,3}\s+|>\s?|:::(?:facts|people|cta|metrics|gallery|callout)\b|```|\d+\.\s+|[-*]\s+|!\[[^\]]*\]\([^)\s]*\)$)/.test(lines[i].trim())
     ) {
       para.push(lines[i].trim());
       i += 1;
@@ -182,5 +235,21 @@ export function markdownToBlocks(md = '') {
     out.push({ t: 'p', x: para.join(' ') });
   }
 
-  return out;
+  // Preserve stable IDs from prevBlocks by matching type+position when round-tripping Markdown
+  const usedPrev = new Set();
+  const mapped = out.map((blk, idx) => {
+    const samePos = prevBlocks[idx];
+    if (samePos && samePos.id && samePos.t === blk.t && !usedPrev.has(samePos.id)) {
+      usedPrev.add(samePos.id);
+      return { id: samePos.id, ...blk };
+    }
+    const match = prevBlocks.find((p) => p && p.id && p.t === blk.t && !usedPrev.has(p.id));
+    if (match) {
+      usedPrev.add(match.id);
+      return { id: match.id, ...blk };
+    }
+    return blk;
+  });
+
+  return ensureBlockIds(mapped);
 }

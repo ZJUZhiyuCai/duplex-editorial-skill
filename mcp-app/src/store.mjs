@@ -15,8 +15,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { lift, tokens } from '../../studio/public/src/system/color.js';
-import { SCENES, createBlankScene, getScene } from '../../studio/public/src/system/scenes.js';
-import { markdownToBlocks } from '../../studio/public/src/system/blocks.js';
+import { SCENES, createBlankScene, createProjectFromTemplate, getScene } from '../../studio/public/src/system/scenes.js';
+import { ensureBlockIds, markdownToBlocks } from '../../studio/public/src/system/blocks.js';
+import { normalizeArticleStyle } from '../../studio/public/src/system/article.js';
 
 const MAX_ASSET_BYTES = 8 * 1024 * 1024;
 const MIME_BY_EXT = {
@@ -76,6 +77,9 @@ function extractSnapshot(scene, variants, typography) {
     keyword: String(scene.keyword || ''),
     title: String(scene.title || ''),
     hook: String(scene.hook || ''),
+    digest: String(scene.digest !== undefined ? scene.digest : (scene.hook || '')),
+    articleStyle: normalizeArticleStyle(scene.articleStyle || 'feature'),
+    ctaType: ['signup', 'group', 'replay', 'archive', 'none'].includes(scene.ctaType) ? scene.ctaType : 'signup',
     date: {
       y: String(scene.date?.y || '2027'),
       md: String(scene.date?.md || '01.01'),
@@ -105,7 +109,7 @@ function extractSnapshot(scene, variants, typography) {
       size: [15, 16, 17].includes(Number(ty.size)) ? Number(ty.size) : 16,
       lh: [1.75, 1.85, 2].includes(Number(ty.lh)) ? Number(ty.lh) : 1.85,
     },
-    article: Array.isArray(scene.article) ? clone(scene.article) : [],
+    article: Array.isArray(scene.article) ? ensureBlockIds(clone(scene.article)) : [],
   };
 }
 
@@ -145,6 +149,9 @@ export function diffSnapshots(a, b) {
   if (a.series !== b.series) push('series', '系列编号', a.series, b.series);
   if (a.title !== b.title) push('title', '推文标题', a.title, b.title);
   if (a.hook !== b.hook) push('hook', '开篇导语', a.hook.slice(0, 32), b.hook.slice(0, 32));
+  if ((a.digest || '') !== (b.digest || '')) push('digest', '分享摘要', (a.digest || '').slice(0, 28), (b.digest || '').slice(0, 28));
+  if ((a.articleStyle || 'feature') !== (b.articleStyle || 'feature')) push('articleStyle', '推文版式流派', a.articleStyle || 'feature', b.articleStyle || 'feature');
+  if ((a.ctaType || 'signup') !== (b.ctaType || 'signup')) push('ctaType', '行动块类型', a.ctaType || 'signup', b.ctaType || 'signup');
   if (a.org !== b.org) push('org', '主办机构', a.org, b.org);
 
   const dateA = `${a.date?.y}.${a.date?.md} ${a.date?.weekday} ${a.date?.time}`.trim();
@@ -363,6 +370,9 @@ export class DuplexStore {
       ...(patch.keyword !== undefined ? { keyword: patch.keyword } : {}),
       ...(patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.hook !== undefined ? { hook: patch.hook } : {}),
+      ...(patch.digest !== undefined ? { digest: patch.digest } : {}),
+      ...(patch.articleStyle !== undefined ? { articleStyle: patch.articleStyle } : {}),
+      ...(patch.ctaType !== undefined ? { ctaType: patch.ctaType } : {}),
       ...(patch.place !== undefined ? { place: patch.place } : {}),
       ...(patch.cta !== undefined ? { cta: patch.cta } : {}),
       ...(patch.logo !== undefined ? { logo: patch.logo } : {}),
@@ -373,7 +383,7 @@ export class DuplexStore {
       variants: { ...cur.variants, ...(patch.variants || {}) },
       typography: { ...(cur.typography || { size: 16, lh: 1.85 }), ...(patch.typography || {}) },
       article: typeof patch.markdown === 'string'
-        ? markdownToBlocks(patch.markdown)
+        ? markdownToBlocks(patch.markdown, cur.article || [])
         : (Array.isArray(patch.article) ? patch.article : cur.article),
     };
     return this._externalizeSnapshotAssets(extractSnapshot(next, next.variants, next.typography));
@@ -430,7 +440,10 @@ export class DuplexStore {
   }
 
   createProject(input = {}) {
-    const base = input.preset ? clone(getScene(input.preset)) : createBlankScene('tmp');
+    const keepSampleQr = input.author === 'system' || Boolean(input.keepSampleQr);
+    const base = input.preset
+      ? createProjectFromTemplate(input.preset, null, { keepSampleQr })
+      : createBlankScene('tmp');
     const baseId = sanitizeId(input.id || input.label || (input.preset ? input.preset : `event-${Date.now().toString(36)}`), 'event', 40);
     let id = baseId;
     let suffix = 2;
@@ -666,8 +679,14 @@ export class DuplexStore {
         patch.article = clone(src.article);
         patch.title = src.title;
         patch.hook = src.hook;
+        patch.digest = src.digest;
+        patch.articleStyle = src.articleStyle || 'feature';
+        patch.ctaType = src.ctaType || 'signup';
         patch.typography = clone(src.typography || { size: 16, lh: 1.85 });
         applied.push('推文正文与排版');
+      } else if (f === 'articleStyle') {
+        patch.articleStyle = src.articleStyle || 'feature';
+        applied.push('推文版式流派');
       } else if (f === 'facts') {
         patch.headline = src.headline;
         patch.keyword = src.keyword;
@@ -701,6 +720,40 @@ export class DuplexStore {
     project.updatedAt = nowIso();
     this._writeJsonAtomic(this._projectPath(project.id), project);
     return { project, applied, sourceRev: Number(sourceRev), author };
+  }
+
+  /**
+   * Apply a curated template from the 10-template library in one of three safe modes:
+   * - `new_project`: creates a fresh project using the template (with sample QR stripped).
+   * - `style_only`: applies the template's 60-30-10 palette, motif, voice, seed & `articleStyle`
+   *                 while keeping all of the user's copy, logo, QR & body photos untouched!
+   * - `article_style_only`: switches only `articleStyle` to match the template's editorial layout.
+   */
+  applyTemplate(projectId, templateId, mode = 'style_only', author = 'user') {
+    const tpl = SCENES.find((s) => s.id === templateId);
+    if (!tpl) throw new Error(`找不到模板：${templateId}`);
+    if (mode === 'new_project') {
+      const proj = this.createProject({
+        preset: tpl.id,
+        author,
+        note: `基于模板「${tpl.label}」新建`,
+      });
+      return { project: proj, mode, template: tpl, created: true };
+    }
+    const project = this.getProject(projectId);
+    const patch = mode === 'article_style_only'
+      ? { articleStyle: tpl.articleStyle || 'feature' }
+      : {
+          kit: { ...tpl.kit },
+          articleStyle: tpl.articleStyle || 'feature',
+        };
+    project.working = this._applyPatchToSnapshot(project.working, patch);
+    project.draftSeq += 1;
+    const headSnap = project.revisions[project.revisions.length - 1]?.snapshot;
+    project.dirty = JSON.stringify(project.working) !== JSON.stringify(headSnap);
+    project.updatedAt = nowIso();
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return { project, mode, template: tpl, created: false };
   }
 
   /** Idempotent pin setter: pass a revision number to pin, or `null` to unpin. */
@@ -782,7 +835,17 @@ export class DuplexStore {
       presets: SCENES.map((s) => ({
         id: s.id,
         label: s.label,
-        kit: { c60: s.kit.c60, c30: s.kit.c30, c10: s.kit.c10, grammar: s.kit.grammar, voice: s.kit.voice },
+        category: s.category || '公开课',
+        summary: s.summary || '',
+        articleStyle: s.articleStyle || 'feature',
+        ctaType: s.ctaType || 'signup',
+        org: s.org,
+        kicker: s.kicker,
+        headline: s.headline,
+        keyword: s.keyword,
+        hook: s.hook,
+        liftScore: lift(s.kit).score,
+        kit: { c60: s.kit.c60, c30: s.kit.c30, c10: s.kit.c10, grammar: s.kit.grammar, voice: s.kit.voice, seed: s.kit.seed },
       })),
     };
   }

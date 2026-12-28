@@ -11,7 +11,7 @@
 
 import { tintLogo } from '../system/motif.js';
 import { renderPoster } from '../system/posters.js';
-import { compileArticle } from '../system/article.js';
+import { ARTICLE_STYLES, compileArticle, getOpeningLogoColor, normalizeArticleStyle } from '../system/article.js';
 import { BLOCK_CATALOG, BLOCK_LABELS, blocksToMarkdown, markdownToBlocks } from '../system/blocks.js';
 import { patch, logoInfo, resetScene, removeCustomScene } from '../system/kit.js';
 import {
@@ -215,9 +215,12 @@ export function createWriteRoom(ctx) {
     document.querySelectorAll('#editMode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === (ctx.state.writeMode || 'visual')));
     setSegActive('segSize', ctx.state.size);
     setSegActive('segLh', ctx.state.lh);
+    const curStyle = normalizeArticleStyle(scene.articleStyle || 'feature');
+    document.querySelectorAll('#segArticleStyle button').forEach((b) => b.classList.toggle('on', b.dataset.style === curStyle));
 
-    const logoImg = logo?.maskUrl ? await tintLogo(logo.maskUrl, t.on30, 40) : null;
-    const out = compileArticle(scene, t, kit, { size: ctx.state.size, lh: ctx.state.lh, logoImg, forExport: false });
+    const logoColor = getOpeningLogoColor(curStyle, t);
+    const logoImg = logo?.maskUrl ? await tintLogo(logo.maskUrl, logoColor, 40) : null;
+    const out = compileArticle(scene, t, kit, { articleStyle: curStyle, size: ctx.state.size, lh: ctx.state.lh, logoImg, forExport: false });
     lastCompiled = out;
 
     if (document.activeElement !== $('wxTitle')) $('wxTitle').textContent = scene.title;
@@ -288,6 +291,17 @@ export function createWriteRoom(ctx) {
       }
       if (b.closest('#segSize')) { ctx.state.size = Number(b.dataset.v); ctx.render(); return; }
       if (b.closest('#segLh')) { ctx.state.lh = Number(b.dataset.v); ctx.render(); return; }
+      if (b.dataset.style) {
+        const st = ARTICLE_STYLES.find((s) => s.id === b.dataset.style);
+        if (st) {
+          patch(ctx.state, ctx.state.sceneId, 'articleStyle', st.id);
+          ctx.state.size = st.defaultSize;
+          ctx.state.lh = st.defaultLh;
+          ctx.render();
+          ctx.toast(`推文已切换为「${st.name}」版式`);
+        }
+        return;
+      }
       if (b.dataset.insert) { insertBlock(b.dataset.insert); return; }
       if (b.dataset.goto) { editing = null; ctx.setRoom(b.dataset.goto); return; }
       if (b.dataset.slash) {

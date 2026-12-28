@@ -206,7 +206,45 @@ try {
   assert.ok(v3WechatHtml.includes('font-size:17px;'), 'Exported WeChat HTML must honor snapshot typography size (17px)');
   console.log('✓ Concurrent isolated exports & typography fidelity (17px) verified');
 
-  console.log('ALL DUPLEX MCP APP V2 ASSERTIONS PASSED.');
+  // 8. Verify 10 curated templates + 4 WeChat articleStyle + app_apply_template modes
+  const listPresets = await client.callTool({ name: 'get_project_state', arguments: { projectId: 'spring-v2' } });
+  assert.equal(listPresets.structuredContent.presets.length, 10, 'Expected 10 curated templates in presets');
+  for (const p of listPresets.structuredContent.presets) {
+    assert.ok(p.liftScore >= 85, `Template ${p.id} lift score too low: ${p.liftScore}`);
+    assert.ok(['feature', 'column', 'dispatch', 'poster'].includes(p.articleStyle), `Invalid articleStyle on ${p.id}`);
+  }
+
+  // Apply template `weekly` in style_only mode -> preserves headline/title while updating kit & articleStyle
+  const beforeTitle = listPresets.structuredContent.working.title;
+  const styled = await client.callTool({
+    name: 'app_apply_template',
+    arguments: { projectId: 'spring-v2', templateId: 'weekly', mode: 'style_only' },
+  });
+  assert.equal(styled.structuredContent.working.title, beforeTitle, 'style_only must preserve user copy');
+  assert.equal(styled.structuredContent.working.articleStyle, 'dispatch', 'style_only must adopt template articleStyle');
+  assert.equal(styled.structuredContent.working.kit.c10, '#BF1AE2', 'style_only must adopt template palette');
+
+  // Apply template `cinema` in new_project mode -> creates new project with sample QR cleanly stripped
+  const fromTpl = await client.callTool({
+    name: 'app_apply_template',
+    arguments: { templateId: 'cinema', mode: 'new_project' },
+  });
+  assert.equal(fromTpl.structuredContent.working.articleStyle, 'poster');
+  assert.equal(fromTpl.structuredContent.working.qr, '', 'new_project from template must strip sample club QR');
+
+  // Export with articleStyle: 'column' -> verify Serif typography + light paper masthead exported cleanly
+  const colIter = await client.callTool({
+    name: 'iterate_project',
+    arguments: { projectId: 'spring-v2', articleStyle: 'column', note: '切至留白文栏版式' },
+  });
+  assert.equal(colIter.structuredContent.diff.changedKeys.includes('articleStyle'), true);
+  const expCol = await client.callTool({ name: 'export_project_pack', arguments: { projectId: 'spring-v2' } });
+  const colHtml = fs.readFileSync(path.join(expCol.structuredContent.outDir, 'wechat/wechat_article.html'), 'utf8');
+  assert.ok(colHtml.includes("'Songti SC'"), 'Exported column style must include Serif typography');
+  assert.equal(expCol.structuredContent.manifest.wechat.checksPassed, true);
+  console.log('✓ 10 templates, style_only / new_project modes, sample QR isolation & 4 articleStyle export verified');
+
+  console.log('ALL DUPLEX MCP APP V2.1 ASSERTIONS PASSED.');
 } finally {
   await client.close();
   fs.rmSync(TMP_DATA, { recursive: true, force: true });

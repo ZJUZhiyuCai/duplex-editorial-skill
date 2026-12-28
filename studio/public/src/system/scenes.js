@@ -1,23 +1,43 @@
 /**
- * Duplex · Stress-test scenes
- * Five deliberately distinct event worlds (academic / night hackathon / club recruitment / literary salon / spatial exhibition)
- * so the system proves itself across light, dark, vibrant, pastel and stark-gallery palettes.
+ * Duplex · 10 Museum-Grade Publicity Templates
+ *
+ * Ten distinct campus, tech, exhibition, recap, weekly & cultural publicity worlds.
+ * Every palette is OKLCH-verified (Lift 89–100, zero Lift warnings, zero muddy triples,
+ * >= 4.5:1 small-text contrast) and paired with a matching WeChat `articleStyle`.
  */
+
+import { ensureBlockIds } from './blocks.js';
 
 const svg = (s) => `data:image/svg+xml;utf8,${encodeURIComponent(s)}`;
 
-const LOGO_LOOP = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80"><g fill="#2E3BFF"><polygon points="8,72 34,8 52,8 26,72"/><polygon points="40,72 66,8 84,8 58,72"/></g><text x="100" y="58" font-family="Helvetica Neue, Arial" font-weight="800" font-size="46" letter-spacing="2" fill="#2E3BFF">LOOP</text></svg>`);
+const LOGO_LOOP = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80"><g fill="#5A29E1"><polygon points="8,72 34,8 52,8 26,72"/><polygon points="40,72 66,8 84,8 58,72"/></g><text x="100" y="58" font-family="Helvetica Neue, Arial" font-weight="800" font-size="46" letter-spacing="2" fill="#5A29E1">LOOP</text></svg>`);
 
-const LOGO_ROBO = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 80"><g fill="#1F3FD6"><rect x="6" y="6" width="32" height="32" rx="4"/><rect x="42" y="6" width="32" height="32" rx="16"/><rect x="6" y="42" width="32" height="32" rx="16"/><rect x="42" y="42" width="32" height="32" rx="4"/></g><text x="90" y="56" font-family="Futura, Helvetica Neue, Arial" font-weight="800" font-size="38" fill="#1F3FD6">ROBO·FIELD</text></svg>`);
+const LOGO_ROBO = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 80"><g fill="#200863"><rect x="6" y="6" width="32" height="32" rx="4"/><rect x="42" y="6" width="32" height="32" rx="16"/><rect x="6" y="42" width="32" height="32" rx="16"/><rect x="42" y="42" width="32" height="32" rx="4"/></g><text x="90" y="56" font-family="Futura, Helvetica Neue, Arial" font-weight="800" font-size="38" fill="#200863">ROBO·FIELD</text></svg>`);
 
-const LOGO_LIGHT = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 80"><g fill="#3B1E5E"><path d="M8 74 V44 A26 26 0 0 1 60 44 V74 Z"/><path d="M20 74 V48 A14 14 0 0 1 48 48 V74 Z" fill="#fff"/><rect x="31" y="6" width="6" height="16"/></g><text x="76" y="56" font-family="Songti SC, serif" font-weight="900" font-size="38" fill="#3B1E5E">灯塔读书会</text></svg>`);
+const LOGO_LIGHT = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 80"><g fill="#391935"><path d="M8 74 V44 A26 26 0 0 1 60 44 V74 Z"/><path d="M20 74 V48 A14 14 0 0 1 48 48 V74 Z" fill="#fff"/><rect x="31" y="6" width="6" height="16"/></g><text x="76" y="56" font-family="Songti SC, serif" font-weight="900" font-size="38" fill="#391935">灯塔读书会</text></svg>`);
 
-const LOGO_SOUND = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 80"><g fill="#141519"><polygon points="8,72 42,8 76,72 56,72 42,42 28,72"/><polygon points="42,52 50,72 34,72" fill="#FF3B1F"/></g><text x="92" y="57" font-family="Helvetica Neue, Arial" font-weight="800" font-size="38" letter-spacing="3" fill="#141519">SONIC·07</text></svg>`);
+const LOGO_SOUND = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 80"><g fill="#0E1115"><polygon points="8,72 42,8 76,72 56,72 42,42 28,72"/><polygon points="42,52 50,72 34,72" fill="#2A66FF"/></g><text x="92" y="57" font-family="Helvetica Neue, Arial" font-weight="800" font-size="38" letter-spacing="3" fill="#0E1115">SONIC·07</text></svg>`);
+
+const LOGO_SUMMIT = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 364 80"><g fill="#002729"><rect x="8" y="8" width="28" height="28"/><rect x="42" y="8" width="28" height="28" fill="#FF7B2C"/><rect x="8" y="42" width="28" height="28"/><path d="M42 42 H70 V70 Z"/></g><text x="88" y="57" font-family="Helvetica Neue, Arial" font-weight="800" font-size="38" letter-spacing="2" fill="#002729">NEXUS·27</text></svg>`);
+
+const LOGO_REVIEW = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 80"><g fill="#001F28"><polygon points="8,72 28,8 50,8 30,72"/><circle cx="62" cy="56" r="16" fill="#FF3A33"/></g><text x="94" y="56" font-family="Helvetica Neue, Arial" font-weight="800" font-size="36" letter-spacing="2" fill="#001F28">FIELD·LOG</text></svg>`);
+
+const LOGO_SIGNAL = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 80"><g fill="#171923"><rect x="8" y="44" width="14" height="28"/><rect x="28" y="26" width="14" height="46"/><rect x="48" y="8" width="14" height="64"/><circle cx="74" cy="18" r="8" fill="#BF1AE2"/></g><text x="94" y="57" font-family="SF Mono, Menlo, monospace" font-weight="800" font-size="38" letter-spacing="2" fill="#171923">SIGNAL</text></svg>`);
+
+const LOGO_CINEMA = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 80"><g fill="#1A0218"><circle cx="40" cy="40" r="32"/><circle cx="40" cy="40" r="14" fill="#fff"/><rect x="52" y="8" width="12" height="64" fill="#00FBD2"/></g><text x="86" y="56" font-family="Songti SC, serif" font-weight="900" font-size="38" letter-spacing="4" fill="#1A0218">余映夜场</text></svg>`);
+
+const LOGO_AWARD = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 80"><g fill="#660020"><polygon points="40,6 50,30 76,30 55,46 63,72 40,56 17,72 25,46 4,30 30,30"/><polygon points="40,26 46,40 40,50 34,40" fill="#fff"/></g><text x="90" y="56" font-family="Songti SC, serif" font-weight="900" font-size="38" letter-spacing="3" fill="#660020">荣耀捷报</text></svg>`);
+
+export const TEMPLATE_CATEGORIES = ['全部', '公开课', '招新', '赛事', '展演', '回顾', '周报'];
 
 export const SCENES = [
   {
     id: 'zjuai',
-    label: '学术公开课',
+    label: '开放课堂',
+    category: '公开课',
+    summary: '冰晶蓝与深海蓝的杂志特写，适合公开课、讲座与实操工作坊',
+    articleStyle: 'feature',
+    ctaType: 'signup',
     org: '浙江大学学生人工智能协会',
     orgEn: 'ZJUAI',
     logo: '/brand/logo_blue_horizontal.png',
@@ -28,6 +48,7 @@ export const SCENES = [
     keyword: '生产线',
     title: '当 Demo 不再值钱：前线部署工程师如何把 Agent 送上生产环境？',
     hook: '两天写完的 Demo 为何撑不过 48 小时？两位一线工程师拆解评测体系、权限护栏与回滚架构。',
+    digest: '两天写完的 Demo 为何撑不过 48 小时？两位一线 FDE 工程师拆解评测体系、权限护栏与回滚架构。',
     date: { y: '2026', md: '12.28', weekday: '周一', time: '19:30 — 21:30' },
     place: '腾讯会议 842-910-335',
     people: [
@@ -36,7 +57,7 @@ export const SCENES = [
     ],
     cta: '扫码锁定席位与回放',
     qr: '/brand/qr_zjuai.png',
-    article: [
+    article: ensureBlockIds([
       { t: 'p', x: '过去十二个月，AI 圈最不缺的就是“两小时复刻某独角兽产品”的短视频。但只要你真的把一个 Agent 放进真实业务里跑上两周，就会发现：**演示成功与生产可用之间，隔着一整条峡谷。**' },
       { t: 'facts' },
       { t: 'h2', x: '为什么“能跑通”反而最危险' },
@@ -46,25 +67,30 @@ export const SCENES = [
       { t: 'h2', x: '四道生产级交付闸门' },
       { t: 'list', items: ['只读探索层：允许高频并行检索与草稿生成，失败可随时重试。', '结构校验层：用确定性代码校验必填字段与字数红线。', '定向精修环：只返回精确诊断，避免整篇重写导致旧用例退化。', '人工签发层：所有对外群发与权限变更，必须经人工二次确认。'] },
       { t: 'h2', x: '你会带走什么' },
-      { t: 'p', x: '一份可直接复用的**最小评测脚本模板**、一份故障复盘清单，以及从课程作业升级为 FDE 工程作品集的完整文档结构。' },
+      { t: 'p', x: '一份可直接复用的 ==最小评测脚本模板==、一份故障复盘清单，以及从课程作业升级为 FDE 工程作品集的完整文档结构。' },
       { t: 'people' },
       { t: 'cta' },
-    ],
+    ]),
   },
   {
     id: 'loop',
-    label: '黑客松夜场',
+    label: 'NIGHT SHIFT',
+    category: '赛事',
+    summary: '午夜墨黑配电光靛蓝与酸柠点睛，适合黑客松与技术竞赛',
+    articleStyle: 'dispatch',
+    ctaType: 'signup',
     org: 'LOOP 造物社',
     orgEn: 'LOOP',
     logo: LOGO_LOOP,
-    kit: { c60: '#111318', c30: '#2E3BFF', c10: '#D9FF3D', grammar: 'slant', voice: 'night', seed: 4 },
+    kit: { c60: '#05070F', c30: '#5A29E1', c10: '#D4F500', grammar: 'slant', voice: 'night', seed: 4 },
     kicker: '48H 通宵黑客松',
     series: 'NIGHT SHIFT · S03',
     headline: '48 小时\n把想法焊成产品',
     keyword: '48',
     title: '通宵造物 S03：48 小时，把一个想法焊成能用的产品',
     hook: '不比 PPT，只比能跑的东西。三人一队，凌晨三点有夜宵，周日中午现场路演。',
-    date: { y: '2027', md: '01.16', weekday: '周五', time: '20:00 开焊 · 48H' },
+    digest: '不收 PPT，只看真机路演。48 小时连续开放创客层，三人一队现场组队开焊。',
+    date: { y: '2027', md: '01.16', weekday: '周六', time: '20:00 开焊 · 48H' },
     place: '西溪园区 3 号楼 · 地下创客层',
     people: [
       { name: '周野', role: '评委 · 独立开发者' },
@@ -72,63 +98,76 @@ export const SCENES = [
     ],
     cta: '扫码组队报名',
     qr: '/brand/qr_zjuai.png',
-    article: [
+    article: ensureBlockIds([
       { t: 'p', x: '规则只有一条：**周日中午 12 点，桌上必须有一个能跑的东西。**不收 PPT，不收概念视频。' },
       { t: 'facts' },
       { t: 'metrics', items: [{ v: '48H', l: '连续开放创客层' }, { v: '3人', l: '每队上限，现场可组队' }, { v: '0份', l: 'PPT，只看真机路演' }] },
+      { t: 'h2', x: '48 小时作战时间表' },
+      { t: 'table', headers: ['时段', '节点', '交付物'], rows: [['周五 20:00', '开题与自由组队', '确立一句话命题'], ['周六 14:00', '中期硬件/代码体检', '最小原型跑通'], ['周日 12:00', '现场真机路演', '3 分钟实机演示']] },
       { t: 'h2', x: '我们准备了什么' },
       { t: 'list', items: ['24 小时开放的焊台、3D 打印机与示波器。', '每队 200 元云算力额度与两块开发板。', '凌晨三点的夜宵，以及能睡两小时的懒人沙发。'] },
+      { t: 'callout', title: '设备提醒', x: '请自带笔记本电源、常用转接头与基础调试线；现场提供开源套件借用，无需押金。' },
       { t: 'quote', x: '最好的作品，往往诞生在第二个凌晨三点之后。', by: '周野' },
-      { t: 'h2', x: '怎么组队' },
-      { t: 'p', x: '三人一队，至少一位会写代码。没有队伍也可以单独报名，我们会在开幕夜帮你撮合。' },
       { t: 'people' },
       { t: 'cta' },
-    ],
+    ]),
   },
   {
     id: 'robo',
-    label: '社团招新',
+    label: '开动！招新',
+    category: '招新',
+    summary: '高饱和柠檬黄、深紫与洋红撞色，强海报长卷节奏，适合百团招新',
+    articleStyle: 'poster',
+    ctaType: 'group',
     org: 'ROBO·FIELD 机器人社',
     orgEn: 'ROBO',
     logo: LOGO_ROBO,
-    kit: { c60: '#FFD43B', c30: '#1F3FD6', c10: '#FF4F7B', grammar: 'bands', voice: 'pop', seed: 9 },
+    kit: { c60: '#FFDF54', c30: '#200863', c10: '#FF2F90', grammar: 'bands', voice: 'pop', seed: 9 },
     kicker: '春季招新 · 百团大战',
     series: 'SPRING RECRUIT 2027',
     headline: '来造一台\n会跑的东西',
     keyword: '会跑',
     title: '机器人社春季招新：不用会编程，只要你想造一台会跑的东西',
     hook: '零基础也欢迎。第一个月，你会亲手焊出一台能循迹的小车。',
+    digest: '零基础也欢迎！第一个月亲手焊出循迹小车，紫金港东区大草坪 B12 摊位见。',
     date: { y: '2027', md: '02.25', weekday: '周四', time: '14:00 — 18:00' },
     place: '紫金港 · 东区大草坪 B12 摊位',
     people: [
       { name: '许一帆', role: '社长 · 机械 21 级' },
       { name: '温柠', role: '技术部 · 控制 22 级' },
     ],
-    cta: '扫码加入招新群',
+    cta: '扫码加入春季招新群',
     qr: '/brand/qr_zjuai.png',
-    article: [
+    article: ensureBlockIds([
       { t: 'p', x: '你不需要会编程，也不需要懂电路。**你只需要想造一台会跑的东西。**' },
       { t: 'facts' },
+      { t: 'metrics', items: [{ v: '30天', l: '从零焊出第一台循迹小车' }, { v: '4大组', l: '机械 / 电控 / 视觉 / 运营' }, { v: '0门槛', l: '全校不限专业开放' }] },
       { t: 'h2', x: '第一个月你会做什么' },
       { t: 'list', items: ['第一周：拆一台旧扫地机器人，看懂它的骨架。', '第二周：学会焊接，点亮第一颗 LED。', '第四周：带着自己的循迹小车参加社内赛。'] },
       { t: 'quote', x: '我大一进社时连螺丝刀都拿不稳，现在在带队打全国赛。', by: '许一帆' },
+      { t: 'callout', title: '招新摊位彩蛋', x: '现场操作双足机器人走完障碍赛道，即可领取社团限量 PCB 书签一枚。' },
       { t: 'people' },
       { t: 'cta' },
-    ],
+    ]),
   },
   {
     id: 'salon',
-    label: '读书会',
+    label: '灯下慢读',
+    category: '展演',
+    summary: '淡雾丁香、墨梅与暖橘点睛，留白宋体文栏，适合读书会与文学沙龙',
+    articleStyle: 'column',
+    ctaType: 'signup',
     org: '灯塔读书会',
     orgEn: 'LIGHTHOUSE',
     logo: LOGO_LIGHT,
-    kit: { c60: '#ECE5F7', c30: '#3B1E5E', c10: '#FF8A3D', grammar: 'truchet', voice: 'serif', seed: 21 },
+    kit: { c60: '#F5E7FF', c30: '#391935', c10: '#FF8739', grammar: 'truchet', voice: 'serif', seed: 21 },
     kicker: '慢读夜 · 第 12 夜',
     series: 'SLOW READING · NO.12',
     headline: '城市是\n被讲述的记忆',
     keyword: '记忆',
     title: '慢读夜第 12 夜｜《看不见的城市》：我们如何讲述一座城市',
     hook: '卡尔维诺写了 55 座城市，其实都在写威尼斯。这一夜，我们各自带来一座“看不见的城市”。',
+    digest: '卡尔维诺写了 55 座城市，其实都在写威尼斯。周六午后，晓风书屋长桌限 24 席。',
     date: { y: '2027', md: '01.09', weekday: '周六', time: '14:00 — 16:30' },
     place: '晓风书屋 · 二楼长桌',
     people: [
@@ -136,29 +175,35 @@ export const SCENES = [
     ],
     cta: '扫码预约座位（限 24 席）',
     qr: '/brand/qr_zjuai.png',
-    article: [
+    article: ensureBlockIds([
       { t: 'p', x: '马可·波罗向忽必烈描述了 55 座城市。读到最后才发现，**每一座都是威尼斯。**' },
       { t: 'facts' },
       { t: 'h2', x: '这一夜怎么读' },
-      { t: 'p', x: '请提前读完“城市与记忆”“城市与符号”两组。到场后，每人用三分钟讲一座你记忆里的城市——不必真实存在。' },
-      { t: 'quote', x: '记忆中的形象一旦被词语固定住，就被抹掉了。', by: '卡尔维诺' },
+      { t: 'p', x: '请提前读完“城市与记忆”“城市与符号”两组。到场后，每人用三分钟讲一座你记忆里的城市——不必真实存在，只需有气味、回声或某个转角。' },
+      { t: 'quote', x: '记忆中的形象一旦被词语固定住，就被抹掉了。', by: '伊塔洛·卡尔维诺' },
+      { t: 'callout', title: '阅读准备', x: '欢迎携带任意译本与铅笔；现场提供手冲热茶与活页卡片，用于记录当晚大家讲述的城市切片。' },
       { t: 'people' },
       { t: 'cta' },
-    ],
+    ]),
   },
   {
     id: 'sonic',
-    label: '空间声景展',
+    label: '回声场',
+    category: '展演',
+    summary: '美术馆冷白、曜石黑与克莱因蓝点睛，极简留白策展风',
+    articleStyle: 'column',
+    ctaType: 'signup',
     org: 'SONIC·07 声景实验室',
     orgEn: 'SONIC',
     logo: LOGO_SOUND,
-    kit: { c60: '#F5F6F8', c30: '#141519', c10: '#FF3B1F', grammar: 'prism', voice: 'swiss', seed: 17 },
+    kit: { c60: '#F6F9FC', c30: '#0E1115', c10: '#2A66FF', grammar: 'prism', voice: 'swiss', seed: 17 },
     kicker: '声音建筑双年展 · 特场',
     series: 'EXHIBITION · NO.07',
     headline: '听见混凝土\n里的回声',
     keyword: '回声',
     title: 'SONIC·07 空间声景展：16 声道重构一座旧厂房的呼吸',
     hook: '没有屏幕与解说牌。走进 900 平米工业筒仓，在 16 声道声场中感受建筑材质本身发出的低频共振。',
+    digest: '没有屏幕与解说牌，在 900 平米工业筒仓里听见 16 声道建筑共振。免费预约入场。',
     date: { y: '2027', md: '03.14', weekday: '周日', time: '15:00 — 20:00' },
     place: '运河工业遗存 · 4 号筒仓',
     people: [
@@ -167,16 +212,204 @@ export const SCENES = [
     ],
     cta: '扫码预约免费入场时段',
     qr: '/brand/qr_zjuai.png',
-    article: [
+    article: ensureBlockIds([
       { t: 'p', x: '绝大多数展览要求你用眼睛快速消费。这一次，我们把筒仓里的灯光压到最低，**只留下声音在混凝土墙面之间反射的真实轨迹。**' },
       { t: 'facts' },
       { t: 'metrics', items: [{ v: '16ch', l: '环形空间扬声阵列' }, { v: '42min', l: '完整声景循环时长' }, { v: '60人', l: '单场最大入场人数' }] },
       { t: 'h2', x: '三个不可错过的听觉坐标' },
       { t: 'list', items: ['北侧钢梯：金属扶手被低频声波直接驱动，伸手可触碰振动。', '中央穹顶：站在几何圆心，回声延迟精确拉长至 3.8 秒。', '南墙暗室：收录了近三十年运河货轮与雨夜风声的磁带拼贴。'] },
-      { t: 'callout', title: '观展提醒', x: '场内无座位且光线较暗，建议穿舒适平底鞋；为保护沉浸声场，请勿使用闪光灯与外放设备。' },
+      { t: 'callout', title: '观展须知', x: '场内无座位且光线较暗，建议穿舒适平底鞋；为保护沉浸声场，请勿使用闪光灯与外放设备。' },
       { t: 'people' },
       { t: 'cta' },
+    ]),
+  },
+  {
+    id: 'summit',
+    label: '交汇点峰会',
+    category: '公开课',
+    summary: '深渊黛青、冰雾青与信号橙，网格矩阵构图，适合年度论坛与峰会',
+    articleStyle: 'feature',
+    ctaType: 'signup',
+    org: 'NEXUS 青年科技论坛',
+    orgEn: 'NEXUS',
+    logo: LOGO_SUMMIT,
+    kit: { c60: '#002729', c30: '#C3ECF6', c10: '#FF7B2C', grammar: 'grid', voice: 'swiss', seed: 29 },
+    kicker: '2027 年度技术峰会',
+    series: 'NEXUS SUMMIT · VOL.05',
+    headline: '下一代系统\n从这里交汇',
+    keyword: '交汇',
+    title: 'NEXUS 2027 年度峰会：当具身智能、编译器与生物计算坐在同一张桌前',
+    hook: '12 位一线研究者与创始人，一天三场硬核闭门对谈，拒绝空泛趋势词，只聊正在卡脖子的真问题。',
+    digest: '12 位一线研究者与创始人同台对谈，覆盖具身智能、AI Infra 与科学计算三大分论坛。',
+    date: { y: '2027', md: '04.18', weekday: '周日', time: '09:30 — 18:00' },
+    place: '紫金港求是大讲堂 · 主报告厅',
+    people: [
+      { name: '顾明远', role: '开源推理引擎发起人' },
+      { name: 'Dr. Clara Lin', role: '蛋白设计实验室 PI' },
+      { name: '程舟', role: '具身机器人系统架构师' },
     ],
+    cta: '扫码申领峰会通行证',
+    qr: '/brand/qr_zjuai.png',
+    article: ensureBlockIds([
+      { t: 'p', x: '过去三年，所有技术峰会都在讲同一个词。今年我们想换一种议程：**把三个原本互不交流的硬核领域拉进同一间报告厅，看彼此的工具如何撞出火花。**' },
+      { t: 'facts' },
+      { t: 'metrics', items: [{ v: '12位', l: '一线研究者与创始人' }, { v: '3大', l: '主旨演讲与圆桌专场' }, { v: '500席', l: '高校师生免费实名申领' }] },
+      { t: 'h2', x: '全天核心议程' },
+      { t: 'table', headers: ['时段', '专场', '核心议题'], rows: [['09:30', '主论坛', '从万亿参数到边缘低功耗推理'], ['13:30', '分论坛 A', 'AI for Science 的真实实验闭环'], ['16:00', '闭门圆桌', '高校课题组如何开源并走向产业']] },
+      { t: 'quote', x: '真正的范式跃迁，几乎都发生在两个学科交界处的无人区。', by: '顾明远' },
+      { t: 'people' },
+      { t: 'cta' },
+    ]),
+  },
+  {
+    id: 'review',
+    label: '现场切片',
+    category: '回顾',
+    summary: '电青底色、深海暗青与朱红点睛，适合活动战报、精彩回顾与复盘',
+    articleStyle: 'dispatch',
+    ctaType: 'archive',
+    org: 'FIELD·LOG 活动纪实组',
+    orgEn: 'FIELD·LOG',
+    logo: LOGO_REVIEW,
+    kit: { c60: '#00ECED', c30: '#001F28', c10: '#FF3A33', grammar: 'slant', voice: 'pop', seed: 33 },
+    kicker: '活动战报 · 精彩回顾',
+    series: 'FIELD REPORT · #19',
+    headline: '那天我们\n跑通了 27 个作品',
+    keyword: '27',
+    title: '活动战报｜48 小时、114 位参与者、27 个可运行原型：把周末变成造物现场',
+    hook: '收官 24 小时后，我们整理了现场最具启发性的 3 个技术切片、全部开源仓库与完整路演回放。',
+    digest: '114 位参与者、27 个真机原型！附获奖作品开源链接、现场复盘与完整回放资料。',
+    date: { y: '2027', md: '03.22', weekday: '周一', time: '战报归档 · 全文可复现' },
+    place: '全部代码与回放已归档至开源组织',
+    people: [
+      { name: '张可', role: '冠军队 · 端侧视觉助手' },
+      { name: '何知行', role: '最佳工程奖 · 自动排班 Agent' },
+    ],
+    cta: '扫码获取全部开源仓库与回放合集',
+    qr: '/brand/qr_zjuai.png',
+    article: ensureBlockIds([
+      { t: 'p', x: '周日下午五点，最后一台投影仪关机。没有精修的宣传片，只有桌上还温热的开发板、贴满便利贴的白板，以及 **27 个真正跑通的 Demo 仓库**。' },
+      { t: 'metrics', items: [{ v: '114人', l: '来自 16 个院系跨界组队' }, { v: '27个', l: '最终上台实机路演项目' }, { v: '19个', l: '赛后 24 小时内公开开源' }, { v: '3.2万行', l: '累计提交有效代码行数' }] },
+      { t: 'h2', x: '最让评委意外的三个切片' },
+      { t: 'list', items: ['零样本盲道避障眼镜：用 80 元摄像头与端侧轻量模型实现 40ms 语音播报。', '宿舍空调能耗诊断仪：结合智能插座与时序预测，一周实测省电 18%。', '古籍断句协作插件：让中文系与计算机系同学在同一个页面里批注校勘。'] },
+      { t: 'quote', x: '以前总觉得做产品需要很大团队，这个周末发现三个人和一壶咖啡就够了。', by: '张可 · 冠军队成员' },
+      { t: 'callout', title: '开源与回放说明', x: '所有参赛项目的 [GitHub 作品索引](https://github.com/ZJUZhiyuCai) 与现场 1080P 路演录像已完成整理，欢迎二次开发与交流。' },
+      { t: 'people' },
+      { t: 'cta' },
+    ]),
+  },
+  {
+    id: 'weekly',
+    label: 'SIGNAL 周报',
+    category: '周报',
+    summary: '冷银灰、深炭蓝与紫红信号点，高密度技术快报，适合 AI 周报与精选',
+    articleStyle: 'dispatch',
+    ctaType: 'archive',
+    org: 'SIGNAL 技术编辑部',
+    orgEn: 'SIGNAL',
+    logo: LOGO_SIGNAL,
+    kit: { c60: '#E3E5EC', c30: '#171923', c10: '#BF1AE2', grammar: 'grid', voice: 'night', seed: 41 },
+    kicker: 'AI 工程周报 · 第 084 期',
+    series: 'SIGNAL WEEKLY · #084',
+    headline: '这一周\n工程范式变了什么',
+    keyword: '范式',
+    title: 'SIGNAL #084｜上下文缓存成本腰斩、MCP 应用协议落地与 3 篇值得精读的论文',
+    hook: '过滤 200+ 条信息噪音，只保留本周真正影响你写代码和做产品的 4 个技术信号。',
+    digest: '本周 4 个高价值信号：上下文缓存工程实践、交互式 MCP Apps 生态与 3 篇必读论文。',
+    date: { y: '2027', md: '04.05', weekday: '周一', time: '每周一早 08:30 推送' },
+    place: 'SIGNAL 开源知识库 · 第 084 期',
+    people: [
+      { name: '编辑部轮值', role: '审校 · 系统与模型组' },
+    ],
+    cta: '回复「084」获取本期全部论文 PDF 与脚本',
+    qr: '',
+    article: ensureBlockIds([
+      { t: 'callout', title: '本周判断', x: '2027 年的 Agent 竞争焦点正在从 ==单次答题上限== 转向 **多轮协作中的状态一致性与低延迟交互体验**。' },
+      { t: 'h2', x: '三个值得立刻跟进的变化' },
+      { t: 'list', items: ['交互式工具协议普及：工具调用不再只吐纯文本，而是直接把可编辑工作台嵌入对话侧栏。', 'KV Cache 命中率成为第一成本指标：保持前缀稳定比盲目压缩 Prompt 更省预算。', '端侧小模型结构化输出稳定性跃升：本地语法校验 + 4B 模型已可承担 70% 路由任务。'] },
+      { t: 'h2', x: '本期工具与模型实测对照' },
+      { t: 'table', headers: ['方案', '首字延迟', '适用场景'], rows: [['轻量路由模型', '180 ms', '表单校验与意图分类'], ['主力推理模型', '1.4 s', '复杂架构设计与多轮规划'], ['确定性代码校验', '4 ms', 'Schema / 排版安全体检']] },
+      { t: 'h2', x: '一条可直接复用的命令' },
+      { t: 'code', x: 'node scripts/build_pack.mjs --brief weekly_084.md --out ./dist/issue_084' },
+      { t: 'p', x: '延伸阅读：[MCP Apps 开放规范说明](https://modelcontextprotocol.io) 与 [OKLCH 色彩空间工程指南](https://evilmartians.com/chronicles/oklch-in-css-why-quit-rgb-hsl)。' },
+      { t: 'cta' },
+    ]),
+  },
+  {
+    id: 'cinema',
+    label: '余映现场',
+    category: '展演',
+    summary: '暗紫酒黑、樱花粉与薄荷荧光，电影票根与视觉长卷，适合放映与音乐夜',
+    articleStyle: 'poster',
+    ctaType: 'signup',
+    org: '余映胶片与现场公社',
+    orgEn: 'AFTERGLOW',
+    logo: LOGO_CINEMA,
+    kit: { c60: '#1A0218', c30: '#FFB1D4', c10: '#00FBD2', grammar: 'arc', voice: 'night', seed: 52 },
+    kicker: '周五午夜场 · 胶片与器乐',
+    series: 'MIDNIGHT SCREEN · #09',
+    headline: '今晚让声音\n留到最后一帧',
+    keyword: '最后一帧',
+    title: '余映第 9 夜｜35mm 经典短片放映 × 校园后摇乐队现场即兴配乐',
+    hook: '关掉手机屏幕的两个半小时。三部修复短片，四把合成器与电吉他，把操场看台变成露天声场。',
+    digest: '35mm 经典短片 × 校园后摇现场配乐，周五晚 20:00 露天草坪剧场，免费领票入场。',
+    date: { y: '2027', md: '05.08', weekday: '周五', time: '20:00 — 22:30' },
+    place: '玉泉校区 · 永谦露天小剧场',
+    people: [
+      { name: '雾港乐队', role: '现场即兴配乐 · 器乐四人组' },
+      { name: '苏晚', role: '策片人 · 电影社放映组' },
+    ],
+    cta: '扫码领取电子入场票（限 120 席）',
+    qr: '/brand/qr_zjuai.png',
+    article: ensureBlockIds([
+      { t: 'p', x: '夏夜风刚起的时候，我们把银幕架在旧礼堂外墙上。**前半场是胶片里的沉默，后半场是四件乐器把情绪推到最高点。**' },
+      { t: 'facts' },
+      { t: 'metrics', items: [{ v: '150min', l: '无中场打断的沉浸放映与现场演出' }, { v: '3部', l: '高清修复独立短片' }, { v: '120席', l: '草坪席位免费预约' }] },
+      { t: 'h2', x: '当晚放映与演出曲目' },
+      { t: 'list', items: ['20:00 开场短片《午夜渡轮》：极简环境音与模拟合成器开篇。', '20:45 焦点单元《玻璃港》：雾港乐队同步演奏 35 分钟原创配乐。', '21:35 映后谈与露天点歌：和主创聊配乐构思，留到十点半散场。'] },
+      { t: 'quote', x: '好电影散场后，不该立刻被地铁通知打断，应该再多听十分钟夜风。', by: '苏晚' },
+      { t: 'callout', title: '入场提示', x: '草坪夜间略凉，建议自备薄外套与坐垫；如遇降雨将顺延至室内黑匣子剧场，短信另行通知。' },
+      { t: 'people' },
+      { t: 'cta' },
+    ]),
+  },
+  {
+    id: 'award',
+    label: '聚光时刻',
+    category: '回顾',
+    summary: '勃艮第深红、霜雪冰蓝与天青高光，庄重衬线荣誉版式，适合竞赛喜报',
+    articleStyle: 'feature',
+    ctaType: 'none',
+    org: '智能系统创新实验室',
+    orgEn: 'HONORS',
+    logo: LOGO_AWARD,
+    kit: { c60: '#660020', c30: '#EDF2FD', c10: '#4DACFF', grammar: 'prism', voice: 'serif', seed: 63 },
+    kicker: '喜报 · 国际总决赛特等奖',
+    series: 'HONOR ROLL · 2027',
+    headline: '这一刻\n属于整个团队',
+    keyword: '团队',
+    title: '喜报｜我校跨学科团队斩获 2027 国际自主系统挑战赛全球特等奖',
+    hook: '历时九个月打磨，在 42 个国家 310 支决赛队伍中拿下综合第一，完整开源方案已获大会最佳复现奖。',
+    digest: '历时九个月，在全球 310 支决赛队伍中摘得特等奖与最佳复现奖！致敬每一位并肩作战的队员。',
+    date: { y: '2027', md: '06.02', weekday: '周三', time: '国际总决赛 · 荣誉揭晓' },
+    place: '瑞士苏黎世 · 全球总决赛现场',
+    people: [
+      { name: '宋知微', role: '队长 · 规划与决策算法' },
+      { name: '林嘉树', role: '硬件架构与嵌入式控制' },
+      { name: '周星河', role: '感知系统与仿真评测' },
+    ],
+    cta: '点击文末查看开源方案与技术报告',
+    qr: '',
+    article: ensureBlockIds([
+      { t: 'p', x: '北京时间今日凌晨，2027 国际自主系统挑战赛全球总决赛落幕。由我校三名本科生与两名研究生组成的跨学科代表队，凭借高鲁棒性的端到端感知规划架构，**以全场最高分摘得全球特等奖**。' },
+      { t: 'metrics', items: [{ v: 'No.1', l: '全球 310 支参赛队伍综合第一' }, { v: '9个月', l: '从立项到实机联调连续攻关' }, { v: '99.4%', l: '极端遮挡场景任务完成率' }] },
+      { t: 'h2', x: '把实验室算法真正跑在真实雨雾里' },
+      { t: 'p', x: '决赛场地突遇降雨与低照度干扰，多支队伍的纯视觉方案出现漂移。团队凭借赛前三个月搭建的自动化对抗仿真评测集，在 15 分钟临场调试窗口内迅速切换融合权重，零失误完成全部高难任务。' },
+      { t: 'quote', x: '奖杯只属于最后五分钟的掌声，而真正支撑我们走过终点线的，是前两百天里每一次失败后重写测试脚本的耐心。', by: '宋知微 · 队长' },
+      { t: 'h2', x: '致谢与开源计划' },
+      { t: 'p', x: '感谢指导教师团队与实验室提供全天候测试场地。团队已整理完整技术报告与仿真基准，将于下周在开源社区公开发布，欢迎校内外同学交流切磋。' },
+      { t: 'people' },
+    ]),
   },
 ];
 
@@ -184,6 +417,10 @@ export function createBlankScene(id) {
   return {
     id,
     label: '自定义活动',
+    category: '公开课',
+    summary: '空白画布，自由填入任意品牌与活动内容',
+    articleStyle: 'feature',
+    ctaType: 'signup',
     org: '你的品牌或组织',
     orgEn: 'STUDIO',
     logo: LOGO_SOUND,
@@ -193,23 +430,36 @@ export function createBlankScene(id) {
     headline: '在这里写下\n主标题',
     keyword: '主标题',
     title: '在这里输入公众号文章完整标题',
-    hook: '用两句话概括为什么值得点开——它会自动出现在推文开篇色块与海报导语里。',
+    hook: '用两句话概括为什么值得点开——它会自动出现在推文开篇与海报导语里。',
+    digest: '用一句话概括推文亮点，将显示在微信订阅消息与好友转发卡片中。',
     date: { y: '2027', md: '04.12', weekday: '周六', time: '14:00 — 17:00' },
     place: '填写活动地点或线上链接',
     people: [
       { name: '主讲人姓名', role: '身份或简介' },
     ],
     cta: '扫码报名或查看详情',
-    qr: '', // Custom blank projects start without any sample club QR to prevent accidental leakage
-    article: [
-      { t: 'p', x: '在这里开始撰写你的正文。支持 **重点强调**，也可以点击左侧或输入 `/` 插入新模块。' },
+    qr: '', // Custom blank projects start without sample QR to prevent leakage
+    article: ensureBlockIds([
+      { t: 'p', x: '在这里开始撰写你的正文。选中任意文字即可加粗或高亮，空段落输入 `/` 可插入新模块。' },
       { t: 'facts' },
       { t: 'h2', x: '活动亮点' },
       { t: 'list', items: ['第一条核心看点或议程安排。', '第二条关键收获或参与方式。'] },
       { t: 'people' },
       { t: 'cta' },
-    ],
+    ]),
   };
+}
+
+/** Create a user-ready project clone from any preset template while sanitizing sample QR leakage. */
+export function createProjectFromTemplate(templateId, id, { keepSampleQr = false } = {}) {
+  const tpl = SCENES.find((s) => s.id === templateId) || SCENES[0];
+  const copy = structuredClone(tpl);
+  copy.id = id || `${tpl.id}_${Date.now().toString(36)}`;
+  copy.article = ensureBlockIds(copy.article || []);
+  if (!keepSampleQr && copy.qr === '/brand/qr_zjuai.png') {
+    copy.qr = '';
+  }
+  return copy;
 }
 
 export const getScene = (id, customScenes = []) =>

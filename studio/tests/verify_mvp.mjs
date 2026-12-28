@@ -18,7 +18,7 @@ import {
   buildPosterExportHtml,
   variantCount,
 } from '../public/src/system/posters.js';
-import { compileArticle } from '../public/src/system/article.js';
+import { ARTICLE_STYLES, compileArticle } from '../public/src/system/article.js';
 import { blocksToMarkdown, markdownToBlocks, BLOCK_CATALOG } from '../public/src/system/blocks.js';
 
 console.log('=== Duplex 一稿双刊 · Automated Verification Suite ===');
@@ -71,11 +71,13 @@ for (const g of GRAMMARS) {
 }
 console.log('✓ Motif engine (6 grammars × 5 anchors + clean SVG mask encoding) passed');
 
-// 3. Poster Engine: 5 curated scenes + blank scene × 4 formats × 3 layout variants
-assert.equal(SCENES.length, 5, 'Expected 5 curated stress-test scenes');
+// 3. Poster Engine: 10 curated scenes + blank scene × 4 formats × 3 layout variants
+assert.equal(SCENES.length, 10, 'Expected 10 curated publicity templates');
 const allTestScenes = [...SCENES, createBlankScene('blank_test')];
 let posterCount = 0;
 for (const sc of allTestScenes) {
+  const L = lift(sc.kit);
+  assert.ok(L.score >= 85 && L.notes.length === 0, `Template ${sc.id} lift check failed: ${L.score} (${L.notes.join(', ')})`);
   const t = tokens(sc.kit);
   const fakeLogo = { maskUrl: 'data:image/png;base64,iVBORw0KGgo=', aspect: 3.2, src: sc.logo };
   for (const fmt of FORMATS) {
@@ -93,31 +95,41 @@ for (const sc of allTestScenes) {
   }
 }
 assert.equal(Object.keys(VOICES).length, 4);
-console.log(`✓ Poster engine verified across ${posterCount} artboards (6 scenes × 4 formats × 3 variants)`);
+console.log(`✓ Poster engine verified across ${posterCount} artboards (11 scenes × 4 formats × 3 variants)`);
 
-// 4. WeChat Article Compiler: strict inline safety + export rasterised PNG check
+// 4. WeChat Article Compiler: 4 distinct styles × all scenes (strict inline safety + PNG export)
+assert.equal(ARTICLE_STYLES.length, 4, 'Expected 4 distinct WeChat article styles');
 const dummyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+let compiledStylesCount = 0;
 for (const sc of allTestScenes) {
   const t = tokens(sc.kit);
-  const preview = compileArticle(sc, t, sc.kit, { size: 16, lh: 1.85, logoImg: dummyPng, forExport: false });
-  assert.ok(preview.checks.every(([, ok]) => ok), `Preview checks failed on ${sc.id}`);
+  for (const st of ARTICLE_STYLES) {
+    const preview = compileArticle(sc, t, sc.kit, { articleStyle: st.id, size: 16, lh: 1.85, logoImg: dummyPng, forExport: false });
+    assert.ok(preview.checks.every(([, ok]) => ok), `Preview checks failed on ${sc.id}/${st.id}`);
 
-  const exported = compileArticle(sc, t, sc.kit, {
-    size: 16,
-    lh: 1.85,
-    logoImg: dummyPng,
-    stripImg: dummyPng,
-    forExport: true,
-  });
-  assert.ok(exported.checks.every(([, ok]) => ok), `Export checks failed on ${sc.id}`);
-  assert.ok(!/<style/i.test(exported.html), `Style tag leaked in ${sc.id}`);
-  assert.ok(!/var\(--/.test(exported.html), `CSS var leaked in ${sc.id}`);
-  assert.ok(!/display:\s*grid/i.test(exported.html), `display:grid leaked in ${sc.id}`);
-  assert.ok(!/position:\s*absolute/i.test(exported.html), `position:absolute leaked in ${sc.id}`);
-  assert.ok(!/data:image\/svg\+xml/i.test(exported.html), `SVG data URI leaked in export mode for ${sc.id}`);
-  assert.ok(!exported.html.includes('data-blk='), 'Editor data-blk wrapper must not leak into export HTML');
+    const exported = compileArticle(sc, t, sc.kit, {
+      articleStyle: st.id,
+      size: 16,
+      lh: 1.85,
+      logoImg: dummyPng,
+      stripImg: dummyPng,
+      forExport: true,
+    });
+    assert.ok(exported.checks.every(([, ok]) => ok), `Export checks failed on ${sc.id}/${st.id}`);
+    assert.ok(!/<style/i.test(exported.html), `Style tag leaked in ${sc.id}/${st.id}`);
+    assert.ok(!/var\(--/.test(exported.html), `CSS var leaked in ${sc.id}/${st.id}`);
+    assert.ok(!/display:\s*grid/i.test(exported.html), `display:grid leaked in ${sc.id}/${st.id}`);
+    assert.ok(!/position:\s*absolute/i.test(exported.html), `position:absolute leaked in ${sc.id}/${st.id}`);
+    assert.ok(!/data:image\/svg\+xml/i.test(exported.html), `SVG data URI leaked in export mode for ${sc.id}/${st.id}`);
+    assert.ok(!exported.html.includes('data-blk='), 'Editor data-blk wrapper must not leak into export HTML');
+    compiledStylesCount += 1;
+  }
 }
-console.log('✓ WeChat inline compiler (preview + strict PNG-only export) passed on all scenes');
+// Verify 4+ metrics items & 3+ gallery items are NEVER silently dropped
+const reviewScene = SCENES.find((s) => s.id === 'review');
+const reviewOut = compileArticle(reviewScene, tokens(reviewScene.kit), reviewScene.kit, { logoImg: dummyPng, stripImg: dummyPng, forExport: true });
+assert.ok(reviewOut.html.includes('3.2万行'), '4th metrics item must render in second row (zero silent truncation)');
+console.log(`✓ WeChat inline compiler verified across ${compiledStylesCount} style builds (11 scenes × 4 styles) + zero metrics truncation`);
 
 // 5. Bidirectional Markdown <-> Structured Blocks Bridge + Footnotes
 const richMd = [
@@ -139,7 +151,7 @@ const types = parsed.map((b) => b.t);
 assert.deepEqual(types, ['p', 'facts', 'metrics', 'h2', 'list', 'quote', 'callout', 'table', 'gallery', 'people', 'cta']);
 const roundtripped = markdownToBlocks(blocksToMarkdown(parsed));
 assert.deepEqual(roundtripped.map((b) => b.t), types, 'Markdown roundtrip must preserve all block types');
-assert.equal(BLOCK_CATALOG.length, 10);
+assert.equal(BLOCK_CATALOG.length, 14);
 
 const richScene = { ...SCENES[0], article: parsed };
 const richCompiled = compileArticle(richScene, tokens(SCENES[0].kit), SCENES[0].kit, {

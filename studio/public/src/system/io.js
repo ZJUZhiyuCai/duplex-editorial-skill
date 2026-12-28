@@ -11,7 +11,7 @@
 
 import { tintLogo, rasterizeSvgToPng } from './motif.js';
 import { FORMATS, buildPosterExportHtml } from './posters.js';
-import { compileArticle, buildOpeningStripSvg } from './article.js';
+import { compileArticle, buildOpeningStripSvg, getOpeningLogoColor, getOpeningStripSpec, normalizeArticleStyle } from './article.js';
 
 const assetCache = new Map();
 
@@ -59,10 +59,13 @@ export function triggerDownload(blob, filename) {
 
 /** Prepares export-safe rasterised PNG assets + compiles pure inline WeChat HTML. */
 export async function prepareWeChatExport(scene, t, kit, logo, opts = {}) {
-  const logoImg = logo?.maskUrl ? await tintLogo(logo.maskUrl, t.on30, 44) : null;
-  const stripSvg = buildOpeningStripSvg(t, kit);
-  // Render motif strip onto solid c30 background so WeChat JPEG re-compression never exposes seams
-  const stripImg = await rasterizeSvgToPng(stripSvg, 780, 264, t.c30);
+  const styleId = normalizeArticleStyle(opts.articleStyle || scene.articleStyle || 'feature');
+  const logoColor = getOpeningLogoColor(styleId, t);
+  const logoImg = logo?.maskUrl ? await tintLogo(logo.maskUrl, logoColor, 44) : null;
+  const stripSpec = getOpeningStripSpec(styleId, t);
+  const stripSvg = buildOpeningStripSvg(t, kit, styleId);
+  // Render motif strip onto exact opaque background so WeChat JPEG re-compression never exposes seams
+  const stripImg = await rasterizeSvgToPng(stripSvg, stripSpec.pxW, stripSpec.pxH, stripSpec.bg);
   const exportScene = structuredClone(scene);
   if (exportScene.qr && !/^data:/i.test(exportScene.qr)) {
     try { exportScene.qr = await urlToDataUri(exportScene.qr); } catch { /* keep */ }
@@ -79,6 +82,7 @@ export async function prepareWeChatExport(scene, t, kit, logo, opts = {}) {
     }
   }
   return compileArticle(exportScene, t, kit, {
+    articleStyle: styleId,
     size: opts.size || 16,
     lh: opts.lh || 1.85,
     logoImg,

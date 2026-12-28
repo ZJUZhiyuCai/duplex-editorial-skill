@@ -2,8 +2,9 @@
  * Duplex · shared studio state between Writing Room and Press Room (localStorage).
  */
 import { analyzeLogo } from './motif.js';
-import { SCENES, createBlankScene, getScene } from './scenes.js';
+import { SCENES, createBlankScene, createProjectFromTemplate, getScene } from './scenes.js';
 import { tokens } from './color.js';
+import { ensureBlockIds } from './blocks.js';
 
 const KEY = 'duplex_studio_v1';
 const LEGACY_KEY = 'duplex_mock_v1';
@@ -26,12 +27,12 @@ export function allScenes(state) {
   return [...SCENES, ...(state.customScenes || [])];
 }
 
-export function addCustomScene(state) {
+export function addCustomScene(state, templateId = null) {
   state.customScenes = state.customScenes || [];
   const n = state.customScenes.length + 1;
   const id = `custom_${Date.now().toString(36)}`;
-  const sc = createBlankScene(id);
-  sc.label = n === 1 ? '新活动' : `新活动 ${n}`;
+  const sc = templateId ? createProjectFromTemplate(templateId, id) : createBlankScene(id);
+  if (!templateId) sc.label = n === 1 ? '新活动' : `新活动 ${n}`;
   state.customScenes.push(sc);
   state.sceneId = id;
   saveState(state);
@@ -53,10 +54,13 @@ export function resolve(state) {
   const scene = {
     ...base,
     ...(ov.facts || {}),
+    articleStyle: ov.articleStyle || base.articleStyle || 'feature',
+    ctaType: ov.ctaType || base.ctaType || 'signup',
+    digest: ov.digest !== undefined ? ov.digest : (base.digest || base.hook || ''),
     date: { ...base.date, ...(ov.facts?.date || {}) },
     people: ov.people ? ov.people.map((p) => ({ ...p })) : base.people.map((p) => ({ ...p })),
-    article: ov.article ? ov.article.map((b) => structuredClone(b)) : base.article.map((b) => structuredClone(b)),
-    qr: ov.qr || base.qr,
+    article: ensureBlockIds(ov.article ? ov.article.map((b) => structuredClone(b)) : base.article.map((b) => structuredClone(b))),
+    qr: ov.qr !== undefined ? ov.qr : base.qr,
   };
   const kit = { ...base.kit, ...(ov.kit || {}) };
   const logoSrc = ov.logo || base.logo;
@@ -67,7 +71,7 @@ export function resolve(state) {
 export function patch(state, sceneId, part, value) {
   state.overrides = state.overrides || {};
   const o = (state.overrides[sceneId] = state.overrides[sceneId] || {});
-  if (part === 'logo' || part === 'qr' || part === 'article' || part === 'people') {
+  if (part === 'logo' || part === 'qr' || part === 'article' || part === 'people' || part === 'articleStyle' || part === 'ctaType' || part === 'digest') {
     o[part] = value;
   } else {
     o[part] = { ...(o[part] || {}), ...value };
