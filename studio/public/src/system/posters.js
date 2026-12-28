@@ -14,12 +14,94 @@
 
 import { motif, svgUrl } from './motif.js';
 
+export const POSTER_FONT_FILES = [
+  { id: 'barlow', family: 'Barlow Condensed', weight: '700', url: '/brand/fonts/BarlowCondensed-Bold.woff2', format: 'woff2', inline: true },
+  { id: 'syne', family: 'Syne', weight: '800', url: '/brand/fonts/Syne-ExtraBold.woff2', format: 'woff2', inline: true },
+  { id: 'jbmono', family: 'JetBrains Mono', weight: '700', url: '/brand/fonts/JetBrainsMono-Bold.woff2', format: 'woff2', inline: true },
+  { id: 'playfair', family: 'Playfair Display', weight: '900', url: '/brand/fonts/PlayfairDisplay-Black.woff2', format: 'woff2', inline: true },
+  { id: 'smiley', family: 'Smiley Sans', weight: '400', url: '/brand/SmileySans-Oblique.woff2', format: 'woff2', inline: false },
+  { id: 'huangyou', family: 'ZCOOL QingKe HuangYou', weight: '400', url: '/brand/fonts/ZCOOLQingKeHuangYou.woff2', format: 'woff2', inline: false },
+  { id: 'xiaowei', family: 'ZCOOL XiaoWei', weight: '400', url: '/brand/fonts/ZCOOLXiaoWei.woff2', format: 'woff2', inline: false },
+];
+
+export const POSTER_FONT_FACES_CSS = POSTER_FONT_FILES.map(
+  (f) => `@font-face{font-family:'${f.family}';src:url('${f.url}') format('${f.format}');font-weight:${f.weight};font-display:swap;}`,
+).join('\n');
+
 export const VOICES = {
-  swiss: { name: '理性', display: "'Helvetica Neue','Hiragino Sans GB','PingFang SC',sans-serif", weight: 700, numeral: "'DIN Condensed','Helvetica Neue',sans-serif", numWeight: 700, track: '-0.035em', lh: 1.06, latin: 0.56 },
-  night: { name: '夜场', display: "'DIN Condensed','Hiragino Sans GB','PingFang SC',sans-serif", weight: 700, numeral: "'DIN Condensed',sans-serif", numWeight: 700, track: '-0.01em', lh: 1.04, latin: 0.42 },
-  pop: { name: '活力', display: "'Smiley Sans','Futura','PingFang SC',sans-serif", weight: 400, numeral: "'Futura','Avenir Next',sans-serif", numWeight: 800, track: '-0.01em', lh: 1.04, latin: 0.5 },
-  serif: { name: '文学', display: "'Bodoni 72','Songti SC',serif", weight: 900, numeral: "'Bodoni 72','Didot',serif", numWeight: 400, track: '-0.02em', lh: 1.12, latin: 0.5 },
+  swiss: {
+    name: '锐黑',
+    display: "'Syne','Noto Sans SC','Source Han Sans SC','Lantinghei SC','Hiragino Sans GB','PingFang SC',sans-serif",
+    weight: 900,
+    numeral: "'Barlow Condensed','DIN Condensed','Helvetica Neue',sans-serif",
+    numWeight: 700,
+    numScale: 1.0,
+    track: '-0.04em',
+    lh: 1.06,
+    latin: 0.58,
+  },
+  night: {
+    name: '机能',
+    display: "'Barlow Condensed','ZCOOL QingKe HuangYou','DIN Condensed','Noto Sans SC',sans-serif",
+    weight: 700,
+    numeral: "'Barlow Condensed','DIN Condensed',sans-serif",
+    numWeight: 700,
+    numScale: 1.0,
+    track: '-0.015em',
+    lh: 1.06,
+    latin: 0.44,
+    fontId: 'huangyou',
+  },
+  pop: {
+    name: '得意',
+    display: "'Smiley Sans','Syne','Futura','PingFang SC',sans-serif",
+    weight: 400,
+    numeral: "'Smiley Sans','Barlow Condensed','Futura',sans-serif",
+    numWeight: 400,
+    numScale: 0.88,
+    track: '-0.01em',
+    lh: 1.11,
+    latin: 0.50,
+    fontId: 'smiley',
+  },
+  serif: {
+    name: '刊物',
+    display: "'Playfair Display','ZCOOL XiaoWei','Source Han Serif SC','Songti SC',serif",
+    weight: 700,
+    numeral: "'Playfair Display','Bodoni 72','Didot',serif",
+    numWeight: 900,
+    numScale: 0.74,
+    track: '-0.015em',
+    lh: 1.14,
+    latin: 0.52,
+    fontId: 'xiaowei',
+  },
+  kai: {
+    name: '墨韵',
+    display: "'Playfair Display','LXGW WenKai','Kaiti SC','STKaitiSC-Bold','ZCOOL XiaoWei',serif",
+    weight: 700,
+    numeral: "'Playfair Display','Baskerville','Didot',serif",
+    numWeight: 900,
+    numScale: 0.74,
+    track: '0.01em',
+    lh: 1.16,
+    latin: 0.52,
+    fontId: 'xiaowei',
+  },
+  mono: {
+    name: '终端',
+    display: "'JetBrains Mono','Source Han Mono SC','Noto Sans SC','SF Mono',monospace",
+    weight: 700,
+    numeral: "'JetBrains Mono','SF Mono',monospace",
+    numWeight: 700,
+    numScale: 0.68,
+    track: '-0.03em',
+    lh: 1.10,
+    latin: 0.60,
+  },
 };
+
+const numSz = (base, v) => Math.round(base * (v.numScale ?? 1));
 
 export const FORMATS = [
   { id: 'story', name: '朋友圈 / 视频号', ratio: '9:16', w: 540, h: 960, scale: 2, out: '1080×1920' },
@@ -90,7 +172,7 @@ const LAYOUTS = {
       <h1 class="ab hl" style="left:38px;top:168px;width:466px;font-size:${fs}px">${headlineHtml(s.headline, s.keyword)}</h1>
       <p class="ab deck" style="left:40px;top:${deckTop}px;width:305px">${esc(s.hook)}</p>
       <div class="ab" style="left:40px;bottom:46px;max-width:320px">
-        <div class="num" style="font-size:104px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(104, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
         <div class="meta mu">${esc(s.place)}</div>
       </div>
@@ -108,7 +190,7 @@ const LAYOUTS = {
         return `
       <div class="ab" style="right:40px;top:40px">${L(24)}</div>
       <div class="ab" style="right:40px;top:98px;text-align:right">
-        <div class="num" style="font-size:88px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(88, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
       </div>
       <div class="ab kick" style="left:40px;bottom:${kickBottom}px">${esc(s.kicker)}</div>
@@ -137,7 +219,7 @@ const LAYOUTS = {
       <h1 class="ab hl" style="left:38px;top:${hTop}px;width:468px;font-size:${fs}px">${headlineHtml(s.headline, s.keyword)}</h1>
       ${sp ? `<div class="ab meta" style="left:40px;top:636px;width:460px;border-top:1px solid currentColor;padding-top:12px">${sp}</div>` : ''}
       <div class="ab" style="left:40px;bottom:46px;max-width:320px">
-        <div class="num" style="font-size:88px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(88, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
         <div class="meta mu">${esc(s.place)}</div>
       </div>
@@ -155,7 +237,7 @@ const LAYOUTS = {
       <div class="ab kick" style="left:44px;top:128px">${esc(s.kicker)}</div>
       <h1 class="ab hl" style="left:42px;top:166px;width:516px;font-size:${fitHeadline(s.headline, v, 498, 120)}px">${headlineHtml(s.headline, s.keyword)}</h1>
       <div class="ab" style="right:44px;bottom:44px;text-align:right;max-width:340px">
-        <div class="num" style="font-size:92px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(92, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
         <div class="meta mu">${esc(s.place)}</div>
       </div>`,
@@ -172,7 +254,7 @@ const LAYOUTS = {
       <div class="ab kick" style="left:44px;bottom:${kickBottom}px">${esc(s.kicker)}</div>
       <h1 class="ab hl" style="left:42px;bottom:138px;width:516px;font-size:${fs}px">${headlineHtml(s.headline, s.keyword)}</h1>
       <div class="ab rowline" style="left:44px;right:44px;bottom:44px">
-        <span class="num" style="font-size:56px">${esc(s.date.md)}</span>
+        <span class="num" style="font-size:${numSz(56, v)}px">${esc(s.date.md)}</span>
         <span class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}<br><span class="mu">${esc(s.place)}</span></span>
       </div>`;
       },
@@ -192,7 +274,7 @@ const LAYOUTS = {
       <div class="ab kick" style="left:44px;top:${Math.max(110, hTop - 40)}px">${esc(s.kicker)}</div>
       <h1 class="ab hl" style="left:42px;top:${hTop}px;width:518px;font-size:${fs}px">${headlineHtml(s.headline, s.keyword)}</h1>
       <div class="ab" style="left:44px;bottom:44px">
-        <div class="num" style="font-size:66px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(66, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
       </div>
       <div class="ab meta" style="right:44px;bottom:44px;max-width:270px;text-align:right;font-size:13px;line-height:1.45">${sp ? `${sp}<br>` : ''}<span class="mu">${esc(s.place)}</span></div>`;
@@ -203,14 +285,14 @@ const LAYOUTS = {
     {
       name: '徽章 · 偏移',
       anchor: 'center',
-      box: { x: 174, y: 112, s: 416 },
+      box: { x: 244, y: 174, s: 340 },
       qr: true,
       body: (s, v, L) => `
       <div class="ab" style="left:40px;top:38px">${L(24)}</div>
-      <div class="ab kick" style="left:40px;top:114px">${esc(s.kicker)}</div>
-      <h1 class="ab hl" style="left:38px;top:150px;width:512px;font-size:${fitHeadline(s.headline, v, 484, 90)}px">${headlineHtml(s.headline, s.keyword)}</h1>
+      <div class="ab kick" style="left:40px;top:106px">${esc(s.kicker)}</div>
+      <h1 class="ab hl" style="left:38px;top:140px;width:484px;font-size:${fitHeadline(s.headline, v, 444, 84)}px">${headlineHtml(s.headline, s.keyword)}</h1>
       <div class="ab" style="left:40px;bottom:40px;max-width:380px">
-        <div class="num" style="font-size:72px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(72, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
         <div class="meta mu">${esc(s.place)}</div>
       </div>`,
@@ -224,7 +306,7 @@ const LAYOUTS = {
       <div class="ab mono mu" style="right:40px;top:44px">${esc(s.series)}</div>
       <h1 class="ab hl" style="left:38px;top:110px;width:512px;font-size:${fitHeadline(s.headline, v, 484, 92)}px">${headlineHtml(s.headline, s.keyword)}</h1>
       <div class="ab" style="left:40px;bottom:40px;max-width:380px">
-        <div class="num" style="font-size:64px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(64, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
       </div>`,
     },
@@ -237,7 +319,7 @@ const LAYOUTS = {
         return `
       <div class="ab" style="left:40px;top:38px">${L(24)}</div>
       <div class="ab" style="right:40px;top:34px;text-align:right">
-        <div class="num" style="font-size:84px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(84, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
       </div>
       <div class="ab kick" style="left:40px;bottom:${Math.round(92 + lineCount(s.headline) * fs * v.lh)}px">${esc(s.kicker)}</div>
@@ -270,7 +352,7 @@ const LAYOUTS = {
       <div class="ab mono mu" style="left:32px;bottom:30px">${esc(s.kicker)}</div>
       <div class="ab hl center-word" style="left:258.5px;width:383px;top:${Math.round(191.5 - kfs * 0.52)}px;font-size:${kfs}px">${esc(kw)}</div>
       <div class="ab" style="right:32px;top:30px;text-align:right">
-        <div class="num" style="font-size:78px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(78, v)}px">${esc(s.date.md)}</div>
         <div class="meta-strong">${esc(s.date.weekday)}</div>
         <div class="meta mu">${esc(s.date.time)}</div>
       </div>
@@ -300,7 +382,7 @@ const LAYOUTS = {
       <div class="ab kick" style="left:32px;bottom:30px;max-width:210px">${esc(s.kicker)}</div>
       <h1 class="ab hl" style="left:276px;top:${Math.round(191.5 - (lineCount(s.headline) * fs * v.lh) / 2)}px;width:348px;font-size:${fs}px">${headlineHtml(s.headline, s.keyword)}</h1>
       <div class="ab" style="right:32px;bottom:30px;text-align:right">
-        <div class="num" style="font-size:66px">${esc(s.date.md)}</div>
+        <div class="num" style="font-size:${numSz(66, v)}px">${esc(s.date.md)}</div>
         <div class="meta mu">${esc(s.date.weekday)} · ${esc(s.date.time)}</div>
       </div>`;
       },
@@ -357,7 +439,7 @@ export function buildPosterExportHtml(fmt, variant, scene, t, kit, logo) {
   <meta charset="UTF-8" />
   <title>${esc(scene.label || scene.org)} · ${esc(F.name)}</title>
   <style>
-    @font-face { font-family: 'Smiley Sans'; src: url('/brand/SmileySans-Oblique.ttf') format('truetype'); font-display: block; }
+    ${POSTER_FONT_FACES_CSS}
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: ${F.w}px; height: ${F.h}px; overflow: hidden; background: ${t.c60}; }
     ${POSTER_CSS}
@@ -380,10 +462,10 @@ export const POSTER_CSS = `
 .pz .hl-row{display:block;white-space:nowrap}
 .pz .hl-sm{letter-spacing:-0.01em;line-height:1.22}
 .pz .kw{font-weight:inherit;color:var(--kw)}
-.pz-bar .kw{padding:0.04em 0.11em 0.06em;margin:0 0.03em 0 0.07em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:var(--bar);border-radius:2px}
+.pz-bar .kw{padding:0.01em 0.11em 0.05em;margin:0 0.03em 0 0.07em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:var(--bar);border-radius:2px}
 .pz .center-word{text-align:center;white-space:nowrap;line-height:1}
 .pz .kick{font-size:19px;font-weight:600;letter-spacing:0.02em}
-.pz .mono{font-family:'SF Mono',Menlo,monospace;font-size:11.5px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase}
+.pz .mono{font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-size:11.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase}
 .pz .deck{font-size:16px;line-height:1.62;opacity:.84}
 .pz .num{font-family:var(--num);font-weight:var(--nw);line-height:.86;letter-spacing:-0.01em;font-variant-numeric:tabular-nums}
 .pz .meta-strong{font-size:17px;font-weight:600;margin-top:10px;letter-spacing:.01em}

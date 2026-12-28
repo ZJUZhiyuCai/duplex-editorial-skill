@@ -15,7 +15,7 @@ import { compileArticle, buildOpeningStripSvg, getOpeningLogoColor, getOpeningSt
 
 const assetCache = new Map();
 
-async function urlToDataUri(url) {
+export async function urlToDataUri(url) {
   if (!url || /^data:/i.test(url)) return url;
   if (assetCache.has(url)) return assetCache.get(url);
   const res = await fetch(url);
@@ -33,15 +33,13 @@ async function urlToDataUri(url) {
 
 async function inlineLocalAssets(html) {
   const urls = new Set();
-  const re = /(?:src=|url\()["']?(\/brand\/[^"')]+)["']?\)?/g;
+  const re = /(?:src=|url\()["']?(\/(?:brand|api\/assets)\/[^"')]+)["']?\)?/g;
   let m;
   while ((m = re.exec(html)) !== null) urls.add(m[1]);
   let out = html;
   for (const u of urls) {
-    try {
-      const uri = await urlToDataUri(u);
-      out = out.split(u).join(uri);
-    } catch { /* ignore */ }
+    const uri = await urlToDataUri(u);
+    out = out.split(u).join(uri);
   }
   return out;
 }
@@ -57,6 +55,28 @@ export function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+export async function rasterizeArticleImages(scene) {
+  async function bitmap(src) {
+    if (!src) return '';
+    const uri = await urlToDataUri(src);
+    if (!/^data:image\/svg\+xml/i.test(uri)) return uri;
+    const image = new Image();
+    image.src = uri;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1600 / Math.max(image.naturalWidth, image.naturalHeight), 4);
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
+  }
+  scene.qr = await bitmap(scene.qr);
+  for (const block of scene.article || []) {
+    if (block.t === 'image') block.src = await bitmap(block.src);
+    if (block.t === 'gallery') for (const item of block.items) item.src = await bitmap(item.src);
+  }
+}
+
 /** Prepares export-safe rasterised PNG assets + compiles pure inline WeChat HTML. */
 export async function prepareWeChatExport(scene, t, kit, logo, opts = {}) {
   const styleId = normalizeArticleStyle(opts.articleStyle || scene.articleStyle || 'feature');
@@ -67,20 +87,7 @@ export async function prepareWeChatExport(scene, t, kit, logo, opts = {}) {
   // Render motif strip onto exact opaque background so WeChat JPEG re-compression never exposes seams
   const stripImg = await rasterizeSvgToPng(stripSvg, stripSpec.pxW, stripSpec.pxH, stripSpec.bg);
   const exportScene = structuredClone(scene);
-  if (exportScene.qr && !/^data:/i.test(exportScene.qr)) {
-    try { exportScene.qr = await urlToDataUri(exportScene.qr); } catch { /* keep */ }
-  }
-  for (const b of exportScene.article || []) {
-    if (b.t === 'image' && b.src && !/^data:/i.test(b.src)) {
-      try { b.src = await urlToDataUri(b.src); } catch { /* keep */ }
-    } else if (b.t === 'gallery' && b.items) {
-      for (const it of b.items) {
-        if (it.src && !/^data:/i.test(it.src)) {
-          try { it.src = await urlToDataUri(it.src); } catch { /* keep */ }
-        }
-      }
-    }
-  }
+  await rasterizeArticleImages(exportScene);
   return compileArticle(exportScene, t, kit, {
     articleStyle: styleId,
     size: opts.size || 16,
@@ -128,8 +135,9 @@ export async function copyText(text) {
   ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
   document.body.appendChild(ta);
   ta.select();
-  document.execCommand('copy');
+  const ok = document.execCommand('copy');
   ta.remove();
+  if (!ok) throw new Error('浏览器剪贴板写入被拒绝');
 }
 
 export async function copyWeChatArticle(scene, t, kit, logo, opts = {}) {
@@ -206,7 +214,7 @@ export function readUploadedImage(file, maxDim = 1200) {
         const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
         resolve(cv.toDataURL(keepAlpha ? 'image/png' : 'image/jpeg', 0.88));
       };
-      img.onerror = () => resolve(String(fr.result));
+      img.onerror = () => reject(new Error('无法解码图片'));
       img.src = String(fr.result);
     };
     fr.readAsDataURL(file);

@@ -1,3 +1,4 @@
+import { weekdayFor } from './intake.js';
 /**
  * Duplex · WeChat Article Compiler (4 Independent Editorial Styles, Pure Inline HTML)
  *
@@ -185,13 +186,17 @@ function computePublishAudit(scene, blocks, plainChars, missingImgs, hasCtaBlock
     if (b.t === 'p') {
       const len = String(b.x || '').replace(/\s|\*\*|==|`/g, '').length;
       if (len > 170) {
-        warnings.push({ level: 'warn', blockIdx: idx, text: `第 ${idx + 1} 块段落共 ${len} 字（手机约 ${Math.ceil(len / 19)} 行），建议拆为两段提升可读性` });
+        warnings.push({ level: 'warn', fix: 'split', blockIdx: idx, text: `第 ${idx + 1} 块段落共 ${len} 字（手机约 ${Math.ceil(len / 19)} 行），建议拆为两段提升可读性` });
       }
     }
   });
 
   if (missingImgs > 0) {
-    warnings.push({ level: 'error', text: `有 ${missingImgs} 处配图尚未上传，复制或导出前请补充图片或删除空图块` });
+    blocks.forEach((b, blockIdx) => {
+      if ((b.t === 'image' && !b.src) || (b.t === 'gallery' && b.items.some(i => !i.src))) {
+        warnings.push({ level: 'error', fix: 'image', blockIdx, text: `第 ${blockIdx + 1} 块有配图尚未上传` });
+      }
+    });
   }
 
   if (hasCtaBlock && ctaType !== 'none' && (ctaType === 'signup' || ctaType === 'group') && !scene.qr) {
@@ -205,16 +210,10 @@ function computePublishAudit(scene, blocks, plainChars, missingImgs, hasCtaBlock
   }
 
   // Date & weekday sanity check if YYYY + MM.DD parse cleanly
-  const mdMatch = /^(\d{1,2})\.(\d{1,2})$/.exec(String(scene.date?.md || '').trim());
-  const yNum = Number(scene.date?.y);
-  const wdMap = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-  if (mdMatch && Number.isFinite(yNum) && yNum >= 2020 && yNum <= 2035 && scene.date?.weekday) {
-    const dt = new Date(yNum, Number(mdMatch[1]) - 1, Number(mdMatch[2]));
-    const realWd = wdMap[dt.getDay()];
-    const givenWd = String(scene.date.weekday).trim();
-    if (wdMap.includes(givenWd) && givenWd !== realWd) {
-      warnings.push({ level: 'warn', text: `日期 ${yNum}.${scene.date.md} 实际为${realWd}，但当前填写为「${givenWd}」` });
-    }
+  const realWd = weekdayFor(scene.date?.y, scene.date?.md);
+  const givenWd = String(scene.date?.weekday || '').trim().replace(/^星期/, '周').replace('周天', '周日');
+  if (realWd && givenWd && givenWd !== realWd) {
+    warnings.push({ level: 'warn', fix: 'weekday', weekday: realWd, text: `日期 ${scene.date.y}.${scene.date.md} 实际为${realWd}，但当前填写为「${givenWd}」` });
   }
 
   const bodyPhotoCount = blocks.reduce((acc, b) => {
@@ -248,6 +247,7 @@ export function compileArticle(scene, t, kit, opts = {}) {
   let missingImgs = 0;
 
   const trackImg = (src, label, kind = 'asset') => {
+    if (forExport && /^data:image\/svg\+xml/i.test(src)) { missingImgs++; return ''; }
     if (src) images.push({ src, label, kind });
     return src;
   };
@@ -260,7 +260,7 @@ export function compileArticle(scene, t, kit, opts = {}) {
 
   // --- 1. Opening Header (Reading order: Logo -> Strip -> Body -> QR) ---
   const stripSvg = buildOpeningStripSvg(t, kit, styleId);
-  const stripSrc = opts.stripImg || svgSrc(stripSvg);
+  const stripSrc = opts.stripImg || (forExport ? '' : svgSrc(stripSvg));
   const logoColor = getOpeningLogoColor(styleId, t);
   const logoHtml = opts.logoImg
     ? `<img src="${esc(trackImg(opts.logoImg, '品牌Logo', 'logo'))}" alt="${esc(scene.org)}" style="display:block;max-height:22px;max-width:170px;width:auto;height:auto;" />`
@@ -803,7 +803,7 @@ ${footnoteSection}
     ['正文图片与模块完整无缺失', missingImgs === 0],
   ];
   if (forExport) {
-    checks.push(['母题条与 Logo 已转 PNG 位图', !/data:image\/svg\+xml/i.test(html)]);
+    checks.push(['母题条与 Logo 已转 PNG 位图', Boolean(stripSrc) && !/data:image\/svg\+xml/i.test(html)]);
   }
 
   return { html, stripSvg, styleId, images, checks, publishAudit, h2, footnotes, plainText };

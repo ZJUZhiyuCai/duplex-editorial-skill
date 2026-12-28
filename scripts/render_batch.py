@@ -11,37 +11,19 @@ Runs our exact Duplex browser ES modules inside one headless Chromium instance t
 
 import json
 import os
-import shutil
 import sys
 from playwright.sync_api import sync_playwright
 
 
-def resolve_chrome():
-    candidates = [
-        os.environ.get("CHROME_BIN", ""),
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/Applications/Chromium.app/Contents/MacOS/Chromium",
-        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-        "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
-        shutil.which("google-chrome") or "",
-        shutil.which("google-chrome-stable") or "",
-        shutil.which("chromium") or "",
-        shutil.which("chromium-browser") or "",
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
-    ]
-    for path in candidates:
-        if path and os.path.exists(path):
-            return path
-    return None
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "studio", "server"))
+from render_png import resolve_chrome, load_document
 
 
 BUILD_JS = """async (cfg) => {
+  const { rasterizeArticleImages } = await import('/src/system/io.js');
   const { proposals, tokens, lift } = await import('/src/system/color.js');
   const { analyzeLogo, tintLogo, rasterizeSvgToPng, GRAMMARS } = await import('/src/system/motif.js');
-  const { FORMATS, buildPosterExportHtml, variantName } = await import('/src/system/posters.js');
+  const { FORMATS, buildPosterExportHtml, variantName, VOICES, POSTER_FONT_FILES } = await import('/src/system/posters.js');
   const { compileArticle, buildOpeningStripSvg, getOpeningLogoColor, getOpeningStripSpec, normalizeArticleStyle } = await import('/src/system/article.js');
 
   async function toDataUri(url) {
@@ -61,7 +43,7 @@ BUILD_JS = """async (cfg) => {
   const opts = cfg.options || {};
 
   // 1. Analyse Logo DNA (silhouette alpha mask + seed colour + contour grammar)
-  const logo = await analyzeLogo(scene.logo).then((r) => ({ ...r, src: scene.logo })).catch(() => ({ src: scene.logo }));
+  const logo = !scene.logo ? {} : await analyzeLogo(scene.logo).then((r) => ({ ...r, src: scene.logo })).catch(() => ({ src: scene.logo }));
 
   // 2. Resolve 60-30-10 kit
   const seedHex = logo.seedHex || scene.kit?.c30 || '#0B2A5B';
@@ -90,6 +72,8 @@ BUILD_JS = """async (cfg) => {
   if (!GRAMMARS.some((g) => g.id === grammar)) grammar = 'arc';
 
   const voice = opts.voice || scene.kit?.voice || 'swiss';
+  if (!Object.hasOwn(VOICES, voice)) throw new Error('Unknown voice: ' + voice);
+  const fontFamilies = POSTER_FONT_FILES.filter(f => f.inline || f.id === VOICES[voice].fontId).map(f => f.family);
   const seed = Number.isFinite(opts.seed) ? opts.seed : (scene.kit?.seed ?? 11);
   const kit = { c60, c30, c10, grammar, voice, seed };
   const t = tokens(kit);
@@ -103,15 +87,7 @@ BUILD_JS = """async (cfg) => {
   const stripSvg = buildOpeningStripSvg(t, kit, articleStyle);
   const stripImg = await rasterizeSvgToPng(stripSvg, stripSpec.pxW, stripSpec.pxH, stripSpec.bg);
 
-  if (scene.qr && !/^data:/i.test(scene.qr)) scene.qr = await toDataUri(scene.qr);
-  for (const b of scene.article || []) {
-    if (b.t === 'image' && b.src && !/^data:/i.test(b.src)) b.src = await toDataUri(b.src);
-    if (b.t === 'gallery' && Array.isArray(b.items)) {
-      for (const it of b.items) {
-        if (it.src && !/^data:/i.test(it.src)) it.src = await toDataUri(it.src);
-      }
-    }
-  }
+  await rasterizeArticleImages(scene);
 
   const compiled = compileArticle(scene, t, kit, {
     articleStyle,
@@ -122,6 +98,7 @@ BUILD_JS = """async (cfg) => {
     forExport: true,
   });
 
+  if (logo.src && !logo.maskUrl) logo.src = await toDataUri(logo.src);
   // 4. Build standalone HTML for all 4 poster formats
   const variants = opts.variants || [0, 0, 0, 0];
   const posters = FORMATS.map((f, idx) => {
@@ -141,6 +118,7 @@ BUILD_JS = """async (cfg) => {
   });
 
   return {
+    fontFamilies,
     kit,
     tokens: t,
     lift: liftInfo,
@@ -184,7 +162,7 @@ def main():
         # Enforce strict local-only network isolation across ALL contexts (Phase 1 & Phase 2)
         def isolate(route):
             url = route.request.url
-            if url.startswith(base_url) or url.startswith("data:") or url.startswith("about:"):
+            if url.startswith(base_url + "/") or url.startswith("data:") or url.startswith("about:"):
                 route.continue_()
             else:
                 route.abort()
@@ -212,14 +190,8 @@ def main():
                 )
                 rctx.route("**/*", isolate)
                 rp = rctx.new_page()
-                injected = poster["html"].replace("<head>", f'<head><base href="{base_url}/" />', 1)
-                rp.set_content(injected, wait_until="networkidle")
-                rp.evaluate("() => document.fonts.ready")
-                rp.evaluate(
-                    """() => Promise.all(Array.from(document.images).map(img =>
-                        img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })
-                    ))"""
-                )
+                # load_document explicitly awaits the active voice and document.fonts.ready.
+                load_document(rp, base_url, poster["html"], result["fontFamilies"])
                 rp.screenshot(path=png_path, full_page=False, type="png")
                 rp.close()
                 rctx.close()

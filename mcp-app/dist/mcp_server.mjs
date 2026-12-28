@@ -3291,8 +3291,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path3) {
-      let input2 = path3;
+    function removeDotSegments(path4) {
+      let input2 = path4;
       const output2 = [];
       let nextSlash = -1;
       let len = 0;
@@ -3366,11 +3366,11 @@ var require_utils = __commonJS({
       }
       return output2.join("");
     }
-    function removeDotSegmentsRelative(path3) {
-      if (path3 === "" || path3[0] === "/") {
-        return removeDotSegments(path3);
+    function removeDotSegmentsRelative(path4) {
+      if (path4 === "" || path4[0] === "/") {
+        return removeDotSegments(path4);
       }
-      const segments = path3.split("/");
+      const segments = path4.split("/");
       const last = segments.length - 1;
       const output2 = [];
       let trailingDirectory = false;
@@ -3733,8 +3733,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path3 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path3 && path3 !== "/" ? path3 : void 0;
+        const path4 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path4 && path4 !== "/" ? path4 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -3793,7 +3793,7 @@ var require_schemes = __commonJS({
       urnComponent.nss = (uuidComponent.uuid || "").toLowerCase();
       return urnComponent;
     }
-    var http = (
+    var http2 = (
       /** @type {SchemeHandler} */
       {
         scheme: "http",
@@ -3806,7 +3806,7 @@ var require_schemes = __commonJS({
       /** @type {SchemeHandler} */
       {
         scheme: "https",
-        domainHost: http.domainHost,
+        domainHost: http2.domainHost,
         parse: httpParse,
         serialize: httpSerialize
       }
@@ -3850,7 +3850,7 @@ var require_schemes = __commonJS({
     var SCHEMES = (
       /** @type {Record<SchemeName, SchemeHandler>} */
       {
-        http,
+        http: http2,
         https,
         ws,
         wss,
@@ -7298,12 +7298,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f2;
     };
-    function addFormats(ajv, list, fs3, exportName) {
+    function addFormats(ajv, list, fs4, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f2 of list)
-        ajv.addFormat(f2, fs3[f2]);
+        ajv.addFormat(f2, fs4[f2]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7312,10 +7312,568 @@ var require_dist = __commonJS({
 });
 
 // src/server.mjs
-import fs2 from "node:fs";
+import fs3 from "node:fs";
 import os from "node:os";
-import path2 from "node:path";
+import { randomUUID } from "node:crypto";
+
+// ../studio/public/src/system/motif.js
+function rng(seed = 7) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = a + 1831565813 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var f = (n) => Math.round(n * 10) / 10;
+function band(px, py, theta, len, width, offset = 0) {
+  const dx = Math.cos(theta), dy = Math.sin(theta);
+  const nx = -dy, ny = dx;
+  const cx = px + nx * offset, cy = py + ny * offset;
+  const pts = [
+    [cx - dx * len - nx * width / 2, cy - dy * len - ny * width / 2],
+    [cx + dx * len - nx * width / 2, cy + dy * len - ny * width / 2],
+    [cx + dx * len + nx * width / 2, cy + dy * len + ny * width / 2],
+    [cx - dx * len + nx * width / 2, cy - dy * len + ny * width / 2]
+  ];
+  return `<polygon points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}"/>`;
+}
+function quarter(x, y, cs, corner) {
+  const pts = [[x, y], [x + cs, y], [x + cs, y + cs], [x, y + cs]];
+  const [cx, cy] = pts[corner];
+  const a = pts[(corner + 1) % 4], b = pts[(corner + 3) % 4];
+  return `<path d="M${f(cx)},${f(cy)} L${f(b[0])},${f(b[1])} A${f(cs)},${f(cs)} 0 0 0 ${f(a[0])},${f(a[1])} Z"/>`;
+}
+function arcSector(cx, cy, rIn, rOut, a0, a1) {
+  const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+  const x0 = cx + rOut * Math.cos(a0), y0 = cy + rOut * Math.sin(a0);
+  const x1 = cx + rOut * Math.cos(a1), y1 = cy + rOut * Math.sin(a1);
+  const x2 = cx + rIn * Math.cos(a1), y2 = cy + rIn * Math.sin(a1);
+  const x3 = cx + rIn * Math.cos(a0), y3 = cy + rIn * Math.sin(a0);
+  return `<path d="M${f(x0)},${f(y0)} A${f(rOut)},${f(rOut)} 0 ${large} 1 ${f(x1)},${f(y1)} L${f(x2)},${f(y2)} A${f(rIn)},${f(rIn)} 0 ${large} 0 ${f(x3)},${f(y3)} Z"/>`;
+}
+function crosshair(x, y, arm, sw) {
+  return [
+    { k: "l30", d: `<line x1="${f(x - arm)}" y1="${f(y)}" x2="${f(x + arm)}" y2="${f(y)}" stroke-width="${f(sw)}"/>` },
+    { k: "l30", d: `<line x1="${f(x)}" y1="${f(y - arm)}" x2="${f(x)}" y2="${f(y + arm)}" stroke-width="${f(sw)}"/>` }
+  ];
+}
+function arcCorner(W, H, r) {
+  const S = Math.min(W, H);
+  const wide = W / H > 1.5;
+  const R = Math.sqrt((wide ? 0.72 : 0.88) * W * H / Math.PI);
+  const cx = W * 1, cy = H * 1.02;
+  const gap = S * 0.022;
+  const bandW = S * (wide ? 0.068 : 0.072);
+  const rIn = R + gap;
+  const rOut = rIn + bandW;
+  const aStart = 182 * Math.PI / 180;
+  const aMid = (226 + r() * 14) * Math.PI / 180;
+  const out = [
+    { k: "30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R)}"/>` },
+    { k: "30", d: arcSector(cx, cy, rIn, rOut, aStart, aMid) }
+  ];
+  for (let i = 1; i <= 2; i++) {
+    out.push({ k: "l30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rOut + i * S * 0.032)}" fill="none" stroke-width="${f(S * 32e-4)}"/>` });
+  }
+  const tickA = 242 * Math.PI / 180;
+  out.push({
+    k: "l30",
+    d: `<line x1="${f(cx + (rOut + S * 0.01) * Math.cos(tickA))}" y1="${f(cy + (rOut + S * 0.01) * Math.sin(tickA))}" x2="${f(cx + (rOut + S * 0.11) * Math.cos(tickA))}" y2="${f(cy + (rOut + S * 0.11) * Math.sin(tickA))}" stroke-width="${f(S * 32e-4)}"/>`
+  });
+  const sDeg = wide ? 204 + r() * 16 : 234 + r() * 18;
+  const sa = sDeg * Math.PI / 180;
+  const sr = S * (wide ? 0.072 : 0.078);
+  const orbitR = rIn + bandW * 0.55;
+  out.push({ k: "10", d: `<circle cx="${f(cx + orbitR * Math.cos(sa))}" cy="${f(cy + orbitR * Math.sin(sa))}" r="${f(sr)}"/>` });
+  return out;
+}
+function slantCorner(W, H, r) {
+  const S = Math.min(W, H);
+  const wide = W / H > 1.5;
+  const diag = Math.hypot(W, H);
+  const theta = -(27 + r() * 6) * Math.PI / 180;
+  const dx = Math.cos(theta), dy = Math.sin(theta);
+  const nx = -dy, ny = dx;
+  const bMain = (wide ? 0.25 : 0.22) * W * H / diag;
+  const bSub = bMain * 0.44;
+  const slit = Math.max(6, S * 0.026);
+  const px = W * (wide ? 0.82 : 0.8);
+  const py = H * (wide ? 0.84 : 0.82);
+  const makeBlade = (offset, width, lenNeg, lenPos) => {
+    const cx = px + nx * offset, cy = py + ny * offset;
+    const pts = [
+      [cx - dx * lenNeg - nx * width / 2, cy - dy * lenNeg - ny * width / 2],
+      [cx + dx * lenPos - nx * width / 2, cy + dy * lenPos - ny * width / 2],
+      [cx + dx * lenPos + nx * width / 2, cy + dy * lenPos + ny * width / 2],
+      [cx - dx * lenNeg + nx * width / 2, cy - dy * lenNeg + ny * width / 2]
+    ];
+    return `<polygon points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}"/>`;
+  };
+  const offSub = -(bMain / 2 + slit + bSub / 2);
+  const offSpark = -(bMain / 2 + slit + bSub + slit * 0.85 + bSub * 0.36);
+  const out = [
+    { k: "30", d: makeBlade(0, bMain, diag * 0.65, diag * 0.9) },
+    { k: "30", d: makeBlade(offSub, bSub, diag * 0.36, diag * 0.85) },
+    // Crisp 10% kinetic parallelogram locked cleanly into the step notch
+    { k: "10", d: makeBlade(offSpark, bSub * 0.72, diag * 0.14, diag * 0.16) }
+  ];
+  for (let i = 1; i <= 2; i++) {
+    out.push({
+      k: "l30",
+      d: band(px, py, theta, diag * 1.4, Math.max(1.1, S * 3e-3), offSub - bSub / 2 - slit * (1.2 + i * 1.35))
+    });
+  }
+  return out;
+}
+function bandsCorner(W, H, r) {
+  const S = Math.min(W, H);
+  const wide = W / H > 1.5;
+  const baseW = W * (wide ? 0.48 : 0.56);
+  const h1 = H * (wide ? 0.15 : 0.115);
+  const h2 = h1 * 0.82;
+  const h3 = h1 * 0.66;
+  const gap = Math.max(6, S * 0.022);
+  const y1 = H - h1;
+  const y2 = y1 - gap - h2;
+  const y3 = y2 - gap - h3;
+  const w1 = baseW;
+  const w2 = baseW * (0.78 + r() * 0.05);
+  const w3 = baseW * (0.52 + r() * 0.05);
+  const archBar = (x, y, w, h, rad) => {
+    const rr = Math.min(rad, h, w * 0.5);
+    return `<path d="M${f(x)},${f(y + rr)} A${f(rr)},${f(rr)} 0 0 1 ${f(x + rr)},${f(y)} H${f(x + w + 2)} V${f(y + h + 2)} H${f(x)} Z"/>`;
+  };
+  const out = [
+    { k: "30", d: archBar(W - w1, y1, w1, h1, h1 * 0.88) },
+    { k: "30", d: archBar(W - w2, y2, w2, h2, h2 * 0.88) },
+    { k: "30", d: archBar(W - w3, y3, w3, h3, h3 * 0.88) }
+  ];
+  out.push({ k: "l30", d: `<line x1="${f(W - w1 - S * 0.12)}" y1="${f(y1)}" x2="${f(W)}" y2="${f(y1)}" stroke-width="${f(S * 32e-4)}"/>` });
+  out.push({ k: "l30", d: `<line x1="${f(W - w2 - S * 0.1)}" y1="${f(y2)}" x2="${f(W)}" y2="${f(y2)}" stroke-width="${f(S * 32e-4)}"/>` });
+  out.push({ k: "l30", d: `<line x1="${f(W - w2)}" y1="${f(y3 - S * 0.06)}" x2="${f(W - w2)}" y2="${f(H)}" stroke-width="${f(S * 3e-3)}"/>` });
+  const ks = h2 * 0.92;
+  const kx = W - w3 - gap - ks;
+  const ky = y2 - gap - ks;
+  out.push({ k: "10", d: `<rect x="${f(kx)}" y="${f(ky)}" width="${f(ks)}" height="${f(ks)}" rx="${f(ks * 0.5)}"/>` });
+  return out;
+}
+function truchetCorner(W, H, r) {
+  const S = Math.min(W, H);
+  const wide = W / H > 1.5;
+  const cs = S / (wide ? 3.1 : 4);
+  const cols = Math.ceil(W * (wide ? 0.46 : 0.54) / cs);
+  const rows = Math.ceil(H * (wide ? 0.5 : 0.44) / cs);
+  const maxSum = Math.min(cols, rows) + (wide ? 0.1 : 0.25);
+  const cells = [];
+  for (let c = 0; c < cols; c++) {
+    for (let rr = 0; rr < rows; rr++) {
+      if (c + rr > maxSum) continue;
+      cells.push([W - (c + 1) * cs, H - (rr + 1) * cs, c, rr]);
+    }
+  }
+  const spark = Math.min(cells.length - 1, Math.max(0, Math.floor(cells.length * (0.22 + r() * 0.24))));
+  const out = [];
+  for (let c = 1; c <= Math.min(cols, 3); c++) {
+    const lx = W - c * cs;
+    out.push({ k: "l30", d: `<line x1="${f(lx)}" y1="${f(H - rows * cs * 0.85)}" x2="${f(lx)}" y2="${f(H)}" stroke-width="${f(S * 28e-4)}"/>` });
+  }
+  for (let rr = 1; rr <= Math.min(rows, 3); rr++) {
+    const ly = H - rr * cs;
+    out.push({ k: "l30", d: `<line x1="${f(W - cols * cs * 0.85)}" y1="${f(ly)}" x2="${f(W)}" y2="${f(ly)}" stroke-width="${f(S * 28e-4)}"/>` });
+  }
+  cells.forEach(([x, y], i) => {
+    out.push({ k: i === spark ? "10" : "30", d: quarter(x, y, cs, Math.floor(r() * 4)) });
+  });
+  return out;
+}
+function prismCorner(W, H, r) {
+  const S = Math.min(W, H);
+  const wide = W / H > 1.5;
+  const shift = (r() - 0.5) * 0.04;
+  const split = Math.max(6, S * 0.024);
+  const vX = W * ((wide ? 0.58 : 0.52) + shift);
+  const vY = H * ((wide ? 0.44 : 0.56) - shift);
+  const topY = H * (wide ? 0.14 : 0.3);
+  const leftX = W * (wide ? 0.42 : 0.3);
+  const midX = W * (wide ? 0.72 : 0.66);
+  const out = [
+    { k: "30", d: `<polygon points="${f(W + 2)},${f(H + 2)} ${f(W + 2)},${f(vY + split)} ${f(midX + split)},${f(vY + split * 0.4)} ${f(leftX + split)},${f(H + 2)}"/>` },
+    { k: "30", d: `<polygon points="${f(W + 2)},${f(topY)} ${f(W + 2)},${f(vY - split * 0.5)} ${f(vX)},${f(vY - split * 0.5)} ${f(midX)},${f(topY + (vY - topY) * 0.36)}"/>` }
+  ];
+  const sw = S * 32e-4;
+  out.push({ k: "l30", d: `<polyline points="${f(W)},${f(topY - S * 0.055)} ${f(vX - S * 0.065)},${f(vY - S * 0.04)} ${f(leftX - S * 0.05)},${f(H)}" fill="none" stroke-width="${f(sw)}"/>` });
+  out.push({ k: "l30", d: `<line x1="${f(vX - S * 0.12)}" y1="${f(vY - split * 0.5)}" x2="${f(W)}" y2="${f(vY - split * 0.5)}" stroke-width="${f(sw)}"/>` });
+  out.push({ k: "l30", d: `<line x1="${f(midX)}" y1="${f(topY - S * 0.09)}" x2="${f(midX)}" y2="${f(H)}" stroke-width="${f(sw)}"/>` });
+  const dR = S * (wide ? 0.088 : 0.092);
+  const dx = vX - dR * 0.15;
+  const dy = vY + dR * 0.15;
+  out.push({
+    k: "10",
+    d: `<polygon points="${f(dx)},${f(dy - dR)} ${f(dx + dR * 0.85)},${f(dy)} ${f(dx)},${f(dy + dR)} ${f(dx - dR * 0.85)},${f(dy)}"/>`
+  });
+  return out;
+}
+function gridCorner(W, H, r) {
+  const S = Math.min(W, H);
+  const wide = W / H > 1.5;
+  const cell = S * (wide ? 0.21 : 0.185);
+  const gap = Math.max(4, S * 0.016);
+  const step = cell + gap;
+  const gx = (col) => W - (col + 1) * cell - col * gap;
+  const gy = (row) => H - (row + 1) * cell - row * gap;
+  const variant = r() > 0.5;
+  const out = [
+    // Solid 2×1 corner anchor
+    { k: "30", d: `<rect x="${f(gx(1))}" y="${f(gy(0))}" width="${f(cell * 2 + gap + 2)}" height="${f(cell + 2)}"/>` },
+    // Tall right vertical column module
+    { k: "30", d: `<rect x="${f(gx(0))}" y="${f(gy(2))}" width="${f(cell + 2)}" height="${f(cell * 2 + gap)}"/>` },
+    // Stepped mid-left sculpted quarter-circle tile (bridges Swiss grid + geometric warmth!)
+    { k: "30", d: quarter(gx(2), gy(0), cell, 2) },
+    // Mid architectural module
+    { k: "30", d: variant ? quarter(gx(1), gy(1), cell, 1) : `<rect x="${f(gx(1))}" y="${f(gy(1))}" width="${f(cell)}" height="${f(cell)}"/>` }
+  ];
+  const sw = S * 3e-3;
+  const leftLineX = gx(2);
+  const topLineY = gy(2);
+  out.push({ k: "l30", d: `<line x1="${f(leftLineX)}" y1="${f(topLineY - cell * 0.45)}" x2="${f(leftLineX)}" y2="${f(H)}" stroke-width="${f(sw)}"/>` });
+  out.push({ k: "l30", d: `<line x1="${f(gx(1))}" y1="${f(topLineY - cell * 0.25)}" x2="${f(gx(1))}" y2="${f(H)}" stroke-width="${f(sw)}"/>` });
+  out.push({ k: "l30", d: `<line x1="${f(leftLineX - cell * 0.45)}" y1="${f(gy(1))}" x2="${f(W)}" y2="${f(gy(1))}" stroke-width="${f(sw)}"/>` });
+  out.push({ k: "l30", d: `<line x1="${f(leftLineX - cell * 0.25)}" y1="${f(topLineY)}" x2="${f(W)}" y2="${f(topLineY)}" stroke-width="${f(sw)}"/>` });
+  out.push(...crosshair(leftLineX, topLineY, S * 0.022, sw * 1.2));
+  out.push(...crosshair(gx(1), topLineY, S * 0.022, sw * 1.2));
+  const spCol = variant ? 1 : 2;
+  const spRow = variant ? 2 : 1;
+  out.push({ k: "10", d: `<rect x="${f(gx(spCol))}" y="${f(gy(spRow))}" width="${f(cell * 0.72)}" height="${f(cell * 0.72)}"/>` });
+  return out;
+}
+function arcEmblem(x, y, s, r) {
+  const cx = x + s * 0.5, cy = y + s * 0.5;
+  const a0 = (-145 + r() * 20) * Math.PI / 180;
+  const a1 = a0 + 120 * Math.PI / 180;
+  const sa = (-42 + r() * 20) * Math.PI / 180;
+  return [
+    { k: "30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(s * 0.33)}"/>` },
+    { k: "30", d: arcSector(cx, cy, s * 0.365, s * 0.415, a0, a1) },
+    { k: "l30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(s * 0.45)}" fill="none" stroke-width="${f(s * 42e-4)}"/>` },
+    { k: "l30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(s * 0.485)}" fill="none" stroke-width="${f(s * 32e-4)}"/>` },
+    { k: "10", d: `<circle cx="${f(cx + s * 0.425 * Math.cos(sa))}" cy="${f(cy + s * 0.425 * Math.sin(sa))}" r="${f(s * 0.072)}"/>` }
+  ];
+}
+function slantEmblem(x, y, s, r) {
+  const theta = -(26 + r() * 6) * Math.PI / 180;
+  const b = s * 0.36, px = x + s / 2, py = y + s / 2;
+  const sub = s * 0.085, slit = s * 0.032;
+  return [
+    { k: "30", d: band(px, py, theta, s * 0.48, b) },
+    { k: "30", d: band(px, py, theta, s * 0.38, sub, b / 2 + slit + sub / 2) },
+    { k: "10", d: band(px, py, theta, s * 0.24, sub * 0.95, -(b / 2 + slit + sub / 2)) },
+    { k: "l30", d: band(px, py, theta, s * 0.56, Math.max(1, s * 38e-4), -(b / 2 + slit * 2.5 + sub)) },
+    { k: "l30", d: band(px, py, theta, s * 0.56, Math.max(1, s * 38e-4), b / 2 + slit * 2.5 + sub) }
+  ];
+}
+function bandsEmblem(x, y, s, r) {
+  const mainH = s * 0.38, mainW = s * 0.84;
+  const subH = s * 0.1, gap = s * 0.048;
+  const cy = y + s * 0.5;
+  const flip = r() > 0.5;
+  const archW = s * 0.52;
+  const dot = s * 0.11;
+  return [
+    { k: "30", d: `<rect x="${f(x + (s - archW) / 2 - (flip ? s * 0.08 : -s * 0.08))}" y="${f(cy - mainH / 2 - gap - subH)}" width="${f(archW)}" height="${f(subH)}" rx="${f(subH / 2)}"/>` },
+    { k: "30", d: `<rect x="${f(x + (s - mainW) / 2)}" y="${f(cy - mainH / 2)}" width="${f(mainW)}" height="${f(mainH)}" rx="${f(mainH * 0.28)}"/>` },
+    { k: "30", d: `<rect x="${f(x + (s - archW) / 2 + (flip ? s * 0.08 : -s * 0.08))}" y="${f(cy + mainH / 2 + gap)}" width="${f(archW)}" height="${f(subH)}" rx="${f(subH / 2)}"/>` },
+    { k: "l30", d: `<line x1="${f(x + s * 0.04)}" y1="${f(cy)}" x2="${f(x + s * 0.96)}" y2="${f(cy)}" stroke-width="${f(s * 38e-4)}"/>` },
+    { k: "10", d: `<circle cx="${f(x + s * (flip ? 0.78 : 0.22))}" cy="${f(cy - mainH / 2 - gap - subH / 2)}" r="${f(dot / 2)}"/>` }
+  ];
+}
+function truchetEmblem(x, y, s, r) {
+  const cs = s * 0.38;
+  const ox = x + (s - cs * 2) / 2, oy = y + (s - cs * 2) / 2;
+  const pat = [2, 3, 1, 0];
+  const out = [];
+  for (let i = 0; i < 4; i++) {
+    const cx = ox + i % 2 * cs, cy = oy + Math.floor(i / 2) * cs;
+    out.push({ k: "30", d: quarter(cx, cy, cs, pat[i]) });
+  }
+  out.push({ k: "l30", d: `<rect x="${f(ox - s * 0.04)}" y="${f(oy - s * 0.04)}" width="${f(cs * 2 + s * 0.08)}" height="${f(cs * 2 + s * 0.08)}" fill="none" stroke-width="${f(s * 4e-3)}"/>` });
+  const cornerIdx = r() > 0.5 ? 1 : 2;
+  const sx = cornerIdx === 1 ? ox + cs * 1.44 : ox + cs * 0.08;
+  const sy = cornerIdx === 1 ? oy + cs * 0.04 : oy + cs * 1.44;
+  out.push({ k: "10", d: quarter(sx, sy, cs * 0.52, cornerIdx === 1 ? 1 : 3) });
+  return out;
+}
+function prismEmblem(x, y, s, r) {
+  const cx = x + s * 0.5, cy = y + s * 0.5;
+  const rx = s * 0.42, ry = s * 0.39;
+  const tilt = (r() - 0.5) * s * 0.025;
+  const cut = s * 0.14;
+  const oct = [
+    [cx - cut + tilt, cy - ry],
+    [cx + cut + tilt, cy - ry],
+    [cx + rx, cy - cut],
+    [cx + rx, cy + cut],
+    [cx + cut - tilt, cy + ry],
+    [cx - cut - tilt, cy + ry],
+    [cx - rx, cy + cut],
+    [cx - rx, cy - cut]
+  ].map(([px, py]) => `${f(px)},${f(py)}`).join(" ");
+  const out = [
+    { k: "30", d: `<polygon points="${oct}"/>` },
+    { k: "l30", d: `<polygon points="${f(cx)},${f(cy - ry * 1.18)} ${f(cx + rx * 1.15)},${f(cy)} ${f(cx)},${f(cy + ry * 1.18)} ${f(cx - rx * 1.15)},${f(cy)}" fill="none" stroke-width="${f(s * 4e-3)}"/>` },
+    ...crosshair(cx + rx * 0.85, cy + ry * 0.85, s * 0.04, s * 4e-3),
+    { k: "10", d: `<polygon points="${f(cx + rx * 0.62)},${f(cy - ry * 1.04)} ${f(cx + rx * 1.05)},${f(cy - ry * 0.6)} ${f(cx + rx * 0.62)},${f(cy - ry * 0.24)} ${f(cx + rx * 0.26)},${f(cy - ry * 0.64)}"/>` }
+  ];
+  return out;
+}
+function gridEmblem(x, y, s, r) {
+  const ox = x + s * 0.16, oy = y + s * 0.18;
+  const bw = s * 0.68, bh = s * 0.64;
+  const sq = s * 0.16;
+  const flip = r() > 0.5;
+  const sx = flip ? ox + bw - sq * 0.25 : ox - sq * 0.75;
+  const sy = flip ? oy - sq * 0.75 : oy + bh - sq * 0.25;
+  const brk = s * 0.08;
+  return [
+    { k: "30", d: `<rect x="${f(ox)}" y="${f(oy)}" width="${f(bw)}" height="${f(bh)}"/>` },
+    // Swiss corner architectural registration brackets
+    { k: "30", d: `<rect x="${f(ox - brk - s * 0.03)}" y="${f(oy)}" width="${f(brk)}" height="${f(brk * 2.2)}"/>` },
+    { k: "30", d: `<rect x="${f(ox + bw + s * 0.03)}" y="${f(oy + bh - brk * 2.2)}" width="${f(brk)}" height="${f(brk * 2.2)}"/>` },
+    { k: "l30", d: `<line x1="${f(x + s * 0.04)}" y1="${f(oy + bh * 0.5)}" x2="${f(x + s * 0.96)}" y2="${f(oy + bh * 0.5)}" stroke-width="${f(s * 38e-4)}"/>` },
+    { k: "l30", d: `<line x1="${f(ox + bw * 0.5)}" y1="${f(y + s * 0.04)}" x2="${f(ox + bw * 0.5)}" y2="${f(y + s * 0.96)}" stroke-width="${f(s * 38e-4)}"/>` },
+    ...crosshair(ox - s * 0.06, oy + bh + s * 0.06, s * 0.035, s * 4e-3),
+    { k: "10", d: `<rect x="${f(sx)}" y="${f(sy)}" width="${f(sq)}" height="${f(sq)}"/>` }
+  ];
+}
+var CORNER = {
+  arc: arcCorner,
+  slant: slantCorner,
+  bands: bandsCorner,
+  truchet: truchetCorner,
+  prism: prismCorner,
+  grid: gridCorner
+};
+var EMBLEM = {
+  arc: arcEmblem,
+  slant: slantEmblem,
+  bands: bandsEmblem,
+  truchet: truchetEmblem,
+  prism: prismEmblem,
+  grid: gridEmblem
+};
+var FLIP = {
+  br: "",
+  bl: (W) => `translate(${W} 0) scale(-1 1)`,
+  tr: (W, H) => `translate(0 ${H}) scale(1 -1)`,
+  tl: (W, H) => `translate(${W} ${H}) scale(-1 -1)`
+};
+function motif({ grammar = "arc", w, h, c30, c10, anchor: anchor2 = "br", box = null, seed = 7 }) {
+  const r = rng(seed);
+  let shapes;
+  let transform2 = "";
+  if (anchor2 === "center") {
+    const b = box || { x: (w - Math.min(w, h)) / 2, y: (h - Math.min(w, h)) / 2, s: Math.min(w, h) };
+    shapes = (EMBLEM[grammar] || arcEmblem)(b.x, b.y, b.s, r);
+  } else {
+    shapes = (CORNER[grammar] || arcCorner)(w, h, r);
+    const t = FLIP[anchor2];
+    transform2 = typeof t === "function" ? t(w, h) : "";
+  }
+  const doc = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none"><g${transform2 ? ` transform="${transform2}"` : ""}>${inner}</g></svg>`;
+  const paint = (s) => {
+    if (s.k === "30") return s.d.replace(/^<(\w+)/, `<$1 fill="${c30}"`);
+    if (s.k === "10") return s.d.replace(/^<(\w+)/, `<$1 fill="${c10}"`);
+    return s.d.replace(/^<(\w+)/, `<$1 stroke="${c30}" stroke-opacity="0.28"`);
+  };
+  const only = (k) => shapes.filter((s) => s.k === k).map((s) => s.d.replace(/^<(\w+)/, '<$1 fill="#fff"')).join("");
+  return {
+    svg: doc(shapes.map(paint).join("")),
+    mask30: doc(only("30")),
+    mask10: doc(only("10"))
+  };
+}
+var svgSrc = (svg2) => `data:image/svg+xml;utf8,${encodeURIComponent(svg2)}`;
+
+// ../studio/public/src/system/posters.js
+var POSTER_FONT_FILES = [
+  { id: "barlow", family: "Barlow Condensed", weight: "700", url: "/brand/fonts/BarlowCondensed-Bold.woff2", format: "woff2", inline: true },
+  { id: "syne", family: "Syne", weight: "800", url: "/brand/fonts/Syne-ExtraBold.woff2", format: "woff2", inline: true },
+  { id: "jbmono", family: "JetBrains Mono", weight: "700", url: "/brand/fonts/JetBrainsMono-Bold.woff2", format: "woff2", inline: true },
+  { id: "playfair", family: "Playfair Display", weight: "900", url: "/brand/fonts/PlayfairDisplay-Black.woff2", format: "woff2", inline: true },
+  { id: "smiley", family: "Smiley Sans", weight: "400", url: "/brand/SmileySans-Oblique.woff2", format: "woff2", inline: false },
+  { id: "huangyou", family: "ZCOOL QingKe HuangYou", weight: "400", url: "/brand/fonts/ZCOOLQingKeHuangYou.woff2", format: "woff2", inline: false },
+  { id: "xiaowei", family: "ZCOOL XiaoWei", weight: "400", url: "/brand/fonts/ZCOOLXiaoWei.woff2", format: "woff2", inline: false }
+];
+var POSTER_FONT_FACES_CSS = POSTER_FONT_FILES.map(
+  (f2) => `@font-face{font-family:'${f2.family}';src:url('${f2.url}') format('${f2.format}');font-weight:${f2.weight};font-display:swap;}`
+).join("\n");
+var VOICES = {
+  swiss: {
+    name: "\u9510\u9ED1",
+    display: "'Syne','Noto Sans SC','Source Han Sans SC','Lantinghei SC','Hiragino Sans GB','PingFang SC',sans-serif",
+    weight: 900,
+    numeral: "'Barlow Condensed','DIN Condensed','Helvetica Neue',sans-serif",
+    numWeight: 700,
+    numScale: 1,
+    track: "-0.04em",
+    lh: 1.06,
+    latin: 0.58
+  },
+  night: {
+    name: "\u673A\u80FD",
+    display: "'Barlow Condensed','ZCOOL QingKe HuangYou','DIN Condensed','Noto Sans SC',sans-serif",
+    weight: 700,
+    numeral: "'Barlow Condensed','DIN Condensed',sans-serif",
+    numWeight: 700,
+    numScale: 1,
+    track: "-0.015em",
+    lh: 1.06,
+    latin: 0.44,
+    fontId: "huangyou"
+  },
+  pop: {
+    name: "\u5F97\u610F",
+    display: "'Smiley Sans','Syne','Futura','PingFang SC',sans-serif",
+    weight: 400,
+    numeral: "'Smiley Sans','Barlow Condensed','Futura',sans-serif",
+    numWeight: 400,
+    numScale: 0.88,
+    track: "-0.01em",
+    lh: 1.11,
+    latin: 0.5,
+    fontId: "smiley"
+  },
+  serif: {
+    name: "\u520A\u7269",
+    display: "'Playfair Display','ZCOOL XiaoWei','Source Han Serif SC','Songti SC',serif",
+    weight: 700,
+    numeral: "'Playfair Display','Bodoni 72','Didot',serif",
+    numWeight: 900,
+    numScale: 0.74,
+    track: "-0.015em",
+    lh: 1.14,
+    latin: 0.52,
+    fontId: "xiaowei"
+  },
+  kai: {
+    name: "\u58A8\u97F5",
+    display: "'Playfair Display','LXGW WenKai','Kaiti SC','STKaitiSC-Bold','ZCOOL XiaoWei',serif",
+    weight: 700,
+    numeral: "'Playfair Display','Baskerville','Didot',serif",
+    numWeight: 900,
+    numScale: 0.74,
+    track: "0.01em",
+    lh: 1.16,
+    latin: 0.52,
+    fontId: "xiaowei"
+  },
+  mono: {
+    name: "\u7EC8\u7AEF",
+    display: "'JetBrains Mono','Source Han Mono SC','Noto Sans SC','SF Mono',monospace",
+    weight: 700,
+    numeral: "'JetBrains Mono','SF Mono',monospace",
+    numWeight: 700,
+    numScale: 0.68,
+    track: "-0.03em",
+    lh: 1.1,
+    latin: 0.6
+  }
+};
+var FORMATS = [
+  { id: "story", name: "\u670B\u53CB\u5708 / \u89C6\u9891\u53F7", ratio: "9:16", w: 540, h: 960, scale: 2, out: "1080\xD71920" },
+  { id: "xhs", name: "\u5C0F\u7EA2\u4E66", ratio: "3:4", w: 600, h: 800, scale: 2, out: "1200\xD71600" },
+  { id: "square", name: "\u793E\u7FA4 / \u7FA4\u516C\u544A", ratio: "1:1", w: 600, h: 600, scale: 2, out: "1200\xD71200" },
+  { id: "banner", name: "\u516C\u4F17\u53F7\u5934\u56FE", ratio: "2.35:1", w: 900, h: 383, scale: 2, out: "1800\xD7766" }
+];
+
+// ../studio/public/src/system/offline.js
+function inlinePosterFonts(html, voice, dataUri) {
+  const rules = POSTER_FONT_FACES_CSS.split("\n");
+  const css = POSTER_FONT_FILES.map((font, i) => {
+    if (!font.inline && font.id !== VOICES[voice]?.fontId) return "";
+    const uri = dataUri(font);
+    if (!uri?.startsWith("data:font/woff2;base64,")) throw new Error(`\u7F3A\u5C11\u5B57\u5E93 ${font.family}`);
+    return rules[i].replace(font.url, uri);
+  }).join("\n");
+  return html.replace(POSTER_FONT_FACES_CSS, css);
+}
+
+// ../studio/server/render.mjs
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
 import { spawn } from "node:child_process";
+var MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ttf": "font/ttf",
+  ".woff2": "font/woff2"
+};
+function startEphemeralServer(PUBLIC_DIR2) {
+  return new Promise((resolve, reject) => {
+    const server2 = http.createServer((req, res) => {
+      const url2 = new URL(req.url || "/", "http://127.0.0.1");
+      let reqPath;
+      try {
+        reqPath = url2.pathname === "/" ? "/index.html" : decodeURIComponent(url2.pathname);
+      } catch {
+        res.writeHead(400).end();
+        return;
+      }
+      const safePath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, "");
+      const filePath = path.join(PUBLIC_DIR2, safePath);
+      if (!filePath.startsWith(PUBLIC_DIR2 + path.sep) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        res.writeHead(404);
+        res.end("Not Found");
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      const headers = { "Content-Type": MIME[ext] || "application/octet-stream" };
+      if (ext === ".woff2" || ext === ".ttf") headers["Access-Control-Allow-Origin"] = "*";
+      res.writeHead(200, headers);
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server2.on("error", reject);
+    server2.listen(0, "127.0.0.1", () => {
+      const { port } = server2.address();
+      resolve({ server: server2, baseUrl: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+function renderPng(script, payload) {
+  return new Promise((resolve, reject) => {
+    const proc = spawn(process.platform === "win32" ? "python" : "python3", [script], {
+      stdio: ["pipe", "ignore", "pipe"],
+      timeout: 6e4,
+      killSignal: "SIGKILL"
+    });
+    let error62 = "";
+    proc.on("error", reject);
+    proc.stdin.on("error", reject);
+    proc.stderr.setEncoding("utf8").on("data", (chunk) => {
+      error62 += chunk;
+    });
+    proc.on("close", (code) => {
+      if (code !== 0) reject(new Error(error62.trim() || "PNG \u6E32\u67D3\u5931\u8D25\u6216\u8D85\u65F6"));
+      else resolve();
+    });
+    proc.stdin.end(JSON.stringify(payload));
+  });
+}
+
+// src/server.mjs
+import path3 from "node:path";
+import { spawn as spawn2 } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 // node_modules/zod/v4/classic/external.js
@@ -8135,10 +8693,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path3) {
-  if (!path3)
+function getElementAtPath(obj, path4) {
+  if (!path4)
     return obj;
-  return path3.reduce((acc, key) => acc?.[key], obj);
+  return path4.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -8478,11 +9036,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path3, issues) {
+function prefixIssues(path4, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path3);
+    iss.path.unshift(path4);
     return iss;
   });
 }
@@ -8944,16 +9502,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path3 = []) => {
+  const processError = (error63, path4 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path3, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path4, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else {
-        const fullpath = [...path3, ...issue2.path];
+        const fullpath = [...path4, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -8992,17 +9550,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path3 = []) => {
+  const processError = (error63, path4 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path3, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path4, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else {
-        const fullpath = [...path3, ...issue2.path];
+        const fullpath = [...path4, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -9041,8 +9599,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path3 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path3) {
+  const path4 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path4) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -26180,13 +26738,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path3 = ref.slice(1).split("/").filter(Boolean);
-  if (path3.length === 0) {
+  const path4 = ref.slice(1).split("/").filter(Boolean);
+  if (path4.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path3[0] === defsKey) {
-    const key = path3[1] === void 0 ? void 0 : decodeJSONPointerSegment(path3[1]);
+  if (path4[0] === defsKey) {
+    const key = path4[1] === void 0 ? void 0 : decodeJSONPointerSegment(path4[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -27409,8 +27967,8 @@ function getErrorMap2() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path3, errorMaps, issueData } = params;
-  const fullPath = [...path3, ...issueData.path || []];
+  const { data, path: path4, errorMaps, issueData } = params;
+  const fullPath = [...path4, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -27525,11 +28083,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path3, key) {
+  constructor(parent, value, path4, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path3;
+    this._path = path4;
     this._key = key;
   }
   get path() {
@@ -31080,11 +31638,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path3) {
-  if (path3.length === 0) {
+function getDotPath(path4) {
+  if (path4.length === 0) {
     return "object root";
   }
-  return path3.reduce((acc, seg, index) => {
+  return path4.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -37022,8 +37580,8 @@ function G(B, Q, F, V, q) {
 }
 
 // src/store.mjs
-import fs from "node:fs";
-import path from "node:path";
+import fs2 from "node:fs";
+import path2 from "node:path";
 import crypto from "node:crypto";
 
 // ../studio/public/src/system/color.js
@@ -37487,7 +38045,7 @@ var SCENES = [
     org: "\u706F\u5854\u8BFB\u4E66\u4F1A",
     orgEn: "LIGHTHOUSE",
     logo: LOGO_LIGHT,
-    kit: { c60: "#F5E7FF", c30: "#391935", c10: "#FF8739", grammar: "truchet", voice: "serif", seed: 21 },
+    kit: { c60: "#F5E7FF", c30: "#391935", c10: "#FF8739", grammar: "truchet", voice: "kai", seed: 21 },
     kicker: "\u6162\u8BFB\u591C \xB7 \u7B2C 12 \u591C",
     series: "SLOW READING \xB7 NO.12",
     headline: "\u57CE\u5E02\u662F\n\u88AB\u8BB2\u8FF0\u7684\u8BB0\u5FC6",
@@ -37635,7 +38193,7 @@ var SCENES = [
     org: "SIGNAL \u6280\u672F\u7F16\u8F91\u90E8",
     orgEn: "SIGNAL",
     logo: LOGO_SIGNAL,
-    kit: { c60: "#E3E5EC", c30: "#171923", c10: "#BF1AE2", grammar: "grid", voice: "night", seed: 41 },
+    kit: { c60: "#E3E5EC", c30: "#171923", c10: "#BF1AE2", grammar: "grid", voice: "mono", seed: 41 },
     kicker: "AI \u5DE5\u7A0B\u5468\u62A5 \xB7 \u7B2C 084 \u671F",
     series: "SIGNAL WEEKLY \xB7 #084",
     headline: "\u8FD9\u4E00\u5468\n\u5DE5\u7A0B\u8303\u5F0F\u53D8\u4E86\u4EC0\u4E48",
@@ -37788,265 +38346,12 @@ function createProjectFromTemplate(templateId, id, { keepSampleQr = false } = {}
 }
 var getScene = (id, customScenes = []) => SCENES.find((s) => s.id === id) || customScenes.find((s) => s.id === id) || SCENES[0];
 
-// ../studio/public/src/system/motif.js
-function rng(seed = 7) {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = a + 1831565813 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
+// ../studio/public/src/system/intake.js
+function weekdayFor(year, md) {
+  const [m, d] = String(md).split(".").map(Number);
+  const date5 = new Date(Date.UTC(Number(year), m - 1, d));
+  return date5.getUTCFullYear() === Number(year) && date5.getUTCMonth() === m - 1 && date5.getUTCDate() === d ? "\u5468" + "\u65E5\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D"[date5.getUTCDay()] : "";
 }
-var f = (n) => Math.round(n * 10) / 10;
-function arcCorner(W, H, r) {
-  const S = Math.min(W, H);
-  const wide = W / H > 1.5;
-  const R = Math.sqrt((wide ? 0.84 : 1.04) * W * H / Math.PI);
-  const cx = W * 0.99, cy = H * 1.02;
-  const out = [{ k: "30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R)}"/>` }];
-  for (let i = 1; i <= 2; i++) {
-    out.push({ k: "l30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R + i * S * 0.028)}" fill="none" stroke-width="${f(S * 32e-4)}"/>` });
-  }
-  const deg = wide ? 196 + r() * 20 : 208 + r() * 26;
-  const a = deg * Math.PI / 180;
-  const sr = S * (wide ? 0.075 : 0.082);
-  out.push({ k: "10", d: `<circle cx="${f(cx + R * Math.cos(a))}" cy="${f(cy + R * Math.sin(a))}" r="${f(sr)}"/>` });
-  return out;
-}
-function band(px, py, theta, len, width, offset = 0) {
-  const dx = Math.cos(theta), dy = Math.sin(theta);
-  const nx = -dy, ny = dx;
-  const cx = px + nx * offset, cy = py + ny * offset;
-  const pts = [
-    [cx - dx * len - nx * width / 2, cy - dy * len - ny * width / 2],
-    [cx + dx * len - nx * width / 2, cy + dy * len - ny * width / 2],
-    [cx + dx * len + nx * width / 2, cy + dy * len + ny * width / 2],
-    [cx - dx * len + nx * width / 2, cy - dy * len + ny * width / 2]
-  ];
-  return `<polygon points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}"/>`;
-}
-function slantCorner(W, H, r) {
-  const diag = Math.hypot(W, H);
-  const theta = -(26 + r() * 5) * Math.PI / 180;
-  const b = 0.28 * W * H / diag;
-  const px = W * 0.79, py = H * 0.79;
-  const out = [{ k: "30", d: band(px, py, theta, diag * 1.5, b) }];
-  out.push({ k: "10", d: band(px, py, theta, diag * 1.5, b * 0.14, -(b / 2 + b * 0.09)) });
-  for (let i = 1; i <= 2; i++) {
-    out.push({ k: "l30", d: band(px, py, theta, diag * 1.5, Math.max(1, b * 0.011), b / 2 + i * b * 0.075) });
-  }
-  return out;
-}
-function pill(x, y, w, h) {
-  const rr = h / 2;
-  return `<path d="M${f(x + rr)},${f(y)} H${f(x + w)} V${f(y + h)} H${f(x + rr)} A${f(rr)},${f(rr)} 0 0 1 ${f(x + rr)},${f(y)} Z"/>`;
-}
-function bandsCorner(W, H, r) {
-  const wide = W / H > 1.5;
-  const n = wide ? 5 : 6;
-  const bh = H * (wide ? 0.068 : 0.045);
-  const gap = bh * 0.44;
-  const spark = 1 + Math.floor(r() * Math.max(1, n - 3));
-  const maxFrac = wide ? 0.5 : 0.54;
-  const stepFrac = wide ? 0.06 : 0.055;
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const y = H - H * 0.045 - (i + 1) * bh - i * gap;
-    const len = W * (maxFrac - i * stepFrac - r() * 0.025);
-    out.push({ k: i === spark ? "10" : "30", d: pill(W - len, y, len + 2, bh) });
-  }
-  return out;
-}
-function quarter(x, y, cs, corner) {
-  const pts = [[x, y], [x + cs, y], [x + cs, y + cs], [x, y + cs]];
-  const [cx, cy] = pts[corner];
-  const a = pts[(corner + 1) % 4], b = pts[(corner + 3) % 4];
-  return `<path d="M${f(cx)},${f(cy)} L${f(b[0])},${f(b[1])} A${f(cs)},${f(cs)} 0 0 0 ${f(a[0])},${f(a[1])} Z"/>`;
-}
-function truchetCorner(W, H, r) {
-  const S = Math.min(W, H);
-  const wide = W / H > 1.5;
-  const cs = S / (wide ? 3.2 : 4.1);
-  const cols = Math.ceil(W * (wide ? 0.46 : 0.54) / cs);
-  const rows = Math.ceil(H * (wide ? 0.48 : 0.44) / cs);
-  const maxSum = Math.min(cols, rows) + (wide ? 0.1 : 0.25);
-  const cells = [];
-  for (let c = 0; c < cols; c++) {
-    for (let rr = 0; rr < rows; rr++) {
-      if (c + rr > maxSum) continue;
-      cells.push([W - (c + 1) * cs, H - (rr + 1) * cs]);
-    }
-  }
-  const spark = Math.min(cells.length - 1, Math.max(0, Math.floor(cells.length * (0.2 + r() * 0.25))));
-  return cells.map(([x, y], i) => ({ k: i === spark ? "10" : "30", d: quarter(x, y, cs, Math.floor(r() * 4)) }));
-}
-function prismCorner(W, H, r) {
-  const S = Math.min(W, H);
-  const wide = W / H > 1.5;
-  const shift = (r() - 0.5) * 0.04;
-  const apexX = W * ((wide ? 0.56 : 0.48) + shift);
-  const apexY = H * ((wide ? 0.46 : 0.54) - shift);
-  const topY = H * (wide ? 0.24 : 0.34);
-  const botX = W * (wide ? 0.44 : 0.32);
-  const out = [
-    { k: "30", d: `<polygon points="${f(W)},${f(H)} ${f(W)},${f(topY)} ${f(apexX)},${f(apexY)} ${f(botX)},${f(H)}"/>` }
-  ];
-  for (let i = 1; i <= 2; i++) {
-    const d = i * S * 0.026;
-    out.push({
-      k: "l30",
-      d: `<polyline points="${f(W)},${f(topY - d)} ${f(apexX - d * 0.85)},${f(apexY - d * 0.85)} ${f(botX - d)},${f(H)}" fill="none" stroke-width="${f(S * 32e-4)}"/>`
-    });
-  }
-  const tri = S * 0.115;
-  const sx = apexX + (W - apexX) * 0.32;
-  const sy = apexY + (H - apexY) * 0.28;
-  out.push({
-    k: "10",
-    d: `<polygon points="${f(sx)},${f(sy - tri * 0.65)} ${f(sx + tri * 0.72)},${f(sy + tri * 0.45)} ${f(sx - tri * 0.52)},${f(sy + tri * 0.45)}"/>`
-  });
-  return out;
-}
-function gridCorner(W, H, r) {
-  const S = Math.min(W, H);
-  const wide = W / H > 1.5;
-  const w1 = W * ((wide ? 0.44 : 0.52) + r() * 0.05);
-  const h1 = H * ((wide ? 0.38 : 0.32) + r() * 0.04);
-  const w2 = W * ((wide ? 0.26 : 0.3) + r() * 0.04);
-  const h2 = H * ((wide ? 0.58 : 0.48) + r() * 0.05);
-  const gap = S * 0.022;
-  const x1 = W - w1, y1 = H - h1;
-  const x2 = W - w2, y2 = H - h2;
-  const sq = S * 0.125;
-  return [
-    { k: "30", d: `<rect x="${f(x1)}" y="${f(y1)}" width="${f(w1 + 2)}" height="${f(h1 + 2)}"/>` },
-    { k: "30", d: `<rect x="${f(x2)}" y="${f(y2)}" width="${f(w2 + 2)}" height="${f(h2 + 2)}"/>` },
-    { k: "l30", d: `<line x1="${f(x1)}" y1="${f(y2 - S * 0.08)}" x2="${f(x1)}" y2="${f(H)}" stroke-width="${f(S * 3e-3)}"/>` },
-    { k: "l30", d: `<line x1="${f(x1 - S * 0.08)}" y1="${f(y1)}" x2="${f(W)}" y2="${f(y1)}" stroke-width="${f(S * 3e-3)}"/>` },
-    { k: "10", d: `<rect x="${f(x2 - sq - gap)}" y="${f(y1 - sq - gap)}" width="${f(sq)}" height="${f(sq)}"/>` }
-  ];
-}
-function arcEmblem(x, y, s, r) {
-  const cx = x + s * 0.5, cy = y + s * 0.5;
-  const a = (-56 + r() * 18) * Math.PI / 180;
-  return [
-    { k: "30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(s * 0.35)}"/>` },
-    { k: "l30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(s * 0.43)}" fill="none" stroke-width="${f(s * 45e-4)}"/>` },
-    { k: "l30", d: `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(s * 0.47)}" fill="none" stroke-width="${f(s * 35e-4)}"/>` },
-    { k: "10", d: `<circle cx="${f(cx + s * 0.42 * Math.cos(a))}" cy="${f(cy + s * 0.42 * Math.sin(a))}" r="${f(s * 0.078)}"/>` }
-  ];
-}
-function slantEmblem(x, y, s, r) {
-  const theta = -(26 + r() * 6) * Math.PI / 180;
-  const b = s * 0.36, px = x + s / 2, py = y + s / 2;
-  const out = [{ k: "30", d: band(px, py, theta, s, b) }];
-  out.push({ k: "10", d: band(px, py, theta, s, b * 0.14, -(b / 2 + b * 0.14 + b * 0.07)) });
-  for (let i = 1; i <= 2; i++) out.push({ k: "l30", d: band(px, py, theta, s, Math.max(1, s * 35e-4), b / 2 + i * b * 0.1) });
-  return out;
-}
-function bandsEmblem(x, y, s, r) {
-  const mainH = s * 0.38, mainW = s * 0.88;
-  const subH = s * 0.092, gap = s * 0.055;
-  const cy = y + s * 0.5;
-  const sparkTop = r() > 0.5;
-  const topW = s * 0.54, botW = s * 0.6;
-  const sparkW = s * 0.34;
-  return [
-    { k: sparkTop ? "10" : "30", d: `<rect x="${f(x + (s - (sparkTop ? sparkW : topW)) / 2 + (sparkTop ? s * 0.12 : 0))}" y="${f(cy - mainH / 2 - gap - subH)}" width="${f(sparkTop ? sparkW : topW)}" height="${f(subH)}" rx="${f(subH / 2)}"/>` },
-    { k: "30", d: `<rect x="${f(x + (s - mainW) / 2)}" y="${f(cy - mainH / 2)}" width="${f(mainW)}" height="${f(mainH)}" rx="${f(mainH / 2)}"/>` },
-    { k: sparkTop ? "30" : "10", d: `<rect x="${f(x + (s - (sparkTop ? botW : sparkW)) / 2 + (sparkTop ? 0 : -s * 0.12))}" y="${f(cy + mainH / 2 + gap)}" width="${f(sparkTop ? botW : sparkW)}" height="${f(subH)}" rx="${f(subH / 2)}"/>` }
-  ];
-}
-function truchetEmblem(x, y, s, r) {
-  const cs = s * 0.38;
-  const ox = x + (s - cs * 2) / 2, oy = y + (s - cs * 2) / 2;
-  const pat = [2, 3, 1, 0];
-  const out = [];
-  for (let i = 0; i < 4; i++) {
-    const cx = ox + i % 2 * cs, cy = oy + Math.floor(i / 2) * cs;
-    out.push({ k: "30", d: quarter(cx, cy, cs, pat[i]) });
-  }
-  out.push({ k: "l30", d: `<rect x="${f(ox - s * 0.04)}" y="${f(oy - s * 0.04)}" width="${f(cs * 2 + s * 0.08)}" height="${f(cs * 2 + s * 0.08)}" fill="none" stroke-width="${f(s * 4e-3)}"/>` });
-  const cornerIdx = r() > 0.5 ? 1 : 2;
-  const sx = cornerIdx === 1 ? ox + cs * 1.44 : ox + cs * 0.08;
-  const sy = cornerIdx === 1 ? oy + cs * 0.04 : oy + cs * 1.44;
-  out.push({ k: "10", d: quarter(sx, sy, cs * 0.52, cornerIdx === 1 ? 1 : 3) });
-  return out;
-}
-function prismEmblem(x, y, s, r) {
-  const cx = x + s * 0.5, cy = y + s * 0.5;
-  const rx = s * 0.45, ry = s * 0.41;
-  const tilt = (r() - 0.5) * s * 0.03;
-  return [
-    { k: "30", d: `<polygon points="${f(cx + tilt)},${f(cy - ry)} ${f(cx + rx)},${f(cy + tilt * 0.4)} ${f(cx - tilt)},${f(cy + ry)} ${f(cx - rx)},${f(cy - tilt * 0.4)}"/>` },
-    { k: "l30", d: `<polygon points="${f(cx + tilt)},${f(cy - ry * 1.15)} ${f(cx + rx * 1.13)},${f(cy + tilt * 0.4)} ${f(cx - tilt)},${f(cy + ry * 1.15)} ${f(cx - rx * 1.13)},${f(cy - tilt * 0.4)}" fill="none" stroke-width="${f(s * 4e-3)}"/>` },
-    { k: "10", d: `<polygon points="${f(cx + rx * 0.62)},${f(cy - ry * 0.98)} ${f(cx + rx * 1.06)},${f(cy - ry * 0.52)} ${f(cx + rx * 0.56)},${f(cy - ry * 0.48)}"/>` }
-  ];
-}
-function gridEmblem(x, y, s, r) {
-  const ox = x + s * 0.14, oy = y + s * 0.17;
-  const bw = s * 0.68, bh = s * 0.64;
-  const sq = s * 0.18;
-  const flip = r() > 0.5;
-  const sx = flip ? ox + bw - sq * 0.5 : ox - sq * 0.5;
-  const sy = flip ? oy - sq * 0.5 : oy + bh - sq * 0.5;
-  return [
-    { k: "30", d: `<rect x="${f(ox)}" y="${f(oy)}" width="${f(bw)}" height="${f(bh)}"/>` },
-    { k: "l30", d: `<line x1="${f(x + s * 0.06)}" y1="${f(oy + bh * 0.5)}" x2="${f(x + s * 0.94)}" y2="${f(oy + bh * 0.5)}" stroke-width="${f(s * 38e-4)}"/>` },
-    { k: "l30", d: `<line x1="${f(ox + bw * 0.5)}" y1="${f(y + s * 0.06)}" x2="${f(ox + bw * 0.5)}" y2="${f(y + s * 0.94)}" stroke-width="${f(s * 38e-4)}"/>` },
-    { k: "10", d: `<rect x="${f(sx)}" y="${f(sy)}" width="${f(sq)}" height="${f(sq)}"/>` }
-  ];
-}
-var CORNER = {
-  arc: arcCorner,
-  slant: slantCorner,
-  bands: bandsCorner,
-  truchet: truchetCorner,
-  prism: prismCorner,
-  grid: gridCorner
-};
-var EMBLEM = {
-  arc: arcEmblem,
-  slant: slantEmblem,
-  bands: bandsEmblem,
-  truchet: truchetEmblem,
-  prism: prismEmblem,
-  grid: gridEmblem
-};
-var FLIP = {
-  br: "",
-  bl: (W) => `translate(${W} 0) scale(-1 1)`,
-  tr: (W, H) => `translate(0 ${H}) scale(1 -1)`,
-  tl: (W, H) => `translate(${W} ${H}) scale(-1 -1)`
-};
-function motif({ grammar = "arc", w, h, c30, c10, anchor: anchor2 = "br", box = null, seed = 7 }) {
-  const r = rng(seed);
-  let shapes;
-  let transform2 = "";
-  if (anchor2 === "center") {
-    const b = box || { x: (w - Math.min(w, h)) / 2, y: (h - Math.min(w, h)) / 2, s: Math.min(w, h) };
-    shapes = (EMBLEM[grammar] || arcEmblem)(b.x, b.y, b.s, r);
-  } else {
-    shapes = (CORNER[grammar] || arcCorner)(w, h, r);
-    const t = FLIP[anchor2];
-    transform2 = typeof t === "function" ? t(w, h) : "";
-  }
-  const doc = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none"><g${transform2 ? ` transform="${transform2}"` : ""}>${inner}</g></svg>`;
-  const paint = (s) => {
-    if (s.k === "30") return s.d.replace(/^<(\w+)/, `<$1 fill="${c30}"`);
-    if (s.k === "10") return s.d.replace(/^<(\w+)/, `<$1 fill="${c10}"`);
-    return s.d.replace(/^<(\w+)/, `<$1 stroke="${c30}" stroke-opacity="0.28"`);
-  };
-  const only = (k) => shapes.filter((s) => s.k === k).map((s) => s.d.replace(/^<(\w+)/, '<$1 fill="#fff"')).join("");
-  return {
-    svg: doc(shapes.map(paint).join("")),
-    mask30: doc(only("30")),
-    mask10: doc(only("10"))
-  };
-}
-var svgSrc = (svg2) => `data:image/svg+xml;utf8,${encodeURIComponent(svg2)}`;
 
 // ../studio/public/src/system/article.js
 var esc2 = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -38205,12 +38510,16 @@ function computePublishAudit(scene, blocks, plainChars, missingImgs, hasCtaBlock
     if (b.t === "p") {
       const len = String(b.x || "").replace(/\s|\*\*|==|`/g, "").length;
       if (len > 170) {
-        warnings.push({ level: "warn", blockIdx: idx, text: `\u7B2C ${idx + 1} \u5757\u6BB5\u843D\u5171 ${len} \u5B57\uFF08\u624B\u673A\u7EA6 ${Math.ceil(len / 19)} \u884C\uFF09\uFF0C\u5EFA\u8BAE\u62C6\u4E3A\u4E24\u6BB5\u63D0\u5347\u53EF\u8BFB\u6027` });
+        warnings.push({ level: "warn", fix: "split", blockIdx: idx, text: `\u7B2C ${idx + 1} \u5757\u6BB5\u843D\u5171 ${len} \u5B57\uFF08\u624B\u673A\u7EA6 ${Math.ceil(len / 19)} \u884C\uFF09\uFF0C\u5EFA\u8BAE\u62C6\u4E3A\u4E24\u6BB5\u63D0\u5347\u53EF\u8BFB\u6027` });
       }
     }
   });
   if (missingImgs > 0) {
-    warnings.push({ level: "error", text: `\u6709 ${missingImgs} \u5904\u914D\u56FE\u5C1A\u672A\u4E0A\u4F20\uFF0C\u590D\u5236\u6216\u5BFC\u51FA\u524D\u8BF7\u8865\u5145\u56FE\u7247\u6216\u5220\u9664\u7A7A\u56FE\u5757` });
+    blocks.forEach((b, blockIdx) => {
+      if (b.t === "image" && !b.src || b.t === "gallery" && b.items.some((i) => !i.src)) {
+        warnings.push({ level: "error", fix: "image", blockIdx, text: `\u7B2C ${blockIdx + 1} \u5757\u6709\u914D\u56FE\u5C1A\u672A\u4E0A\u4F20` });
+      }
+    });
   }
   if (hasCtaBlock && ctaType !== "none" && (ctaType === "signup" || ctaType === "group") && !scene.qr) {
     warnings.push({ level: "warn", text: `\u5F53\u524D\u5305\u542B\u300C${getCtaBadgeLabel(ctaType)}\u300D\u6A21\u5757\u4F46\u672A\u4E0A\u4F20\u4E8C\u7EF4\u7801\uFF0C\u5C06\u4EC5\u663E\u793A\u6587\u5B57\u5F15\u5BFC` });
@@ -38220,16 +38529,10 @@ function computePublishAudit(scene, blocks, plainChars, missingImgs, hasCtaBlock
   } else if (scene.title.trim().length > 42) {
     warnings.push({ level: "warn", text: `\u6587\u7AE0\u6807\u9898 ${scene.title.trim().length} \u5B57\uFF0C\u8BA2\u9605\u6D88\u606F\u6D41\u53EF\u80FD\u4F1A\u622A\u65AD\u540E\u534A\u53E5` });
   }
-  const mdMatch = /^(\d{1,2})\.(\d{1,2})$/.exec(String(scene.date?.md || "").trim());
-  const yNum = Number(scene.date?.y);
-  const wdMap = ["\u5468\u65E5", "\u5468\u4E00", "\u5468\u4E8C", "\u5468\u4E09", "\u5468\u56DB", "\u5468\u4E94", "\u5468\u516D"];
-  if (mdMatch && Number.isFinite(yNum) && yNum >= 2020 && yNum <= 2035 && scene.date?.weekday) {
-    const dt = new Date(yNum, Number(mdMatch[1]) - 1, Number(mdMatch[2]));
-    const realWd = wdMap[dt.getDay()];
-    const givenWd = String(scene.date.weekday).trim();
-    if (wdMap.includes(givenWd) && givenWd !== realWd) {
-      warnings.push({ level: "warn", text: `\u65E5\u671F ${yNum}.${scene.date.md} \u5B9E\u9645\u4E3A${realWd}\uFF0C\u4F46\u5F53\u524D\u586B\u5199\u4E3A\u300C${givenWd}\u300D` });
-    }
+  const realWd = weekdayFor(scene.date?.y, scene.date?.md);
+  const givenWd = String(scene.date?.weekday || "").trim().replace(/^星期/, "\u5468").replace("\u5468\u5929", "\u5468\u65E5");
+  if (realWd && givenWd && givenWd !== realWd) {
+    warnings.push({ level: "warn", fix: "weekday", weekday: realWd, text: `\u65E5\u671F ${scene.date.y}.${scene.date.md} \u5B9E\u9645\u4E3A${realWd}\uFF0C\u4F46\u5F53\u524D\u586B\u5199\u4E3A\u300C${givenWd}\u300D` });
   }
   const bodyPhotoCount = blocks.reduce((acc, b) => {
     if (b.t === "image" && b.src) return acc + 1;
@@ -38258,6 +38561,10 @@ function compileArticle(scene, t, kit, opts = {}) {
   const h2 = [];
   let missingImgs = 0;
   const trackImg = (src, label, kind = "asset") => {
+    if (forExport && /^data:image\/svg\+xml/i.test(src)) {
+      missingImgs++;
+      return "";
+    }
     if (src) images.push({ src, label, kind });
     return src;
   };
@@ -38267,7 +38574,7 @@ function compileArticle(scene, t, kit, opts = {}) {
     return forExport ? padded : `<div class="blk" data-blk="${idx}" data-type="${type}">${padded}</div>`;
   };
   const stripSvg = buildOpeningStripSvg(t, kit, styleId);
-  const stripSrc = opts.stripImg || svgSrc(stripSvg);
+  const stripSrc = opts.stripImg || (forExport ? "" : svgSrc(stripSvg));
   const logoColor = getOpeningLogoColor(styleId, t);
   const logoHtml = opts.logoImg ? `<img src="${esc2(trackImg(opts.logoImg, "\u54C1\u724CLogo", "logo"))}" alt="${esc2(scene.org)}" style="display:block;max-height:22px;max-width:170px;width:auto;height:auto;" />` : `<p style="margin:0;font-size:13px;font-weight:700;color:${logoColor};">${esc2(scene.org)}</p>`;
   let openingInner = "";
@@ -38765,7 +39072,7 @@ ${footnoteSection}
     ["\u6B63\u6587\u56FE\u7247\u4E0E\u6A21\u5757\u5B8C\u6574\u65E0\u7F3A\u5931", missingImgs === 0]
   ];
   if (forExport) {
-    checks.push(["\u6BCD\u9898\u6761\u4E0E Logo \u5DF2\u8F6C PNG \u4F4D\u56FE", !/data:image\/svg\+xml/i.test(html)]);
+    checks.push(["\u6BCD\u9898\u6761\u4E0E Logo \u5DF2\u8F6C PNG \u4F4D\u56FE", Boolean(stripSrc) && !/data:image\/svg\+xml/i.test(html)]);
   }
   return { html, stripSvg, styleId, images, checks, publishAudit, h2, footnotes, plainText };
 }
@@ -38820,8 +39127,8 @@ function extractSnapshot(scene, variants, typography) {
     articleStyle: normalizeArticleStyle(scene.articleStyle || "feature"),
     ctaType: ["signup", "group", "replay", "archive", "none"].includes(scene.ctaType) ? scene.ctaType : "signup",
     date: {
-      y: String(scene.date?.y || "2027"),
-      md: String(scene.date?.md || "01.01"),
+      y: String(scene.date?.y ?? "2027"),
+      md: String(scene.date?.md ?? "01.01"),
       weekday: String(scene.date?.weekday || ""),
       time: String(scene.date?.time || "")
     },
@@ -38885,6 +39192,8 @@ function diffSnapshots(a, b) {
   if ((a.digest || "") !== (b.digest || "")) push("digest", "\u5206\u4EAB\u6458\u8981", (a.digest || "").slice(0, 28), (b.digest || "").slice(0, 28));
   if ((a.articleStyle || "feature") !== (b.articleStyle || "feature")) push("articleStyle", "\u63A8\u6587\u7248\u5F0F\u6D41\u6D3E", a.articleStyle || "feature", b.articleStyle || "feature");
   if ((a.ctaType || "signup") !== (b.ctaType || "signup")) push("ctaType", "\u884C\u52A8\u5757\u7C7B\u578B", a.ctaType || "signup", b.ctaType || "signup");
+  if (a.label !== b.label) push("label", "\u9879\u76EE\u540D\u79F0", a.label, b.label);
+  if (a.orgEn !== b.orgEn) push("orgEn", "\u673A\u6784\u82F1\u6587\u540D", a.orgEn, b.orgEn);
   if (a.org !== b.org) push("org", "\u4E3B\u529E\u673A\u6784", a.org, b.org);
   const dateA = `${a.date?.y}.${a.date?.md} ${a.date?.weekday} ${a.date?.time}`.trim();
   const dateB = `${b.date?.y}.${b.date?.md} ${b.date?.weekday} ${b.date?.time}`.trim();
@@ -38946,32 +39255,50 @@ function collectPatchKeys(patch = {}) {
 }
 var DuplexStore = class {
   constructor(dataDir, brandDir) {
-    this.dataDir = path.resolve(dataDir);
-    this.brandDir = path.resolve(brandDir);
-    this.projectsDir = path.join(this.dataDir, "projects");
-    this.assetsDir = path.join(this.dataDir, "assets");
-    this.exportsDir = path.join(this.dataDir, "exports");
-    fs.mkdirSync(this.projectsDir, { recursive: true });
-    fs.mkdirSync(this.assetsDir, { recursive: true });
-    fs.mkdirSync(this.exportsDir, { recursive: true });
+    this.dataDir = path2.resolve(dataDir);
+    this.brandDir = path2.resolve(brandDir);
+    this.projectsDir = path2.join(this.dataDir, "projects");
+    this.assetsDir = path2.join(this.dataDir, "assets");
+    this.exportsDir = path2.join(this.dataDir, "exports");
+    fs2.mkdirSync(this.projectsDir, { recursive: true });
+    fs2.mkdirSync(this.assetsDir, { recursive: true });
+    fs2.mkdirSync(this.exportsDir, { recursive: true });
     this._ensureSeeded();
   }
   _projectPath(projectId) {
-    const id = sanitizeId(projectId, "", 60);
-    if (!id) throw new Error("\u9879\u76EE ID \u4E0D\u80FD\u4E3A\u7A7A");
-    const full = path.resolve(this.projectsDir, `${id}.json`);
-    if (!full.startsWith(this.projectsDir + path.sep)) throw new Error("\u975E\u6CD5\u9879\u76EE ID");
+    const id = projectId;
+    if (typeof id !== "string" || !/^[a-z0-9_-]{1,60}$/.test(id)) throw new Error("\u975E\u6CD5\u9879\u76EE ID");
+    const full = path2.resolve(this.projectsDir, `${id}.json`);
+    if (!full.startsWith(this.projectsDir + path2.sep)) throw new Error("\u975E\u6CD5\u9879\u76EE ID");
     return full;
   }
   _writeJsonAtomic(filePath, obj) {
-    const tmp = `${filePath}.tmp.${process.pid}.${crypto.randomBytes(4).toString("hex")}`;
-    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), "utf8");
-    fs.renameSync(tmp, filePath);
+    const lock = filePath + ".lock";
+    const fd = fs2.openSync(lock, "wx");
+    try {
+      const previous = fs2.existsSync(filePath) ? fs2.readFileSync(filePath, "utf8") : null;
+      if (obj._original !== void 0 && previous !== obj._original) throw new Error("\u9879\u76EE\u5DF2\u5728\u53E6\u4E00\u7A97\u53E3\u66F4\u65B0\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D");
+      if (obj._original === void 0 && previous !== null) throw new Error("\u9879\u76EE\u7F16\u53F7\u5DF2\u5B58\u5728");
+      if (previous) {
+        const old = JSON.parse(previous);
+        if (old.draftSeq !== obj.draftSeq) {
+          const changed = diffSnapshots(old.working, obj.working).changedKeys;
+          obj.draftChanges = [...(old.draftChanges || []).slice(-31), { seq: obj.draftSeq, changed }];
+        }
+      }
+      const tmp = `${filePath}.tmp.${process.pid}.${crypto.randomBytes(4).toString("hex")}`;
+      fs2.writeFileSync(tmp, JSON.stringify(obj, null, 2), "utf8");
+      fs2.renameSync(tmp, filePath);
+    } finally {
+      fs2.closeSync(fd);
+      fs2.unlinkSync(lock);
+    }
   }
   _readProjectRaw(projectId) {
     const p = this._projectPath(projectId);
-    if (!fs.existsSync(p)) return null;
-    return JSON.parse(fs.readFileSync(p, "utf8"));
+    if (!fs2.existsSync(p)) return null;
+    const raw = fs2.readFileSync(p, "utf8");
+    return Object.defineProperty(JSON.parse(raw), "_original", { value: raw });
   }
   _ensureSeeded() {
     const valid = this.listProjects();
@@ -39013,20 +39340,20 @@ var DuplexStore = class {
     if (ext === "svg") buf = sanitizeSvgBuffer(buf);
     const hash2 = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
     const fname = `${hash2}.${ext}`;
-    const full = path.join(this.assetsDir, fname);
-    if (!fs.existsSync(full)) fs.writeFileSync(full, buf);
+    const full = path2.join(this.assetsDir, fname);
+    if (!fs2.existsSync(full)) fs2.writeFileSync(full, buf);
     return `asset://${fname}`;
   }
   saveAssetFromFile(filePath) {
-    const abs = path.resolve(String(filePath));
-    if (!fs.existsSync(abs)) throw new Error(`\u627E\u4E0D\u5230\u672C\u5730\u7D20\u6750\u6587\u4EF6\uFF1A${abs}`);
-    const stat = fs.statSync(abs);
+    const abs = path2.resolve(String(filePath));
+    if (!fs2.existsSync(abs)) throw new Error(`\u627E\u4E0D\u5230\u672C\u5730\u7D20\u6750\u6587\u4EF6\uFF1A${abs}`);
+    const stat = fs2.statSync(abs);
     if (!stat.isFile()) throw new Error(`\u7D20\u6750\u8DEF\u5F84\u4E0D\u662F\u666E\u901A\u6587\u4EF6\uFF1A${abs}`);
     if (stat.size > MAX_ASSET_BYTES) throw new Error(`\u56FE\u7247\u6587\u4EF6\u8D85\u8FC7 8 MB \u4E0A\u9650\uFF1A${abs}`);
-    const ext = path.extname(abs).slice(1).toLowerCase();
+    const ext = path2.extname(abs).slice(1).toLowerCase();
     const mime = MIME_BY_EXT[ext];
     if (!mime) throw new Error(`\u4E0D\u652F\u6301\u7684\u56FE\u7247\u683C\u5F0F\uFF1A.${ext}`);
-    const buf = fs.readFileSync(abs);
+    const buf = fs2.readFileSync(abs);
     return this.saveAssetFromDataUri(`data:${mime};base64,${buf.toString("base64")}`);
   }
   resolveAssetToDataUri(ref) {
@@ -39036,19 +39363,20 @@ var DuplexStore = class {
     if (s.startsWith("asset://")) {
       const name = s.slice("asset://".length);
       if (!/^[a-f0-9]{16}\.(png|jpg|jpeg|webp|gif|svg)$/i.test(name)) return "";
-      const full = path.resolve(this.assetsDir, name);
-      if (!full.startsWith(this.assetsDir + path.sep) || !fs.existsSync(full)) return "";
-      const ext = path.extname(full).slice(1).toLowerCase();
+      const full = path2.resolve(this.assetsDir, name);
+      if (!full.startsWith(this.assetsDir + path2.sep) || !fs2.existsSync(full)) return "";
+      const ext = path2.extname(full).slice(1).toLowerCase();
       const mime = MIME_BY_EXT[ext] || "image/png";
-      return `data:${mime};base64,${fs.readFileSync(full).toString("base64")}`;
+      return `data:${mime};base64,${fs2.readFileSync(full).toString("base64")}`;
     }
     if (s.startsWith("/brand/")) {
-      const name = path.basename(s.slice("/brand/".length));
-      const full = path.resolve(this.brandDir, name);
-      if (!full.startsWith(this.brandDir + path.sep) || !fs.existsSync(full)) return "";
-      const ext = path.extname(full).slice(1).toLowerCase();
+      const name = path2.basename(s.slice("/brand/".length));
+      if (!MIME_BY_EXT[path2.extname(name).slice(1).toLowerCase()]) return "";
+      const full = path2.resolve(this.brandDir, name);
+      if (!full.startsWith(this.brandDir + path2.sep) || !fs2.existsSync(full)) return "";
+      const ext = path2.extname(full).slice(1).toLowerCase();
       const mime = MIME_BY_EXT[ext] || "image/png";
-      return `data:${mime};base64,${fs.readFileSync(full).toString("base64")}`;
+      return `data:${mime};base64,${fs2.readFileSync(full).toString("base64")}`;
     }
     return "";
   }
@@ -39095,12 +39423,12 @@ var DuplexStore = class {
     return this._externalizeSnapshotAssets(extractSnapshot(next, next.variants, next.typography));
   }
   listProjects() {
-    if (!fs.existsSync(this.projectsDir)) return [];
-    const files = fs.readdirSync(this.projectsDir).filter((f2) => f2.endsWith(".json"));
+    if (!fs2.existsSync(this.projectsDir)) return [];
+    const files = fs2.readdirSync(this.projectsDir).filter((f2) => f2.endsWith(".json"));
     const list = [];
     for (const f2 of files) {
       try {
-        const proj = JSON.parse(fs.readFileSync(path.join(this.projectsDir, f2), "utf8"));
+        const proj = JSON.parse(fs2.readFileSync(path2.join(this.projectsDir, f2), "utf8"));
         if (!proj?.id || !proj?.working?.kit) continue;
         const cur = proj.working;
         list.push({
@@ -39123,17 +39451,62 @@ var DuplexStore = class {
   }
   /** Strict project lookup: throws if an explicit projectId does not exist. */
   getProject(projectId) {
-    if (projectId !== void 0 && projectId !== null && String(projectId).trim() !== "") {
+    if (projectId !== void 0 && projectId !== null) {
       const found = this._readProjectRaw(String(projectId));
       if (!found) throw new Error(`\u627E\u4E0D\u5230\u9879\u76EE\uFF1A${projectId}\uFF08\u53EF\u8C03\u7528 list_projects \u67E5\u770B\u73B0\u6709\u9879\u76EE\uFF09`);
       return found;
     }
     const all = this.listProjects();
     if (!all.length) {
-      const sc = getScene("zjuai");
-      return this.createProject({ id: `zjuai-${Date.now().toString(36)}`, preset: "zjuai", author: "system", overwrite: true });
+      return this.createProject({ id: "zjuai", preset: "zjuai", author: "system" });
     }
     return this._readProjectRaw(all[0].id);
+  }
+  _checkedProject(id, { expectedHeadRev, expectedDraftSeq } = {}) {
+    const project = this.getProject(id);
+    if (expectedHeadRev != null && expectedHeadRev !== project.headRev || expectedDraftSeq != null && expectedDraftSeq !== project.draftSeq) {
+      throw Object.assign(new Error("\u9879\u76EE\u5DF2\u5728\u53E6\u4E00\u7A97\u53E3\u66F4\u65B0\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D"), { status: 409 });
+    }
+    return project;
+  }
+  renameProject(projectId, newLabel, expected) {
+    const label = String(newLabel ?? "").trim();
+    if (!label || label.length > 32) throw new Error("\u9879\u76EE\u540D\u987B\u4E3A 1\u201332 \u4E2A\u5B57\u7B26");
+    return this.saveWorkingDraft(projectId, { label }, { exactVersion: expected }).project;
+  }
+  duplicateProject(projectId, expected) {
+    const { working, uiPrefs, id } = this._checkedProject(projectId, expected);
+    return this.createProject({
+      ...working,
+      id: id.slice(0, 35) + "-copy",
+      label: working.label.slice(0, 29) + " \u526F\u672C",
+      room: uiPrefs.room,
+      qr: working.qr === "/brand/qr_zjuai.png" ? "" : working.qr,
+      author: "user",
+      note: `\u590D\u5236\u81EA\u300C${working.label}\u300D\u7684\u5F53\u524D\u7A3F`
+    });
+  }
+  deleteProject(projectId, expected) {
+    const file2 = this._projectPath(projectId);
+    const lock = file2 + ".lock";
+    const fd = fs2.openSync(lock, "wx");
+    try {
+      this._checkedProject(projectId, expected);
+      fs2.unlinkSync(file2);
+    } finally {
+      fs2.closeSync(fd);
+      fs2.unlinkSync(lock);
+    }
+    return this.getProject();
+  }
+  discardWorkingDraft(projectId, expected) {
+    const project = this._checkedProject(projectId, expected);
+    project.working = clone2(project.revisions.find((r) => r.rev === project.headRev).snapshot);
+    project.dirty = false;
+    project.draftSeq++;
+    project.updatedAt = nowIso();
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return project;
   }
   getRevisionSnapshot(projectId, rev) {
     const proj = this.getProject(projectId);
@@ -39147,7 +39520,7 @@ var DuplexStore = class {
     const baseId = sanitizeId(input2.id || input2.label || (input2.preset ? input2.preset : `event-${Date.now().toString(36)}`), "event", 40);
     let id = baseId;
     let suffix = 2;
-    while (!input2.overwrite && fs.existsSync(this._projectPath(id))) {
+    while (!input2.overwrite && fs2.existsSync(this._projectPath(id))) {
       id = `${baseId}-${suffix++}`;
       if (suffix > 999) {
         id = `${baseId.slice(0, 30)}-${crypto.randomBytes(4).toString("hex")}`;
@@ -39190,6 +39563,7 @@ var DuplexStore = class {
         }
       ]
     };
+    if (input2.overwrite) Object.defineProperty(project, "_original", { value: this._readProjectRaw(id)?._original });
     this._writeJsonAtomic(this._projectPath(id), project);
     return project;
   }
@@ -39197,8 +39571,8 @@ var DuplexStore = class {
    * Eager draft save with optimistic concurrency & view-pref separation.
    * View-only prefs (`room`, `sel`, `font`, `guide`) never bump `draftSeq` or mark `dirty`.
    */
-  saveWorkingDraft(projectId, patch = {}, { uiPrefs = null, expectedHeadRev = null, expectedDraftSeq = null, mutationId = null, force = false } = {}) {
-    const project = this.getProject(projectId);
+  saveWorkingDraft(projectId, patch = {}, { uiPrefs = null, expectedHeadRev = null, expectedDraftSeq = null, mutationId = null, force = false, exactVersion } = {}) {
+    const project = this._checkedProject(projectId, exactVersion);
     if (mutationId && (project.appliedMutations || []).includes(mutationId)) {
       return { project, conflict: null, deduped: true };
     }
@@ -39219,7 +39593,14 @@ var DuplexStore = class {
         return { project, conflict, deduped: false };
       }
     }
-    if (hasContentPatch && !force && expectedDraftSeq !== null && expectedDraftSeq < project.draftSeq && expectedHeadRev === project.headRev) {
+    if (hasContentPatch && !force && expectedDraftSeq !== null && expectedDraftSeq !== project.draftSeq) {
+      const history = (project.draftChanges || []).filter((entry) => entry.seq > expectedDraftSeq);
+      const complete = history.length === project.draftSeq - expectedDraftSeq;
+      const changedPaths = collectPatchKeys(patch).filter((k) => !complete || history.some((entry) => entry.changed.includes(k)));
+      if (changedPaths.length) {
+        conflict = { code: "REVISION_CONFLICT", actualHeadRev: project.headRev, actualDraftSeq: project.draftSeq, changedPaths };
+        return { project, conflict, deduped: false };
+      }
     }
     if (hasContentPatch) {
       project.working = this._applyPatchToSnapshot(project.working, patch);
@@ -39259,8 +39640,8 @@ var DuplexStore = class {
     project.updatedAt = ts;
     return { rev: nextRev, diff };
   }
-  commitRevision(projectId, { author = "user", note = "" } = {}) {
-    const project = this.getProject(projectId);
+  commitRevision(projectId, { author = "user", note = "", ...expected } = {}) {
+    const project = this._checkedProject(projectId, expected);
     const res = this._pushRevisionInMemory(project, { author, note });
     this._writeJsonAtomic(this._projectPath(project.id), project);
     return { project, ...res };
@@ -39388,7 +39769,7 @@ var DuplexStore = class {
    *                 while keeping all of the user's copy, logo, QR & body photos untouched!
    * - `article_style_only`: switches only `articleStyle` to match the template's editorial layout.
    */
-  applyTemplate(projectId, templateId, mode = "style_only", author = "user") {
+  applyTemplate(projectId, templateId, mode = "style_only", author = "user", expected) {
     const tpl = SCENES.find((s) => s.id === templateId);
     if (!tpl) throw new Error(`\u627E\u4E0D\u5230\u6A21\u677F\uFF1A${templateId}`);
     if (mode === "new_project") {
@@ -39399,7 +39780,7 @@ var DuplexStore = class {
       });
       return { project: proj, mode, template: tpl, created: true };
     }
-    const project = this.getProject(projectId);
+    const project = this._checkedProject(projectId, expected);
     const patch = mode === "article_style_only" ? { articleStyle: tpl.articleStyle || "feature" } : {
       kit: { ...tpl.kit },
       articleStyle: tpl.articleStyle || "feature"
@@ -39505,22 +39886,24 @@ var DuplexStore = class {
     if (!snap) throw new Error(`\u627E\u4E0D\u5230\u7248\u672C v${rev}`);
     const brief = clone2(snap);
     brief.id = project.id;
-    if (brief.logo?.startsWith("asset://")) brief.logo = this.resolveAssetToDataUri(brief.logo);
-    if (brief.qr?.startsWith("asset://")) brief.qr = this.resolveAssetToDataUri(brief.qr);
+    const image = (ref) => {
+      if (!ref) return "";
+      const data = this.resolveAssetToDataUri(ref);
+      if (!data.startsWith("data:image/")) throw new Error("\u627E\u4E0D\u5230\u7A3F\u4EF6\u4E2D\u7684\u56FE\u7247\uFF0C\u8BF7\u5728\u7F16\u8F91\u5668\u4E2D\u91CD\u65B0\u4E0A\u4F20\u540E\u5BFC\u51FA");
+      return data;
+    };
+    brief.logo = image(brief.logo);
+    brief.qr = image(brief.qr);
     for (const b of brief.article || []) {
-      if (b.t === "image" && b.src?.startsWith("asset://")) b.src = this.resolveAssetToDataUri(b.src);
-      if (b.t === "gallery" && Array.isArray(b.items)) {
-        for (const it of b.items) {
-          if (it.src?.startsWith("asset://")) it.src = this.resolveAssetToDataUri(it.src);
-        }
-      }
+      if (b.t === "image") b.src = image(b.src);
+      if (b.t === "gallery") for (const it of b.items) it.src = image(it.src);
     }
     const revTag = rev ? `v${rev}` : `v${project.headRev}${project.dirty ? `-d${project.draftSeq}` : ""}`;
     const jobId = crypto.randomBytes(4).toString("hex");
-    const targetDir = customOutDir ? path.resolve(customOutDir) : path.join(this.exportsDir, project.id, `${revTag}-${jobId}`);
-    fs.mkdirSync(targetDir, { recursive: true });
-    const briefPath = path.join(targetDir, "_brief.json");
-    fs.writeFileSync(briefPath, JSON.stringify(brief, null, 2), "utf8");
+    const targetDir = customOutDir ? path2.resolve(customOutDir) : path2.join(this.exportsDir, project.id, `${revTag}-${jobId}`);
+    fs2.mkdirSync(targetDir, { recursive: true });
+    const briefPath = path2.join(targetDir, "_brief.json");
+    fs2.writeFileSync(briefPath, JSON.stringify(brief, null, 2), "utf8");
     const warnings = [];
     const isDemoScene = SCENES.some((s) => s.id === project.id);
     if (!isDemoScene && snap.qr === "/brand/qr_zjuai.png") {
@@ -39534,11 +39917,12 @@ var DuplexStore = class {
 };
 
 // src/server.mjs
-var __dirname = path2.dirname(fileURLToPath(import.meta.url));
-var PLUGIN_ROOT = path2.resolve(__dirname, "../..");
-var BRAND_DIR = path2.join(PLUGIN_ROOT, "studio/public/brand");
-var BUILD_PACK_SCRIPT = path2.join(PLUGIN_ROOT, "scripts/build_pack.mjs");
-var DEFAULT_APP_HTML = path2.join(PLUGIN_ROOT, "mcp-app/dist/workbench.html");
+var __dirname = path3.dirname(fileURLToPath(import.meta.url));
+var PLUGIN_ROOT = path3.resolve(__dirname, "../..");
+var PUBLIC_DIR = path3.join(PLUGIN_ROOT, "studio/public");
+var BRAND_DIR = path3.join(PLUGIN_ROOT, "studio/public/brand");
+var BUILD_PACK_SCRIPT = path3.join(PLUGIN_ROOT, "scripts/build_pack.mjs");
+var DEFAULT_APP_HTML = path3.join(PLUGIN_ROOT, "mcp-app/dist/workbench.html");
 function parseCliArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
@@ -39553,7 +39937,7 @@ function parseCliArgs(argv) {
   return out;
 }
 var cli = parseCliArgs(process.argv.slice(2));
-var DATA_DIR = cli.data_dir || process.env.DUPLEX_DATA_DIR || path2.join(os.homedir(), ".duplex-editorial-data");
+var DATA_DIR = cli.data_dir || process.env.DUPLEX_DATA_DIR || path3.join(os.homedir(), ".duplex-editorial-data");
 var APP_URI = "ui://duplex/workbench.html";
 var store = new DuplexStore(DATA_DIR, BRAND_DIR);
 var server = new McpServer({
@@ -39579,10 +39963,10 @@ G(
   },
   async () => {
     const htmlPath = process.env.DUPLEX_APP_HTML || DEFAULT_APP_HTML;
-    if (!fs2.existsSync(htmlPath)) {
+    if (!fs3.existsSync(htmlPath)) {
       throw new Error(`Workbench HTML bundle missing at ${htmlPath}. Run npm run build in mcp-app/.`);
     }
-    const html = fs2.readFileSync(htmlPath, "utf8");
+    const html = fs3.readFileSync(htmlPath, "utf8");
     return {
       contents: [
         {
@@ -39638,7 +40022,7 @@ var KitPatchSchema = external_exports.object({
   c30: HexSchema.optional(),
   c10: HexSchema.optional(),
   grammar: external_exports.enum(["arc", "slant", "bands", "truchet", "prism", "grid"]).optional(),
-  voice: external_exports.enum(["swiss", "night", "pop", "serif"]).optional(),
+  voice: external_exports.enum(["swiss", "night", "pop", "serif", "kai", "mono"]).optional(),
   seed: external_exports.number().int().min(1).max(99999).optional()
 }).strict().optional();
 var VariantsPatchSchema = external_exports.object({
@@ -39787,7 +40171,7 @@ function runExportSubprocess({ briefPath, outDir, variants, typography, articleS
       "--article-style",
       String(articleStyle || "feature")
     ];
-    const proc = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const proc = spawn2(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
     const MAX_BUF = 2 * 1024 * 1024;
     const outChunks = [];
     const errChunks = [];
@@ -40038,14 +40422,14 @@ server.registerTool(
       typography: snap.typography,
       articleStyle: snap.articleStyle || "feature"
     });
-    const copyHelperPath = path2.join(outDir, manifest.wechat.copyHelperHtml);
-    const previewPath = manifest.wechat.previewPng ? path2.join(outDir, manifest.wechat.previewPng) : null;
+    const copyHelperPath = path3.join(outDir, manifest.wechat.copyHelperHtml);
+    const previewPath = manifest.wechat.previewPng ? path3.join(outDir, manifest.wechat.previewPng) : null;
     const summary = [
       `\u5BFC\u51FA\u5B8C\u6210\uFF1A${proj.id} (${revTag}) \u2192 ${outDir}`,
       `- \u516C\u4F17\u53F7\u79BB\u7EBF\u4E00\u952E\u590D\u5236\u9875\uFF1A${copyHelperPath}`,
-      `- \u516C\u4F17\u53F7\u7EAF\u5185\u8054 HTML\uFF1A${path2.join(outDir, manifest.wechat.articleHtml)}\uFF08\u4F53\u68C0\uFF1A${manifest.wechat.checksPassed ? "\u5168\u90E8\u901A\u8FC7" : "\u672A\u901A\u8FC7"}\uFF09`,
+      `- \u516C\u4F17\u53F7\u7EAF\u5185\u8054 HTML\uFF1A${path3.join(outDir, manifest.wechat.articleHtml)}\uFF08\u4F53\u68C0\uFF1A${manifest.wechat.checksPassed ? "\u5168\u90E8\u901A\u8FC7" : "\u672A\u901A\u8FC7"}\uFF09`,
       `- \u516C\u4F17\u53F7 390px \u5BA1\u6821\u56FE\uFF1A${previewPath || "\u672A\u751F\u6210"}`,
-      ...manifest.posters.map((p) => `- ${p.name} (${p.ratio} \xB7 ${p.pixels})\uFF1A${p.pngFile ? path2.join(outDir, p.pngFile) : path2.join(outDir, p.htmlFile)}`),
+      ...manifest.posters.map((p) => `- ${p.name} (${p.ratio} \xB7 ${p.pixels})\uFF1A${p.pngFile ? path3.join(outDir, p.pngFile) : path3.join(outDir, p.htmlFile)}`),
       ...warnings.map((w) => `\u26A0 ${w}`)
     ].join("\n");
     return {
@@ -40061,13 +40445,106 @@ server.registerTool(
           id: p.id,
           name: p.name,
           pixels: p.pixels,
-          uri: pathToFileURL(path2.join(outDir, p.pngFile || p.htmlFile)).href
+          uri: pathToFileURL(path3.join(outDir, p.pngFile || p.htmlFile)).href
         })),
         manifest
       }
     };
   }
 );
+var projectIdSchema = external_exports.string().regex(/^[a-z0-9_-]{1,60}$/);
+var appResult = (structuredContent) => ({ content: [{ type: "text", text: "ok" }], structuredContent });
+function appOnly(name, description, fields, handler) {
+  j(server, name, {
+    description,
+    inputSchema: external_exports.object(fields).strict(),
+    _meta: APP_ONLY_META
+  }, async (args) => appResult(await handler(args)));
+}
+appOnly("app_get_font", "Read a bounded WOFF2 chunk for the selected display voice.", {
+  fontId: external_exports.enum(["smiley", "huangyou", "xiaowei"]),
+  chunkIndex: external_exports.number().int().min(0).default(0)
+}, ({ fontId, chunkIndex }) => {
+  const { family, weight, url: url2 } = POSTER_FONT_FILES.find((f2) => f2.id === fontId);
+  const file2 = path3.join(PUBLIC_DIR, url2);
+  const size = fs3.statSync(file2).size;
+  const limit = 420 * 1024;
+  const totalChunks = Math.ceil(size / limit);
+  if (chunkIndex >= totalChunks) throw new Error("\u5B57\u5E93\u5206\u5757\u7D22\u5F15\u8D8A\u754C");
+  const offset = chunkIndex * limit;
+  const buf = Buffer.alloc(Math.min(limit, size - offset));
+  const fd = fs3.openSync(file2, "r");
+  try {
+    if (fs3.readSync(fd, buf, 0, buf.length, offset) !== buf.length) throw new Error("\u5B57\u5E93\u8BFB\u53D6\u4E0D\u5B8C\u6574");
+  } finally {
+    fs3.closeSync(fd);
+  }
+  return { fontId, family, weight, chunkIndex, totalChunks, dataB64: buf.toString("base64") };
+});
+var lifecycleFields = {
+  projectId: projectIdSchema,
+  expectedHeadRev: external_exports.number().int().positive().optional(),
+  expectedDraftSeq: external_exports.number().int().positive().optional()
+};
+for (const [name, operation] of [
+  ["app_rename_project", "renameProject"],
+  ["app_duplicate_project", "duplicateProject"],
+  ["app_delete_project", "deleteProject"],
+  ["app_discard_draft", "discardWorkingDraft"]
+]) {
+  const fields = name === "app_rename_project" ? { ...lifecycleFields, newLabel: external_exports.string().trim().min(1).max(32) } : lifecycleFields;
+  appOnly(name, `Manage the current project: ${operation}.`, fields, (args) => {
+    const { projectId, newLabel, ...expected } = args;
+    const updated = name === "app_rename_project" ? store.renameProject(projectId, newLabel, expected) : store[operation](projectId, expected);
+    return store.toViewPayload(updated);
+  });
+}
+appOnly("app_export_poster", "Render one working or archived artboard to standalone HTML and 2\xD7 PNG.", {
+  projectId: projectIdSchema,
+  format: external_exports.enum(["story", "xhs", "square", "banner"]),
+  variant: external_exports.number().int().min(0).max(2).optional(),
+  rev: external_exports.number().int().positive().optional()
+}, async ({ projectId, format, variant, rev }) => {
+  const snapshot = rev ? store.getRevisionSnapshot(projectId, rev).entry.snapshot : store.getProject(projectId).working;
+  const f2 = FORMATS.find((item) => item.id === format);
+  const folder = path3.join(store.exportsDir, projectId, `single-${format}-${randomUUID()}`);
+  const pngPath = path3.join(folder, format + ".png");
+  const htmlPath = path3.join(folder, format + ".html");
+  const scene = { ...snapshot, article: [] };
+  for (const key of ["logo", "qr"]) {
+    scene[key] = store.resolveAssetToDataUri(snapshot[key]);
+    if (snapshot[key] && !scene[key]) throw new Error(`\u627E\u4E0D\u5230${key}\u7D20\u6750\uFF0C\u8BF7\u5148\u91CD\u65B0\u4E0A\u4F20`);
+  }
+  const voice = scene.kit.voice;
+  const fontFamilies = POSTER_FONT_FILES.filter((font) => font.inline || font.id === VOICES[voice]?.fontId).map((font) => font.family);
+  const { server: local, baseUrl } = await startEphemeralServer(PUBLIC_DIR);
+  try {
+    fs3.mkdirSync(folder, { recursive: true });
+    await renderPng(path3.join(PLUGIN_ROOT, "studio/server/render_png.py"), {
+      baseUrl,
+      outPath: pngPath,
+      htmlPath,
+      width: f2.w,
+      fixedHeight: f2.h,
+      scale: f2.scale,
+      fontFamilies,
+      poster: { format, variant: variant ?? snapshot.variants[format], scene }
+    });
+    const offline = inlinePosterFonts(fs3.readFileSync(htmlPath, "utf8"), voice, (font) => "data:font/woff2;base64," + fs3.readFileSync(path3.join(PUBLIC_DIR, font.url)).toString("base64"));
+    fs3.writeFileSync(htmlPath, offline);
+    return {
+      format,
+      name: f2.name,
+      pixels: f2.out,
+      pngPath,
+      pngUri: pathToFileURL(pngPath).href,
+      htmlPath,
+      htmlUri: pathToFileURL(htmlPath).href
+    };
+  } finally {
+    local.close();
+  }
+});
 j(
   server,
   "app_get_project",
@@ -40101,6 +40578,7 @@ j(
     description: "App-only: create a new blank or preset project from inside the workbench UI.",
     inputSchema: external_exports.object({
       preset: PresetIdEnum.optional(),
+      patch: StrictUiPatchSchema.optional(),
       label: external_exports.string().max(32).optional(),
       markdown: external_exports.string().optional(),
       room: external_exports.enum(["write", "press"]).optional()
@@ -40109,12 +40587,13 @@ j(
   },
   async (args = {}) => {
     const proj = store.createProject({
+      ...args.patch,
       preset: args.preset,
-      label: args.label || (args.preset ? void 0 : "\u65B0\u6D3B\u52A8"),
-      markdown: args.markdown,
+      label: args.label || args.patch?.label || (args.preset ? void 0 : "\u65B0\u6D3B\u52A8"),
+      markdown: args.markdown ?? args.patch?.markdown,
       room: args.room,
       author: "user",
-      note: args.preset ? "\u57FA\u4E8E\u6A21\u677F\u65B0\u5EFA" : "\u65B0\u5EFA\u7A7A\u767D\u6D3B\u52A8"
+      note: args.preset ? "\u57FA\u4E8E\u6A21\u677F\u65B0\u5EFA" : args.patch ? "\u5BFC\u5165\u6D3B\u52A8\u7A3F" : "\u65B0\u5EFA\u7A7A\u767D\u6D3B\u52A8"
     });
     return { content: [{ type: "text", text: "ok" }], structuredContent: store.toViewPayload(proj) };
   }
@@ -40125,14 +40604,15 @@ j(
   {
     description: "App-only: apply one of the 10 templates as a new project, visual-style-only (preserving copy), or article-style-only.",
     inputSchema: external_exports.object({
-      projectId: external_exports.string().optional(),
+      ...lifecycleFields,
+      projectId: projectIdSchema.optional(),
       templateId: PresetIdEnum,
       mode: external_exports.enum(["new_project", "style_only", "article_style_only"]).default("style_only")
     }),
     _meta: APP_ONLY_META
   },
-  async ({ projectId, templateId, mode }) => {
-    const res = store.applyTemplate(projectId, templateId, mode, "user");
+  async ({ projectId, templateId, mode, ...expected }) => {
+    const res = store.applyTemplate(projectId, templateId, mode, "user", expected);
     return {
       content: [{ type: "text", text: "ok" }],
       structuredContent: {
@@ -40177,11 +40657,11 @@ j(
   "app_commit_revision",
   {
     description: "App-only: snapshot current working draft into an immutable user revision.",
-    inputSchema: external_exports.object({ projectId: external_exports.string(), note: external_exports.string().max(120).optional() }),
+    inputSchema: external_exports.object({ ...lifecycleFields, note: external_exports.string().max(120).optional() }),
     _meta: APP_ONLY_META
   },
-  async ({ projectId, note }) => {
-    const { project, rev } = store.commitRevision(projectId, { author: "user", note: note || "" });
+  async ({ projectId, note, ...expected }) => {
+    const { project, rev } = store.commitRevision(projectId, { ...expected, author: "user", note: note || "" });
     return { content: [{ type: "text", text: `v${rev}` }], structuredContent: store.toViewPayload(project) };
   }
 );
@@ -40272,16 +40752,21 @@ j(
   "app_get_assets",
   {
     description: "App-only: resolve asset:// and /brand/* handles to data URIs in bounded batches.",
-    inputSchema: external_exports.object({ refs: external_exports.array(external_exports.string()).max(8) }),
+    inputSchema: external_exports.object({ refs: external_exports.array(external_exports.string().max(256)).min(1).max(8), chunkIndex: external_exports.number().int().nonnegative().default(0) }).strict(),
     _meta: APP_ONLY_META
   },
-  async ({ refs }) => {
+  async ({ refs, chunkIndex }) => {
     const assets = {};
+    const limit = 600 * 1024;
+    let totalChunks = 1;
     for (const ref of refs) {
       const uri = store.resolveAssetToDataUri(ref);
-      if (uri) assets[ref] = uri;
+      if (!uri) continue;
+      totalChunks = Math.max(totalChunks, Math.ceil(uri.length / limit));
+      assets[ref] = uri.slice(chunkIndex * limit, (chunkIndex + 1) * limit);
     }
-    return { content: [{ type: "text", text: "ok" }], structuredContent: { assets } };
+    if (chunkIndex >= totalChunks || Buffer.byteLength(JSON.stringify(assets)) > 900 * 1024) throw new Error("\u8BF7\u6309\u5355\u4E2A\u7D20\u6750\u5206\u5757\u8BFB\u53D6");
+    return appResult({ assets, totalChunks, chunkIndex });
   }
 );
 var transport = new StdioServerTransport();

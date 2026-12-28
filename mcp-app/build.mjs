@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * Duplex MCP App Bundler (v2.1)
+ * Duplex MCP App Bundler (v2.2)
  * 1. Bundles `src/server.mjs` into zero-runtime-dependency `dist/mcp_server.mjs`.
  * 2. Bundles `src/ui/app.mjs` (zero Zod!) + `src/ui/workbench.css` into one strict-CSP
- *    self-contained `dist/workbench.html` (< 450 KB).
+ *    self-contained `dist/workbench.html` (< 520 KB).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { POSTER_FONT_FILES } from '../studio/public/src/system/posters.js';
 import * as esbuild from 'esbuild';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,10 +34,18 @@ const uiBuild = await esbuild.build({
   bundle: true,
   write: false,
   platform: 'browser',
+  charset: 'utf8',
+  metafile: true,
   format: 'iife',
   target: 'es2022',
   minify: true,
 });
+
+if (Object.keys(uiBuild.metafile.inputs).some(file => file.includes('/zod/'))) throw new Error('Zod cannot enter the browser bundle');
+const fontCss = POSTER_FONT_FILES.filter(font => font.inline).map(({ family, weight, url }) => {
+  const data = fs.readFileSync(path.join(__dirname, '../studio/public', url)).toString('base64');
+  return `@font-face{font-family:'${family}';font-weight:${weight};font-display:block;src:url('data:font/woff2;base64,${data}') format('woff2')}`;
+}).join('\n');
 
 const jsCode = uiBuild.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const rawCss = fs.readFileSync(path.join(__dirname, 'src/ui/workbench.css'), 'utf8');
@@ -48,6 +57,7 @@ const html = `<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>一稿双刊工作台 · Duplex MCP App</title>
+  <style id="inlineFonts">${fontCss}</style>
   <style>${cssCode}</style>
 </head>
 <body class="mode-press">
@@ -55,6 +65,7 @@ const html = `<!DOCTYPE html>
     <div class="brand">
       <b>一稿双刊</b>
       <select class="proj-select" id="projSelect" aria-label="切换项目"></select>
+      <button type="button" class="btn ghost xs" id="btnProjManage" title="项目管理" aria-label="项目管理">⋯</button>
       <button type="button" class="btn ghost xs tpl-trigger" id="btnTemplates" title="浏览 10 套高审美校园与科技宣传模板">模板库 <em>10</em></button>
     </div>
     <nav class="seg-nav" id="roomNav" aria-label="工作间">
@@ -125,7 +136,7 @@ const html = `<!DOCTYPE html>
           <div class="grams" id="grams"></div>
         </section>
         <section class="sec">
-          <h3>字声</h3>
+          <div class="sec-head"><h3>字声</h3><span class="note" id="fontState" role="status"></span></div>
           <div class="voices" id="voices"></div>
         </section>
       </aside>
@@ -135,6 +146,8 @@ const html = `<!DOCTYPE html>
       <aside class="rail frags">
         <section class="sec">
           <div class="sec-head"><h3>内容碎片</h3><span class="note">与写作室同步</span></div>
+          <button type="button" class="btn ghost xs" id="btnToggleGuide">1:1 安全框</button>
+          <label class="fld"><span>系列编号</span><input id="fSeries" maxlength="60" /></label>
           <label class="fld"><span>海报大字</span><textarea id="fHeadline" rows="2"></textarea></label>
           <label class="fld"><span>点睛词（10% 色）</span><input id="fKeyword" /></label>
           <label class="fld"><span>小标</span><input id="fKicker" /></label>
@@ -147,6 +160,7 @@ const html = `<!DOCTYPE html>
           <label class="fld"><span>行动号召</span><input id="fCta" /></label>
           <div class="fld">
             <span>报名二维码</span>
+            <button type="button" class="link" id="btnClearQr" hidden>清除二维码</button>
             <div class="qr-line">
               <img class="qr-thumb" id="qrThumb" alt="二维码" hidden />
               <label class="link">上传 / 替换二维码<input type="file" id="qrFile" accept="image/*" hidden /></label>
@@ -216,7 +230,7 @@ const html = `<!DOCTYPE html>
                 <textarea id="edTitle" rows="2" placeholder="输入公众号推文标题…" spellcheck="false"></textarea>
                 <div class="w-title-meta">
                   <span id="edTitleCount">0/42</span>
-                  <button type="button" class="w-mini-ai" id="btnAiTitles" title="请 Agent 拟 3 个高点击率标题">✦ 拟标题</button>
+                  <button type="button" class="w-mini-ai" id="btnAiTitles" title="根据当前活动拟 3 个标题">✦ 拟标题</button>
                 </div>
               </div>
               <div class="w-meta-grid">
@@ -326,6 +340,8 @@ const html = `<!DOCTYPE html>
         <div class="w-status-acts">
           <button type="button" class="btn ghost xs" id="btnCopyTitleFoot">复制标题</button>
           <button type="button" class="btn ghost xs" id="btnCopyDigest">复制摘要</button>
+          <button type="button" class="btn ghost xs" id="btnOfflineCopy">下载离线复制页</button>
+          <button type="button" class="btn ghost xs" id="btnWritePack">导出宣传包</button>
         </div>
       </footer>
 
@@ -404,6 +420,55 @@ const html = `<!DOCTYPE html>
     </div>
   </dialog>
 
+  <dialog class="modal" id="projManageDialog">
+    <div class="modal-head"><h4>项目管理</h4><button class="btn ghost xs" data-close>关闭</button></div>
+    <form id="renameForm">
+      <input id="projLabel" type="text" maxlength="32" required aria-label="项目名称" />
+      <button class="btn solid" id="btnRenameProject">重命名当前项目</button>
+    </form>
+    <div class="menu-grid">
+      <button class="btn ghost" id="btnDuplicateProject">复制为副本</button>
+      <button class="btn ghost" id="btnDiscardDraft">放弃未归档草稿</button>
+      <button class="btn ghost" id="btnProjIntake">从零散素材一键成稿</button>
+      <button class="btn ghost" id="btnImportProject">导入本地 .md / .json 活动稿</button>
+      <input id="importProjectFile" type="file" accept=".md,.json" hidden />
+      <button class="btn ghost" id="btnExportMd">导出当前稿件为 Markdown (.md)</button>
+      <button class="btn ghost danger" id="btnDeleteProject">删除当前项目</button>
+    </div>
+    <div id="deleteStep" hidden>
+      <p id="deleteWarning"></p>
+      <div class="modal-acts"><button class="btn ghost" id="deleteCancel">取消</button>
+        <button class="btn solid" id="btnConfirmDelete">确认删除</button></div>
+    </div>
+  </dialog>
+  <dialog class="modal editorial-dialog" id="intakeDialog">
+    <div class="modal-head"><h4>整理零散素材成推文</h4><button class="btn ghost xs" data-close>关闭</button></div>
+    <textarea id="intakeText" rows="9" placeholder="粘贴群公告、讲座海报文字、时间地点与嘉宾，或一份活动提纲…"></textarea>
+    <output id="intakePreview"></output>
+    <label id="intakeAgentRow"><input type="checkbox" id="intakeAgent" /> 同时发给 Agent 深度润色</label>
+    <div class="modal-acts"><button class="btn ghost" id="btnIntakeNew">新建为新项目</button>
+      <button class="btn solid" id="btnIntakeApply">填入当前文稿</button></div>
+  </dialog>
+  <dialog class="modal editorial-dialog" id="titleSuggestDialog">
+    <div class="modal-head"><h4>拟标题</h4><button class="btn ghost xs" data-close>关闭</button></div>
+    <div id="titleSuggestions"></div>
+    <button class="btn ghost" id="btnAgentTitles">让 Agent 再拟 3 个</button>
+  </dialog>
+  <dialog class="modal editorial-dialog" id="blockRefineDialog">
+    <div class="modal-head"><h4>润色这一块</h4><button class="btn ghost xs" data-close>关闭</button></div>
+    <div id="blockSuggestions"></div>
+    <button class="btn ghost" id="btnAgentRefine">交给 Agent 深度改写</button>
+  </dialog>
+  <dialog class="modal" id="linkDialog">
+    <form id="linkForm">
+      <h4>插入链接尾注</h4>
+      <label>链接文字<input type="text" id="linkLabel" required /></label>
+      <label>链接地址<input type="url" id="linkUrl" placeholder="https://…" required /></label>
+      <div class="modal-acts"><button type="button" data-close class="btn ghost">取消</button>
+        <button type="submit" class="btn solid">插入链接</button></div>
+    </form>
+  </dialog>
+
   <!-- In-app Snapshot Dialog (sandbox-safe, replaces window.prompt) -->
   <dialog class="modal" id="commitDialog">
     <form id="commitForm">
@@ -421,6 +486,9 @@ const html = `<!DOCTYPE html>
     <div class="lb-bar">
       <b id="lbTitle"></b>
       <div>
+        <button type="button" class="btn ghost xs" id="lbGuide" hidden>1:1 安全框</button>
+        <button type="button" class="btn ghost xs" id="lbPng">导出此张 PNG</button>
+        <button type="button" class="btn ghost xs" id="lbHtml">下载离线 HTML</button>
         <button type="button" class="btn ghost xs" id="lbPrev">‹ 上一版式</button>
         <button type="button" class="btn ghost xs" id="lbNext">下一版式 ›</button>
         <button type="button" class="btn ghost xs" id="lbClose">关闭 (Esc)</button>
@@ -435,6 +503,7 @@ const html = `<!DOCTYPE html>
 </body>
 </html>`;
 
+if (Buffer.byteLength(html) >= 520 * 1024) throw new Error('Workbench exceeds 520 KB');
 fs.writeFileSync(path.join(DIST_DIR, 'workbench.html'), html, 'utf8');
 
 const serverKb = Math.round(fs.statSync(path.join(DIST_DIR, 'mcp_server.mjs')).size / 1024);

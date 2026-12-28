@@ -19,11 +19,19 @@ export function loadState() {
   }
 }
 
+const saveHooks = new WeakMap();
+
+export function onSave(state, fn) {
+  saveHooks.set(state, fn);
+}
+
 export function saveState(s) {
+  if (saveHooks.has(s)) return saveHooks.get(s)();
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* quota */ }
 }
 
 export function allScenes(state) {
+  if (state.projects) return state.projects;
   return [...SCENES, ...(state.customScenes || [])];
 }
 
@@ -49,22 +57,22 @@ export function removeCustomScene(state, sceneId) {
 /** Scene facts, article, people & visual kit, with per-scene user overrides applied. */
 export function resolve(state) {
   const custom = state.customScenes || [];
-  const base = getScene(state.sceneId, custom);
+  const base = state.serverScene || getScene(state.sceneId, custom);
   const ov = state.overrides?.[base.id] || {};
   const scene = {
     ...base,
     ...(ov.facts || {}),
     articleStyle: ov.articleStyle || base.articleStyle || 'feature',
     ctaType: ov.ctaType || base.ctaType || 'signup',
-    digest: ov.digest !== undefined ? ov.digest : (base.digest || base.hook || ''),
+    digest: ov.digest !== undefined ? ov.digest : (base.digest ?? base.hook ?? ''),
     date: { ...base.date, ...(ov.facts?.date || {}) },
     people: ov.people ? ov.people.map((p) => ({ ...p })) : base.people.map((p) => ({ ...p })),
     article: ensureBlockIds(ov.article ? ov.article.map((b) => structuredClone(b)) : base.article.map((b) => structuredClone(b))),
     qr: ov.qr !== undefined ? ov.qr : base.qr,
   };
   const kit = { ...base.kit, ...(ov.kit || {}) };
-  const logoSrc = ov.logo || base.logo;
-  const isCustom = !SCENES.some((s) => s.id === base.id);
+  const logoSrc = ov.logo ?? base.logo;
+  const isCustom = !!state.serverScene || !SCENES.some((s) => s.id === base.id);
   return { scene, base, kit, logoSrc, t: tokens(kit), isCustom };
 }
 
@@ -85,6 +93,7 @@ export function resetScene(state, sceneId) {
 }
 
 export async function logoInfo(src) {
+  if (!src) return { src: '' };
   if (!logoCache.has(src)) {
     logoCache.set(src, analyzeLogo(src).then((r) => ({ ...r, src })).catch(() => ({ src })));
   }

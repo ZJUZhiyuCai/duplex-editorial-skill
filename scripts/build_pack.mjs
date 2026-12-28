@@ -17,7 +17,8 @@
  *   - design_manifest.json               (colours, lift score, logo DNA, inline checks, file map)
  */
 
-import http from 'node:http';
+import { startEphemeralServer } from '../studio/server/render.mjs';
+import { inlinePosterFonts, buildCopyHelperHtml } from '../studio/public/src/system/offline.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -29,21 +30,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '../studio/public');
 const BATCH_PY = path.resolve(__dirname, './render_batch.py');
 const PYTHON_CMD = process.platform === 'win32' ? 'python' : 'python3';
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.ttf': 'font/ttf',
-  '.woff2': 'font/woff2',
-};
 
 function parseArgs(argv) {
   const opts = {};
@@ -71,7 +57,7 @@ Options:
   --proposal <name>      auto | day | field | night | spot | mist | deep
   --colors <hex,hex,hex> Custom 60,30,10 hex triple (e.g. "#DCEAF8,#0B2A5B,#FF7489")
   --grammar <name>       auto | arc | slant | bands | truchet | prism | grid
-  --voice <name>         swiss | night | pop | serif
+  --voice <name>         swiss | night | pop | serif | kai | mono
   --article-style <name> feature | column | dispatch | poster (WeChat article layout style)
   --seed <int>           Motif random seed
   --variants <s,x,q,b>   Layout variants 0..2 for story,xhs,square,banner (default 0,0,0,0)
@@ -80,36 +66,15 @@ Options:
   --html-only            Skip PNG rendering (outputs HTML + manifest only)`);
 }
 
-function startEphemeralServer() {
-  return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const url = new URL(req.url || '/', 'http://127.0.0.1');
-      const reqPath = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
-      const safePath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, '');
-      const filePath = path.join(PUBLIC_DIR, safePath);
-      if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        res.writeHead(404);
-        res.end('Not Found');
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
-    });
-  });
-}
-
 function runPythonBatch(payload) {
   return new Promise((resolve, reject) => {
     const proc = spawn(PYTHON_CMD, [BATCH_PY], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
-    proc.stdout.on('data', (d) => { stdout += d.toString(); });
+    proc.on('error', reject);
+    proc.stdin.on('error', reject);
+    proc.stdout.setEncoding('utf8');
+    proc.stdout.on('data', (d) => { stdout += d; });
     proc.stderr.on('data', (d) => { stderr += d.toString(); });
     proc.on('close', (code) => {
       if (code !== 0) {
@@ -132,87 +97,6 @@ function writeDataUriFile(dataUri, targetPath) {
   if (!m) return false;
   fs.writeFileSync(targetPath, Buffer.from(m[2], 'base64'));
   return true;
-}
-
-function safeJsonForScript(val) {
-  return JSON.stringify(val)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026')
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
-}
-
-function buildCopyHelperHtml(scene, articleHtml, plainText) {
-  const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const [mm, dd] = String(scene.date?.md || '01.01').split('.');
-  const dateLabel = `${esc(scene.date?.y || '2027')}年${Number(mm) || 1}月${Number(dd) || 1}日`;
-  return `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>复制到公众号 · ${esc(scene.title)}</title>
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{background:#F4F4F2;color:#141416;font:14px/1.5 -apple-system,'PingFang SC',sans-serif;padding:28px 16px 80px;display:flex;flex-direction:column;align-items:center;gap:18px}
-    .bar{width:390px;max-width:100%;display:flex;gap:8px;justify-content:space-between;align-items:center}
-    button{cursor:pointer;border:0;border-radius:6px;height:36px;padding:0 14px;font:600 13px -apple-system,'PingFang SC',sans-serif}
-    .solid{background:#141416;color:#fff;flex:1}.ghost{background:#fff;color:#141416;border:1px solid rgba(20,20,22,.18)}
-    .status{width:390px;max-width:100%;font-size:12px;color:#55555C;min-height:18px}
-    .phone{width:390px;max-width:100%;background:#fff;box-shadow:0 0 0 1px rgba(20,20,22,.09),0 24px 60px -30px rgba(20,20,22,.35)}
-    .wx-head{padding:26px 22px 18px}.wx-head h1{font:600 22px/1.42 -apple-system,'PingFang SC',sans-serif;color:#191919}
-    .wx-head p{margin-top:12px;font-size:14px;color:#576B95;display:flex;gap:10px}.wx-date{color:#B2B2B2}
-  </style>
-</head>
-<body>
-  <div class="bar">
-    <button class="ghost" id="btnTitle">复制标题</button>
-    <button class="solid" id="btnCopy">一键复制到公众号后台</button>
-  </div>
-  <div class="status" id="status">打开即可离线使用：点击上方按钮，直接粘贴至 mp.weixin.qq.com 编辑器。</div>
-  <article class="phone">
-    <header class="wx-head">
-      <h1>${esc(scene.title)}</h1>
-      <p><span>${esc(scene.org)}</span><span class="wx-date">${dateLabel}</span></p>
-    </header>
-    <div id="wxBody">${articleHtml}</div>
-  </article>
-  <script>
-    const TITLE = ${safeJsonForScript(scene.title || '')};
-    const HTML = ${safeJsonForScript(articleHtml)};
-    const PLAIN = ${safeJsonForScript(plainText)};
-    const say = (m) => document.getElementById('status').textContent = m;
-    document.getElementById('btnTitle').onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(TITLE);
-        say('✓ 已复制公众号标题');
-      } catch {
-        say('无法访问剪贴板，请直接选中页面顶部标题复制');
-      }
-    };
-    document.getElementById('btnCopy').onclick = async () => {
-      try {
-        if (navigator.clipboard && window.ClipboardItem) {
-          await navigator.clipboard.write([new ClipboardItem({
-            'text/html': new Blob([HTML], { type: 'text/html' }),
-            'text/plain': new Blob([PLAIN], { type: 'text/plain' }),
-          })]);
-          say('✓ 已复制富文本到剪贴板，请直接前往微信公众号后台粘贴（Cmd/Ctrl+V）');
-          return;
-        }
-      } catch {}
-      const range = document.createRange();
-      range.selectNodeContents(document.getElementById('wxBody'));
-      const sel = window.getSelection();
-      sel.removeAllRanges(); sel.addRange(range);
-      const ok = document.execCommand('copy');
-      sel.removeAllRanges();
-      say(ok ? '✓ 已通过选区复制到剪贴板，请前往公众号后台粘贴' : '浏览器拦截了自动复制，请按 Cmd/Ctrl+A 选中正文手动复制');
-    };
-  </script>
-</body>
-</html>`;
 }
 
 async function main() {
@@ -245,7 +129,7 @@ async function main() {
     ? args.variants.split(',').map((n) => Number(n) || 0)
     : [0, 0, 0, 0];
 
-  const { server, baseUrl } = await startEphemeralServer();
+  const { server, baseUrl } = await startEphemeralServer(PUBLIC_DIR);
   let result;
   try {
     result = await runPythonBatch({
@@ -293,7 +177,9 @@ async function main() {
   // Write poster standalone HTML sources
   const posterManifest = result.posters.map((p, idx) => {
     const htmlName = `${String(idx + 1).padStart(2, '0')}_${p.id}.html`;
-    fs.writeFileSync(path.join(postersDir, htmlName), p.html, 'utf8');
+    const html = inlinePosterFonts(p.html, result.kit.voice, font =>
+      'data:font/woff2;base64,' + fs.readFileSync(path.join(PUBLIC_DIR, font.url)).toString('base64'));
+    fs.writeFileSync(path.join(postersDir, htmlName), html, 'utf8');
     return {
       id: p.id,
       name: p.name,

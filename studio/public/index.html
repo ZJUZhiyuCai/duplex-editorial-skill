@@ -15,6 +15,12 @@
       <button type="button" data-room="press">制版室</button>
     </nav>
     <nav class="scenes" id="scenes" aria-label="活动"></nav>
+    <div class="acts project-actions">
+      <button class="btn ghost xs" id="btnTemplates">模板库 10</button>
+      <button class="btn ghost xs" id="btnIntake">粘贴素材一键成稿</button>
+      <button class="btn ghost xs" id="btnCommit" hidden>存为快照</button>
+      <span class="note" id="saveState" role="status"></span>
+    </div>
     <div class="acts" id="actsWrite">
       <button type="button" class="btn ghost" id="btnTitle">复制标题</button>
       <button type="button" class="btn solid" id="btnCopy">复制到公众号</button>
@@ -24,6 +30,16 @@
       <button type="button" class="btn solid" id="btnExportAll">导出全部 PNG</button>
     </div>
   </header>
+  <div id="tryOnBar" class="notice-row" hidden>
+    <span id="tryOnLabel"></span>
+    <button class="btn ghost xs" id="btnTryOnCancel">退出试排</button>
+    <button class="btn solid xs" id="btnTryOnApply">采用此视觉</button>
+  </div>
+  <div id="conflictBar" class="notice-row" hidden>
+    <span id="syncError"></span>
+    <button class="btn ghost xs" id="btnReload">载入服务端新版</button>
+    <button class="btn solid xs" id="btnRetry">重试保存</button>
+  </div>
 
   <!-- ==================== ROOM 1: WRITING ROOM ==================== -->
   <div class="write" id="roomWrite">
@@ -59,10 +75,17 @@
             <button type="button" data-mode="markdown">Markdown</button>
           </div>
         </div>
+        <div class="seg" id="pvViewSeg">
+          <button data-pv="article" class="on">微信正文</button>
+          <button data-pv="feed">订阅消息 · 2.35:1</button>
+          <button data-pv="share">好友转发 · 1:1</button>
+        </div>
         <span class="note" id="deskHint">390 × 微信内置浏览器 · 点击任意块编辑，空段输入 / 插入模块</span>
         <div class="mobile-inserts" id="mobileInserts"></div>
       </div>
 
+      <section id="wxFeedCard" class="wx-preview" hidden></section>
+      <section id="wxShareCard" class="wx-preview" hidden></section>
       <article class="phone" id="phone">
         <header class="wx-head">
           <h1 id="wxTitle" contenteditable="true" spellcheck="false"></h1>
@@ -94,6 +117,10 @@
         </div>
       </section>
 
+      <section class="sec">
+        <label class="fld"><span>行动块类型</span><select id="ctaType"></select></label>
+        <label class="fld"><span>分享摘要</span><textarea id="edDigest" rows="3" maxlength="240" placeholder="留空使用开篇导语"></textarea></label>
+      </section>
       <section class="sec">
         <h3>阅读节奏</h3>
         <div class="tool-row">
@@ -136,7 +163,8 @@
       <section class="sec">
         <h3>粘贴体检</h3>
         <ul class="checks" id="checks"></ul>
-        <button type="button" class="btn ghost xs dl-pack" id="btnDlImages">按序下载配图 PNG</button>
+        <button type="button" class="btn ghost xs dl-pack" id="btnDlImages">按序下载配图</button>
+        <button type="button" class="btn ghost xs dl-pack" id="btnOfflineCopy">下载离线复制页</button>
       </section>
     </aside>
   </div>
@@ -199,6 +227,7 @@
           <span>报名二维码</span>
           <div class="qr-line">
             <img class="qr-thumb" id="qrThumb" alt="二维码预览" />
+            <button class="link" id="btnClearQr">清除二维码</button>
             <label class="link">替换二维码<input type="file" id="qrFile" accept="image/*" hidden /></label>
           </div>
         </div>
@@ -225,11 +254,36 @@
         <button type="button" class="btn ghost xs" id="lbNext">下一版式 ›</button>
         <button type="button" class="btn ghost xs" id="lbGuide" hidden>1:1 安全框</button>
         <button type="button" class="btn solid xs" id="lbPng">导出 PNG</button>
+        <button class="btn ghost xs" id="lbHtml">离线 HTML</button>
         <button type="button" class="btn ghost xs" id="lbClose">关闭 (Esc)</button>
       </div>
     </div>
     <div class="lb-stage" id="lbStage"></div>
   </div>
+
+  <dialog id="tplDialog" class="studio-dialog">
+    <header><h2>模板库 10</h2><button class="btn ghost xs" data-close>关闭</button></header>
+    <div id="tplGrid"></div>
+    <footer>
+      <button class="btn ghost" id="btnTplTryOn">实时试排</button>
+      <button class="btn ghost" id="btnTplArticle">仅套用推文版式</button>
+      <button class="btn ghost" id="btnTplStyleOnly">仅套用视觉</button>
+      <button class="btn solid" id="btnTplCreate">基于模板新建</button>
+    </footer>
+  </dialog>
+  <dialog id="intakeDialog" class="studio-dialog">
+    <header><h2>粘贴素材一键成稿</h2><button class="btn ghost xs" data-close>关闭</button></header>
+    <textarea id="intakeText" rows="10" placeholder="群公告、讲座信息、议程或海报文字…"></textarea>
+    <output id="intakePreview"></output>
+    <footer>
+      <button class="btn ghost" id="btnIntakeApply">填入当前文稿</button>
+      <button class="btn solid" id="btnIntakeNew">新建为新项目</button>
+    </footer>
+  </dialog>
+  <dialog id="deleteDialog" class="studio-dialog">
+    <h2 id="deleteWarning"></h2>
+    <footer><button class="btn ghost" data-close>取消</button><button class="btn solid" id="btnConfirmDelete">确认删除</button></footer>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

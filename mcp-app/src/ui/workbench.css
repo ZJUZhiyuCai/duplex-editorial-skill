@@ -239,7 +239,7 @@ button { background: none; border: 0; cursor: pointer; }
 .prop.on span { color: var(--fg); }
 
 .grams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-.voices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.voices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .gram, .voice { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 0; border-radius: 5px; color: var(--fg3); }
 .gram svg { width: 28px; height: 28px; }
 .gram:hover, .voice:hover { background: var(--bg2); color: var(--fg2); }
@@ -1103,6 +1103,8 @@ dialog.modal:not([open]) { display: none; }
 dialog.modal::backdrop { background: rgba(0, 0, 0, .58); }
 dialog.modal h4 { font-size: 14.5px; font-weight: 700; margin-bottom: 4px; }
 dialog.modal p { font-size: 12px; color: var(--fg2); margin-bottom: 10px; line-height: 1.5; }
+dialog.modal textarea,
+dialog.modal input[type="url"],
 dialog.modal input[type="text"] {
   width: 100%;
   background: var(--bg2);
@@ -1383,8 +1385,54 @@ dialog.modal input[type="text"] {
   .w-subbar-left, .w-subbar-right { gap: 5px; }
   .w-editor-col { padding: 12px 12px 44px; }
   .w-meta-grid, .w-facts-grid, .w-audit-cols, .insert-grid { grid-template-columns: 1fr; }
-  .w-fmt-bar { display: none; }
+  .w-fmt-bar { flex-wrap: wrap; }
   .w-statusbar { padding: 4px 10px; gap: 6px; min-height: 34px; }
-  .w-statusbar #btnCopyTitleFoot { display: none; }
+  .w-status-acts { margin-left: 0; flex-wrap: wrap; }
   .tpl-grid { grid-template-columns: 1fr; }
+}
+
+/* Editing commands and auxiliary dialogs share the current room palette. */
+.brand, .w-blk-acts, .lb-bar, .lb-bar > div, .w-subbar-left, .w-subbar-right,
+.cap-acts, .w-media-bar, .modal-acts { flex-wrap: wrap; }
+.lb-bar > div { display: flex; gap: 6px; }
+.lb-bar b { font-size: 12px; }
+.export-tray { overflow-wrap: anywhere; max-height: 20vh; overflow-y: auto; }
+.export-tray a { text-decoration: none; }
+.export-tray .note { min-width: 0; }
+#renameForm { display: flex; gap: 8px; align-items: baseline; }
+#renameForm input { min-width: 0; }
+.menu-grid { display: grid; gap: 7px; }
+.menu-grid .btn { height: 33px; justify-content: start; }
+.menu-grid .danger { color: var(--err); margin-top: 6px; border-top-color: rgba(239, 68, 68, .35); }
+dialog .dialog-status { color: var(--err); }
+#deleteStep { padding: 14px 0 0; }
+dialog.modal { max-height: 90vh; overflow-y: auto; }
+dialog.editorial-dialog { width: min(540px, 94vw); }
+dialog.modal textarea { line-height: 1.7; resize: vertical; }
+#intakePreview, .suggestion, .editorial-dialog pre { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+#intakePreview, .editorial-dialog pre { background: var(--bg2); padding: 12px; border-radius: 6px; margin-bottom: 12px; font: 13px/1.7 var(--sans); }
+#intakeAgentRow { display: block; margin-bottom: 14px; color: var(--fg2); }
+.suggestion { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.suggestion b { grid-column: 1 / -1; display: block; font-size: 11px; color: var(--fg3); margin-bottom: 2px; }
+dialog .suggestion p { color: var(--fg); font-size: 14.5px; margin: 0; line-height: 1.48; }
+.suggestion pre { grid-column: 1; margin: 0; }
+.suggestion button { justify-self: end; }
+#btnToggleGuide { margin-bottom: 10px; }
+.w-blk-head { flex-wrap: wrap; }
+.w-blk-acts button:disabled { opacity: .3; cursor: default; }
+.drag-handle { cursor: grab; padding: 4px; font-size: 16px; user-select: none; }
+.drag-handle:active { cursor: grabbing; }
+.w-blk.drop-before { box-shadow: 0 -3px var(--hi); }
+.w-blk.drop-after { box-shadow: 0 3px var(--hi); }
+.w-media-slot.drop-image { outline: 2px dashed var(--hi); }
+.w-media-slot, .w-media-bar input { min-width: 0; }
+.w-media-bar input[type="text"] { flex-basis: 100%; }
+#viewWrite[data-narrow-pane="preview"] #fmtBar { display: none; }
+@media (max-width: 760px) {
+  .w-blk-acts { opacity: 1; }
+  .w-media-grid { grid-template-columns: minmax(0, 1fr); }
+  .w-subbar-left, .w-subbar-right { max-width: 100%; }
+  .w-status-acts .btn { padding: 0 6px; }
+  .w-audit-drawer { bottom: 68px; }
+  .lightbox { padding: 10px; }
 }

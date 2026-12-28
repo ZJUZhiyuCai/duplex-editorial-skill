@@ -9,7 +9,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { DuplexStore } from '../../mcp-app/src/store.mjs';
+import { projectRequest } from './projects.mjs';
+import { renderPng } from './render.mjs';
 import { fileURLToPath } from 'node:url';
 import { loadBrief } from '../../scripts/brief_parser.mjs';
 
@@ -21,7 +24,9 @@ function parseArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--') && i + 1 < argv.length && !argv[i + 1].startsWith('--')) {
+    if (a.startsWith('--') && a.includes('=')) {
+      out[a.slice(2, a.indexOf('='))] = a.slice(a.indexOf('=') + 1);
+    } else if (a.startsWith('--') && i + 1 < argv.length && !argv[i + 1].startsWith('--')) {
       out[a.slice(2)] = argv[++i];
     }
   }
@@ -77,12 +82,13 @@ const CHROME_CANDIDATES = [
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
 ];
 const CHROME_READY = CHROME_CANDIDATES.some((p) => p && fs.existsSync(p));
-const PYTHON_CMD = process.platform === 'win32' ? 'python' : 'python3';
+
 
 function sendJson(res, status, data) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
     'Content-Length': Buffer.byteLength(body),
   });
   res.end(body);
@@ -96,7 +102,7 @@ function readRequestBody(req, maxBytes = 15 * 1024 * 1024) {
       size += chunk.length;
       if (size > maxBytes) {
         reject(new Error('Payload too large'));
-        req.destroy();
+        req.resume();
         return;
       }
       chunks.push(chunk);
@@ -106,92 +112,88 @@ function readRequestBody(req, maxBytes = 15 * 1024 * 1024) {
   });
 }
 
-function renderPngViaPython(payload) {
-  return new Promise((resolve, reject) => {
-    const tmpFile = path.join(
-      os.tmpdir(),
-      `duplex-press-${Date.now()}-${Math.random().toString(36).slice(2)}.png`,
-    );
-    const proc = spawn(PYTHON_CMD, [RENDER_SCRIPT], { stdio: ['pipe', 'pipe', 'pipe'] });
-    let stderr = '';
-    proc.stderr.on('data', (d) => { stderr += d.toString(); });
-    proc.on('close', (code) => {
-      if (code !== 0 || !fs.existsSync(tmpFile)) {
-        reject(new Error(stderr.trim() || `Renderer exited with code ${code}`));
-        return;
-      }
-      const buf = fs.readFileSync(tmpFile);
-      fs.unlink(tmpFile, () => {});
-      resolve(buf);
+async function exportPoster(store, data, baseUrl, res) {
+  if (typeof data.html !== 'string' || !data.html.includes('<html')) {
+    return sendJson(res, 400, { error: 'Invalid HTML document payload' });
+  }
+  const outPath = path.join(store.exportsDir, `studio-${randomUUID()}.png`);
+  try {
+    await renderPng(RENDER_SCRIPT, {
+      html: data.html, width: data.width || 420, scale: data.scale || 2, outPath, baseUrl,
+      fixedHeight: data.fixedHeight ? Math.min(4000, Math.max(1, Number(data.fixedHeight))) : null,
+      clip: data.clip || null,
     });
-    proc.stdin.write(JSON.stringify({ ...payload, outPath: tmpFile }));
-    proc.stdin.end();
+    const png = fs.readFileSync(outPath);
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'no-store' });
+    res.end(png);
+  } catch (err) {
+    sendJson(res, 500, { error: 'PNG render failed: ' + err.message });
+  } finally {
+    fs.rmSync(outPath, { force: true });
+  }
+}
+
+export function createStudioServer(dataDir, preload = null) {
+  const store = new DuplexStore(dataDir, path.join(PUBLIC_DIR, 'brand'));
+  let preloadId = null;
+  if (preload) {
+    const key = 'brief-' + preload.id.slice(0, 34);
+    const existing = store.listProjects().find(p => p.id === key);
+    preloadId = existing?.id || store.createProject({ ...preload, id: key, room: 'write', author: 'user' }).id;
+  }
+  return http.createServer(async (req, res) => {
+    try {
+      const port = req.socket.localPort;
+      const origin = `http://${HOST}:${port}`;
+      const { pathname } = new URL(req.url || '/', origin);
+      const isStaticFont = req.method === 'GET' && /^\/brand\/.*\.(?:woff2|ttf)$/i.test(pathname);
+      if (![`${HOST}:${port}`, `localhost:${port}`].includes(req.headers.host) ||
+          (!isStaticFont && req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)) {
+        return sendJson(res, 403, { error: '仅允许本机同源访问' });
+      }
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      if (req.method === 'GET' && pathname === '/api/health') {
+        return sendJson(res, 200, { ok: true, chromeReady: CHROME_READY, port, hasPreload: Boolean(preloadId) });
+      }
+      if (req.method === 'GET' && pathname === '/api/preload') {
+        return sendJson(res, 200, { scene: preload, projectId: preloadId });
+      }
+      if (pathname.startsWith('/api/')) {
+        const raw = ['POST', 'PATCH', 'DELETE'].includes(req.method) ? await readRequestBody(req) : '';
+        const data = raw ? JSON.parse(raw) : {};
+        if (pathname === '/api/export-png' && req.method === 'POST') return await exportPoster(store, data, origin, res);
+        const { status, body, type } = projectRequest(store, req.method, pathname, data);
+        if (type) {
+          res.writeHead(status, { 'Content-Type': type, 'Content-Length': body.length,
+            'Content-Security-Policy': "default-src 'none'; sandbox", 'Cache-Control': 'private, immutable, max-age=31536000' });
+          return res.end(body);
+        }
+        return sendJson(res, status, body);
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end('Method Not Allowed');
+      const file = path.resolve(PUBLIC_DIR, '.' + (pathname === '/' ? '/index.html' : decodeURIComponent(pathname)));
+      if (!file.startsWith(PUBLIC_DIR + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        return res.writeHead(404).end('Not Found');
+      }
+      const ext = path.extname(file).toLowerCase();
+      const staticHeaders = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' };
+      if (ext === '.woff2' || ext === '.ttf') staticHeaders['Access-Control-Allow-Origin'] = '*';
+      res.writeHead(200, staticHeaders);
+      if (file === path.join(PUBLIC_DIR, 'index.html')) {
+        // Static hosts and the batch renderer never attempt a REST fetch.
+        return res.end(fs.readFileSync(file, 'utf8').replace('<head>', '<head><meta name="duplex-api" content="v2">'));
+      }
+      fs.createReadStream(file).pipe(res);
+    } catch (err) {
+      const status = err.status || (err.message.startsWith('找不到项目') ? 404 : err.code === 'EEXIST' ? 409 : 400);
+      sendJson(res, status, { error: err.message });
+    }
   });
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url || '/', `http://${HOST}:${PORT}`);
-
-  if (req.method === 'GET' && url.pathname === '/api/health') {
-    return sendJson(res, 200, { ok: true, chromeReady: CHROME_READY, port: PORT, hasPreload: Boolean(preloadedScene) });
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/preload') {
-    return sendJson(res, 200, { scene: preloadedScene });
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/export-png') {
-    try {
-      const raw = await readRequestBody(req);
-      const data = JSON.parse(raw);
-      if (typeof data.html !== 'string' || !data.html.includes('<html')) {
-        return sendJson(res, 400, { error: 'Invalid HTML document payload' });
-      }
-      const pngBuffer = await renderPngViaPython({
-        html: data.html,
-        width: data.width || 420,
-        scale: data.scale || 2,
-        fixedHeight: data.fixedHeight || null,
-        clip: data.clip || null,
-        baseUrl: `http://${HOST}:${PORT}`,
-      });
-      res.writeHead(200, {
-        'Content-Type': 'image/png',
-        'Content-Length': pngBuffer.length,
-        'Cache-Control': 'no-store',
-      });
-      res.end(pngBuffer);
-    } catch (err) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end(`PNG render failed: ${err.message}`);
-    }
-    return;
-  }
-
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405);
-    res.end('Method Not Allowed');
-    return;
-  }
-
-  const reqPath = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
-  const safePath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, '');
-  const filePath = path.join(PUBLIC_DIR, safePath);
-
-  if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Not Found');
-    return;
-  }
-
-  const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, {
-    'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': 'no-cache',
+if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
+  const server = createStudioServer(args.data_dir || process.env.DUPLEX_DATA_DIR || path.join(os.homedir(), '.duplex-editorial-data'), preloadedScene);
+  server.listen(PORT, HOST, () => {
+    console.log(`Duplex Editorial Studio running at http://${HOST}:${server.address().port} (chromeReady=${CHROME_READY})`);
   });
-  fs.createReadStream(filePath).pipe(res);
-});
-
-server.listen(PORT, HOST, () => {
-  console.log(`Duplex Editorial Studio running at http://${HOST}:${PORT} (chromeReady=${CHROME_READY}${preloadedScene ? `, preload=${preloadedScene.id}` : ''})`);
-});
+}

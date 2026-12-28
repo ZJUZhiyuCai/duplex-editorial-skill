@@ -14,6 +14,10 @@
 
 import fs from 'node:fs';
 import os from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { FORMATS, POSTER_FONT_FILES, VOICES } from '../../studio/public/src/system/posters.js';
+import { inlinePosterFonts } from '../../studio/public/src/system/offline.js';
+import { renderPng, startEphemeralServer } from '../../studio/server/render.mjs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -27,6 +31,7 @@ import { tokens } from '../../studio/public/src/system/color.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, '../..');
+const PUBLIC_DIR = path.join(PLUGIN_ROOT, 'studio/public');
 const BRAND_DIR = path.join(PLUGIN_ROOT, 'studio/public/brand');
 const BUILD_PACK_SCRIPT = path.join(PLUGIN_ROOT, 'scripts/build_pack.mjs');
 const DEFAULT_APP_HTML = path.join(PLUGIN_ROOT, 'mcp-app/dist/workbench.html');
@@ -143,7 +148,7 @@ const KitPatchSchema = z.object({
   c30: HexSchema.optional(),
   c10: HexSchema.optional(),
   grammar: z.enum(['arc', 'slant', 'bands', 'truchet', 'prism', 'grid']).optional(),
-  voice: z.enum(['swiss', 'night', 'pop', 'serif']).optional(),
+  voice: z.enum(['swiss', 'night', 'pop', 'serif', 'kai', 'mono']).optional(),
   seed: z.number().int().min(1).max(99999).optional(),
 }).strict().optional();
 
@@ -588,6 +593,85 @@ server.registerTool(
 
 /* ---------------- 4. App-Only Tools (Hidden from Model, Strict Validation) ---------------- */
 
+const projectIdSchema = z.string().regex(/^[a-z0-9_-]{1,60}$/);
+const appResult = structuredContent => ({ content: [{ type: 'text', text: 'ok' }], structuredContent });
+
+function appOnly(name, description, fields, handler) {
+  registerAppTool(server, name, {
+    description, inputSchema: z.object(fields).strict(), _meta: APP_ONLY_META,
+  }, async args => appResult(await handler(args)));
+}
+
+appOnly('app_get_font', 'Read a bounded WOFF2 chunk for the selected display voice.', {
+  fontId: z.enum(['smiley', 'huangyou', 'xiaowei']),
+  chunkIndex: z.number().int().min(0).default(0),
+}, ({ fontId, chunkIndex }) => {
+  const { family, weight, url } = POSTER_FONT_FILES.find(f => f.id === fontId);
+  const file = path.join(PUBLIC_DIR, url);
+  const size = fs.statSync(file).size;
+  const limit = 420 * 1024;
+  const totalChunks = Math.ceil(size / limit);
+  if (chunkIndex >= totalChunks) throw new Error('字库分块索引越界');
+  const offset = chunkIndex * limit;
+  const buf = Buffer.alloc(Math.min(limit, size - offset));
+  const fd = fs.openSync(file, 'r');
+  try {
+    if (fs.readSync(fd, buf, 0, buf.length, offset) !== buf.length) throw new Error('字库读取不完整');
+  } finally { fs.closeSync(fd); }
+  return { fontId, family, weight, chunkIndex, totalChunks, dataB64: buf.toString('base64') };
+});
+
+const lifecycleFields = {
+  projectId: projectIdSchema,
+  expectedHeadRev: z.number().int().positive().optional(),
+  expectedDraftSeq: z.number().int().positive().optional(),
+};
+for (const [name, operation] of [
+  ['app_rename_project', 'renameProject'], ['app_duplicate_project', 'duplicateProject'],
+  ['app_delete_project', 'deleteProject'], ['app_discard_draft', 'discardWorkingDraft'],
+]) {
+  const fields = name === 'app_rename_project'
+    ? { ...lifecycleFields, newLabel: z.string().trim().min(1).max(32) } : lifecycleFields;
+  appOnly(name, `Manage the current project: ${operation}.`, fields, args => {
+    const { projectId, newLabel, ...expected } = args;
+    const updated = name === 'app_rename_project'
+      ? store.renameProject(projectId, newLabel, expected)
+      : store[operation](projectId, expected);
+    return store.toViewPayload(updated);
+  });
+}
+
+appOnly('app_export_poster', 'Render one working or archived artboard to standalone HTML and 2× PNG.', {
+  projectId: projectIdSchema, format: z.enum(['story', 'xhs', 'square', 'banner']),
+  variant: z.number().int().min(0).max(2).optional(), rev: z.number().int().positive().optional(),
+}, async ({ projectId, format, variant, rev }) => {
+  const snapshot = rev ? store.getRevisionSnapshot(projectId, rev).entry.snapshot : store.getProject(projectId).working;
+  const f = FORMATS.find(item => item.id === format);
+  const folder = path.join(store.exportsDir, projectId, `single-${format}-${randomUUID()}`);
+  const pngPath = path.join(folder, format + '.png');
+  const htmlPath = path.join(folder, format + '.html');
+  const scene = { ...snapshot, article: [] };
+  for (const key of ['logo', 'qr']) {
+    scene[key] = store.resolveAssetToDataUri(snapshot[key]);
+    if (snapshot[key] && !scene[key]) throw new Error(`找不到${key}素材，请先重新上传`);
+  }
+  const voice = scene.kit.voice;
+  const fontFamilies = POSTER_FONT_FILES.filter(font => font.inline || font.id === VOICES[voice]?.fontId).map(font => font.family);
+  const { server: local, baseUrl } = await startEphemeralServer(PUBLIC_DIR);
+  try {
+    fs.mkdirSync(folder, { recursive: true });
+    await renderPng(path.join(PLUGIN_ROOT, 'studio/server/render_png.py'), {
+      baseUrl, outPath: pngPath, htmlPath, width: f.w, fixedHeight: f.h, scale: f.scale, fontFamilies,
+      poster: { format, variant: variant ?? snapshot.variants[format], scene },
+    });
+    const offline = inlinePosterFonts(fs.readFileSync(htmlPath, 'utf8'), voice, font =>
+      'data:font/woff2;base64,' + fs.readFileSync(path.join(PUBLIC_DIR, font.url)).toString('base64'));
+    fs.writeFileSync(htmlPath, offline);
+    return { format, name: f.name, pixels: f.out, pngPath, pngUri: pathToFileURL(pngPath).href,
+      htmlPath, htmlUri: pathToFileURL(htmlPath).href };
+  } finally { local.close(); }
+});
+
 registerAppTool(
   server,
   'app_get_project',
@@ -623,6 +707,7 @@ registerAppTool(
     description: 'App-only: create a new blank or preset project from inside the workbench UI.',
     inputSchema: z.object({
       preset: PresetIdEnum.optional(),
+      patch: StrictUiPatchSchema.optional(),
       label: z.string().max(32).optional(),
       markdown: z.string().optional(),
       room: z.enum(['write', 'press']).optional(),
@@ -631,12 +716,13 @@ registerAppTool(
   },
   async (args = {}) => {
     const proj = store.createProject({
+      ...args.patch,
       preset: args.preset,
-      label: args.label || (args.preset ? undefined : '新活动'),
-      markdown: args.markdown,
+      label: args.label || args.patch?.label || (args.preset ? undefined : '新活动'),
+      markdown: args.markdown ?? args.patch?.markdown,
       room: args.room,
       author: 'user',
-      note: args.preset ? '基于模板新建' : '新建空白活动',
+      note: args.preset ? '基于模板新建' : args.patch ? '导入活动稿' : '新建空白活动',
     });
     return { content: [{ type: 'text', text: 'ok' }], structuredContent: store.toViewPayload(proj) };
   },
@@ -648,14 +734,14 @@ registerAppTool(
   {
     description: 'App-only: apply one of the 10 templates as a new project, visual-style-only (preserving copy), or article-style-only.',
     inputSchema: z.object({
-      projectId: z.string().optional(),
+      ...lifecycleFields, projectId: projectIdSchema.optional(),
       templateId: PresetIdEnum,
       mode: z.enum(['new_project', 'style_only', 'article_style_only']).default('style_only'),
     }),
     _meta: APP_ONLY_META,
   },
-  async ({ projectId, templateId, mode }) => {
-    const res = store.applyTemplate(projectId, templateId, mode, 'user');
+  async ({ projectId, templateId, mode, ...expected }) => {
+    const res = store.applyTemplate(projectId, templateId, mode, 'user', expected);
     return {
       content: [{ type: 'text', text: 'ok' }],
       structuredContent: {
@@ -702,11 +788,11 @@ registerAppTool(
   'app_commit_revision',
   {
     description: 'App-only: snapshot current working draft into an immutable user revision.',
-    inputSchema: z.object({ projectId: z.string(), note: z.string().max(120).optional() }),
+    inputSchema: z.object({ ...lifecycleFields, note: z.string().max(120).optional() }),
     _meta: APP_ONLY_META,
   },
-  async ({ projectId, note }) => {
-    const { project, rev } = store.commitRevision(projectId, { author: 'user', note: note || '' });
+  async ({ projectId, note, ...expected }) => {
+    const { project, rev } = store.commitRevision(projectId, { ...expected, author: 'user', note: note || '' });
     return { content: [{ type: 'text', text: `v${rev}` }], structuredContent: store.toViewPayload(project) };
   },
 );
@@ -803,16 +889,21 @@ registerAppTool(
   'app_get_assets',
   {
     description: 'App-only: resolve asset:// and /brand/* handles to data URIs in bounded batches.',
-    inputSchema: z.object({ refs: z.array(z.string()).max(8) }),
+    inputSchema: z.object({ refs: z.array(z.string().max(256)).min(1).max(8), chunkIndex: z.number().int().nonnegative().default(0) }).strict(),
     _meta: APP_ONLY_META,
   },
-  async ({ refs }) => {
+  async ({ refs, chunkIndex }) => {
     const assets = {};
+    const limit = 600 * 1024;
+    let totalChunks = 1;
     for (const ref of refs) {
       const uri = store.resolveAssetToDataUri(ref);
-      if (uri) assets[ref] = uri;
+      if (!uri) continue;
+      totalChunks = Math.max(totalChunks, Math.ceil(uri.length / limit));
+      assets[ref] = uri.slice(chunkIndex * limit, (chunkIndex + 1) * limit);
     }
-    return { content: [{ type: 'text', text: 'ok' }], structuredContent: { assets } };
+    if (chunkIndex >= totalChunks || Buffer.byteLength(JSON.stringify(assets)) > 900 * 1024) throw new Error('请按单个素材分块读取');
+    return appResult({ assets, totalChunks, chunkIndex });
   },
 );
 

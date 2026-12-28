@@ -81,8 +81,8 @@ function extractSnapshot(scene, variants, typography) {
     articleStyle: normalizeArticleStyle(scene.articleStyle || 'feature'),
     ctaType: ['signup', 'group', 'replay', 'archive', 'none'].includes(scene.ctaType) ? scene.ctaType : 'signup',
     date: {
-      y: String(scene.date?.y || '2027'),
-      md: String(scene.date?.md || '01.01'),
+      y: String(scene.date?.y ?? '2027'),
+      md: String(scene.date?.md ?? '01.01'),
       weekday: String(scene.date?.weekday || ''),
       time: String(scene.date?.time || ''),
     },
@@ -152,6 +152,8 @@ export function diffSnapshots(a, b) {
   if ((a.digest || '') !== (b.digest || '')) push('digest', '分享摘要', (a.digest || '').slice(0, 28), (b.digest || '').slice(0, 28));
   if ((a.articleStyle || 'feature') !== (b.articleStyle || 'feature')) push('articleStyle', '推文版式流派', a.articleStyle || 'feature', b.articleStyle || 'feature');
   if ((a.ctaType || 'signup') !== (b.ctaType || 'signup')) push('ctaType', '行动块类型', a.ctaType || 'signup', b.ctaType || 'signup');
+  if (a.label !== b.label) push('label', '项目名称', a.label, b.label);
+  if (a.orgEn !== b.orgEn) push('orgEn', '机构英文名', a.orgEn, b.orgEn);
   if (a.org !== b.org) push('org', '主办机构', a.org, b.org);
 
   const dateA = `${a.date?.y}.${a.date?.md} ${a.date?.weekday} ${a.date?.time}`.trim();
@@ -235,23 +237,43 @@ export class DuplexStore {
   }
 
   _projectPath(projectId) {
-    const id = sanitizeId(projectId, '', 60);
-    if (!id) throw new Error('项目 ID 不能为空');
+    const id = projectId;
+    if (typeof id !== 'string' || !/^[a-z0-9_-]{1,60}$/.test(id)) throw new Error('非法项目 ID');
     const full = path.resolve(this.projectsDir, `${id}.json`);
     if (!full.startsWith(this.projectsDir + path.sep)) throw new Error('非法项目 ID');
     return full;
   }
 
   _writeJsonAtomic(filePath, obj) {
-    const tmp = `${filePath}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
-    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
-    fs.renameSync(tmp, filePath);
+    // Two independent Studio/MCP processes can target the same store. Never overwrite
+    // a newer read-modify-write transaction, including preference-only writes.
+    const lock = filePath + '.lock';
+    const fd = fs.openSync(lock, 'wx');
+    try {
+      const previous = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null;
+      if (obj._original !== undefined && previous !== obj._original) throw new Error('项目已在另一窗口更新，请重新加载');
+      if (obj._original === undefined && previous !== null) throw new Error('项目编号已存在');
+      if (previous) {
+        const old = JSON.parse(previous);
+        if (old.draftSeq !== obj.draftSeq) {
+          const changed = diffSnapshots(old.working, obj.working).changedKeys;
+          obj.draftChanges = [...(old.draftChanges || []).slice(-31), { seq: obj.draftSeq, changed }];
+        }
+      }
+      const tmp = `${filePath}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
+      fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
+      fs.renameSync(tmp, filePath);
+    } finally {
+      fs.closeSync(fd);
+      fs.unlinkSync(lock);
+    }
   }
 
   _readProjectRaw(projectId) {
     const p = this._projectPath(projectId);
     if (!fs.existsSync(p)) return null;
-    return JSON.parse(fs.readFileSync(p, 'utf8'));
+    const raw = fs.readFileSync(p, 'utf8');
+    return Object.defineProperty(JSON.parse(raw), '_original', { value: raw });
   }
 
   _ensureSeeded() {
@@ -333,6 +355,7 @@ export class DuplexStore {
 
     if (s.startsWith('/brand/')) {
       const name = path.basename(s.slice('/brand/'.length));
+      if (!MIME_BY_EXT[path.extname(name).slice(1).toLowerCase()]) return '';
       const full = path.resolve(this.brandDir, name);
       if (!full.startsWith(this.brandDir + path.sep) || !fs.existsSync(full)) return '';
       const ext = path.extname(full).slice(1).toLowerCase();
@@ -418,7 +441,7 @@ export class DuplexStore {
 
   /** Strict project lookup: throws if an explicit projectId does not exist. */
   getProject(projectId) {
-    if (projectId !== undefined && projectId !== null && String(projectId).trim() !== '') {
+    if (projectId !== undefined && projectId !== null) {
       const found = this._readProjectRaw(String(projectId));
       if (!found) throw new Error(`找不到项目：${projectId}（可调用 list_projects 查看现有项目）`);
       return found;
@@ -426,10 +449,57 @@ export class DuplexStore {
     const all = this.listProjects();
     if (!all.length) {
       // Seed cleanly once without recursive loop
-      const sc = getScene('zjuai');
-      return this.createProject({ id: `zjuai-${Date.now().toString(36)}`, preset: 'zjuai', author: 'system', overwrite: true });
+      return this.createProject({ id: 'zjuai', preset: 'zjuai', author: 'system' });
     }
     return this._readProjectRaw(all[0].id);
+  }
+
+  _checkedProject(id, { expectedHeadRev, expectedDraftSeq } = {}) {
+    const project = this.getProject(id);
+    if ((expectedHeadRev != null && expectedHeadRev !== project.headRev) ||
+        (expectedDraftSeq != null && expectedDraftSeq !== project.draftSeq)) {
+      throw Object.assign(new Error('项目已在另一窗口更新，请重新加载'), { status: 409 });
+    }
+    return project;
+  }
+
+  renameProject(projectId, newLabel, expected) {
+    const label = String(newLabel ?? '').trim();
+    if (!label || label.length > 32) throw new Error('项目名须为 1–32 个字符');
+    return this.saveWorkingDraft(projectId, { label }, { exactVersion: expected }).project;
+  }
+
+  duplicateProject(projectId, expected) {
+    const { working, uiPrefs, id } = this._checkedProject(projectId, expected);
+    return this.createProject({
+      ...working, id: id.slice(0, 35) + '-copy', label: working.label.slice(0, 29) + ' 副本',
+      room: uiPrefs.room, qr: working.qr === '/brand/qr_zjuai.png' ? '' : working.qr,
+      author: 'user', note: `复制自「${working.label}」的当前稿`,
+    });
+  }
+
+  deleteProject(projectId, expected) {
+    const file = this._projectPath(projectId);
+    const lock = file + '.lock';
+    const fd = fs.openSync(lock, 'wx');
+    try {
+      this._checkedProject(projectId, expected);
+      fs.unlinkSync(file);
+    } finally {
+      fs.closeSync(fd);
+      fs.unlinkSync(lock);
+    }
+    return this.getProject();
+  }
+
+  discardWorkingDraft(projectId, expected) {
+    const project = this._checkedProject(projectId, expected);
+    project.working = clone(project.revisions.find(r => r.rev === project.headRev).snapshot);
+    project.dirty = false;
+    project.draftSeq++;
+    project.updatedAt = nowIso();
+    this._writeJsonAtomic(this._projectPath(project.id), project);
+    return project;
   }
 
   getRevisionSnapshot(projectId, rev) {
@@ -496,6 +566,7 @@ export class DuplexStore {
       ],
     };
 
+    if (input.overwrite) Object.defineProperty(project, '_original', { value: this._readProjectRaw(id)?._original });
     this._writeJsonAtomic(this._projectPath(id), project);
     return project;
   }
@@ -504,8 +575,8 @@ export class DuplexStore {
    * Eager draft save with optimistic concurrency & view-pref separation.
    * View-only prefs (`room`, `sel`, `font`, `guide`) never bump `draftSeq` or mark `dirty`.
    */
-  saveWorkingDraft(projectId, patch = {}, { uiPrefs = null, expectedHeadRev = null, expectedDraftSeq = null, mutationId = null, force = false } = {}) {
-    const project = this.getProject(projectId);
+  saveWorkingDraft(projectId, patch = {}, { uiPrefs = null, expectedHeadRev = null, expectedDraftSeq = null, mutationId = null, force = false, exactVersion } = {}) {
+    const project = this._checkedProject(projectId, exactVersion);
 
     // Idempotent dedupe
     if (mutationId && (project.appliedMutations || []).includes(mutationId)) {
@@ -532,8 +603,14 @@ export class DuplexStore {
       }
     }
 
-    if (hasContentPatch && !force && expectedDraftSeq !== null && expectedDraftSeq < project.draftSeq && expectedHeadRev === project.headRev) {
-      // Still allow disjoint field updates on same headRev cleanly
+    if (hasContentPatch && !force && expectedDraftSeq !== null && expectedDraftSeq !== project.draftSeq) {
+      const history = (project.draftChanges || []).filter(entry => entry.seq > expectedDraftSeq);
+      const complete = history.length === project.draftSeq - expectedDraftSeq;
+      const changedPaths = collectPatchKeys(patch).filter(k => !complete || history.some(entry => entry.changed.includes(k)));
+      if (changedPaths.length) {
+        conflict = { code: 'REVISION_CONFLICT', actualHeadRev: project.headRev, actualDraftSeq: project.draftSeq, changedPaths };
+        return { project, conflict, deduped: false };
+      }
     }
 
     if (hasContentPatch) {
@@ -582,8 +659,8 @@ export class DuplexStore {
     return { rev: nextRev, diff };
   }
 
-  commitRevision(projectId, { author = 'user', note = '' } = {}) {
-    const project = this.getProject(projectId);
+  commitRevision(projectId, { author = 'user', note = '', ...expected } = {}) {
+    const project = this._checkedProject(projectId, expected);
     const res = this._pushRevisionInMemory(project, { author, note });
     this._writeJsonAtomic(this._projectPath(project.id), project);
     return { project, ...res };
@@ -729,7 +806,7 @@ export class DuplexStore {
    *                 while keeping all of the user's copy, logo, QR & body photos untouched!
    * - `article_style_only`: switches only `articleStyle` to match the template's editorial layout.
    */
-  applyTemplate(projectId, templateId, mode = 'style_only', author = 'user') {
+  applyTemplate(projectId, templateId, mode = 'style_only', author = 'user', expected) {
     const tpl = SCENES.find((s) => s.id === templateId);
     if (!tpl) throw new Error(`找不到模板：${templateId}`);
     if (mode === 'new_project') {
@@ -740,7 +817,7 @@ export class DuplexStore {
       });
       return { project: proj, mode, template: tpl, created: true };
     }
-    const project = this.getProject(projectId);
+    const project = this._checkedProject(projectId, expected);
     const patch = mode === 'article_style_only'
       ? { articleStyle: tpl.articleStyle || 'feature' }
       : {
@@ -859,15 +936,19 @@ export class DuplexStore {
 
     const brief = clone(snap);
     brief.id = project.id;
-    if (brief.logo?.startsWith('asset://')) brief.logo = this.resolveAssetToDataUri(brief.logo);
-    if (brief.qr?.startsWith('asset://')) brief.qr = this.resolveAssetToDataUri(brief.qr);
+    // The standalone CLI accepts paths relative to a user-supplied brief. A saved
+    // project only has access to uploaded images and the bundled brand library.
+    const image = ref => {
+      if (!ref) return '';
+      const data = this.resolveAssetToDataUri(ref);
+      if (!data.startsWith('data:image/')) throw new Error('找不到稿件中的图片，请在编辑器中重新上传后导出');
+      return data;
+    };
+    brief.logo = image(brief.logo);
+    brief.qr = image(brief.qr);
     for (const b of brief.article || []) {
-      if (b.t === 'image' && b.src?.startsWith('asset://')) b.src = this.resolveAssetToDataUri(b.src);
-      if (b.t === 'gallery' && Array.isArray(b.items)) {
-        for (const it of b.items) {
-          if (it.src?.startsWith('asset://')) it.src = this.resolveAssetToDataUri(it.src);
-        }
-      }
+      if (b.t === 'image') b.src = image(b.src);
+      if (b.t === 'gallery') for (const it of b.items) it.src = image(it.src);
     }
 
     const revTag = rev ? `v${rev}` : `v${project.headRev}${project.dirty ? `-d${project.draftSeq}` : ''}`;

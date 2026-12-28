@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
+import { POSTER_FONT_FILES, FORMATS } from '../../studio/public/src/system/posters.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -14,7 +14,7 @@ import { markdownToBlocks } from '../../studio/public/src/system/blocks.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_BUNDLE = path.resolve(__dirname, '../dist/mcp_server.mjs');
-const TMP_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'duplex-mcp-v2-'));
+const TMP_DATA = fs.mkdtempSync(path.resolve(__dirname, '../../output-mcp-test-'));
 
 console.log('=== Duplex MCP App v2 · Protocol, Atomicity & Concurrency Verification ===');
 
@@ -34,7 +34,7 @@ const client = new Client({ name: 'duplex-verifier-v2', version: '2.0.0' });
 await client.connect(transport);
 
 try {
-  // 1. UI resource MIME, clipboardWrite permission, and lean bundle size (< 450 KB without browser Zod!)
+  // 1. UI resource MIME, clipboardWrite permission, and lean bundle size (< 520 KB without browser Zod!)
   const { resources } = await client.listResources();
   const uiRes = resources.find((r) => r.uri === 'ui://duplex/workbench.html');
   assert.ok(uiRes, 'UI resource missing');
@@ -44,10 +44,16 @@ try {
   const item = readRes.contents?.[0];
   const html = item?.text || '';
   assert.ok(html.includes('<!DOCTYPE html>') && html.includes('commitDialog'), 'UI HTML must include in-app commit dialog');
-  assert.ok(!html.includes('window.prompt('), 'Sandboxed iframe must not use window.prompt');
+  assert.doesNotMatch(html, /window\.(?:confirm|alert|prompt)\(|ZodObject|__zod|<script[^>]+src=|https?:\/\/(?:cdn|fonts\.)/i);
+  const faces = [...html.matchAll(/data:font\/woff2;base64,([A-Za-z0-9+\/=]+)/g)];
+  assert.equal(faces.length, 4);
+  for (const [idx, font] of POSTER_FONT_FILES.filter(f => f.inline).entries()) {
+    const expected = fs.readFileSync(path.join(__dirname, '../../studio/public', font.url));
+    assert.deepEqual(Buffer.from(faces[idx][1], 'base64'), expected);
+  }
   assert.ok(item._meta?.ui?.permissions?.clipboardWrite, 'Resource must declare clipboardWrite permission');
   const htmlKb = Math.round(Buffer.byteLength(html, 'utf8') / 1024);
-  assert.ok(htmlKb < 450, `Trimmed UI HTML should be < 450 KB (got ${htmlKb} KB)`);
+  assert.ok(Buffer.byteLength(html) < 520 * 1024, `Trimmed UI HTML should be < 520 KB (got ${htmlKb} KB)`);
   console.log(`✓ UI resource verified: ${htmlKb} KB, clipboardWrite permission declared, zero window.prompt`);
 
   // 2. Tool metadata: single persistent side-pane entrypoint + tabKey + strict app visibility
@@ -118,7 +124,7 @@ try {
   // Failed iterate_project (nonexistent logoPath) must leave headRev at 1!
   const badIter = await client.callTool({
     name: 'iterate_project',
-    arguments: { projectId: 'spring-v2', logoPath: '/nonexistent/logo.png', note: '应失败' },
+    arguments: { projectId: 'spring-v2', logoPath: path.join(TMP_DATA, 'missing-logo.png'), note: '应失败' },
   });
   assert.equal(badIter.isError, true);
   const headAfterFail = await client.callTool({ name: 'app_get_project_head', arguments: { projectId: 'spring-v2' } });
@@ -193,11 +199,115 @@ try {
   assert.ok(!decodedSvg.includes('<script') && !decodedSvg.includes('onload='), 'Uploaded SVG must strip script and event handlers');
   console.log('✓ SVG sanitization and lean asset upload verified');
 
+  const call = async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    assert.ok(!result.isError, name + ': ' + result.content?.[0]?.text);
+    return result.structuredContent;
+  };
+  const invalid = async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true, `${name} must reject invalid input`);
+  };
+  for (const f of POSTER_FONT_FILES.filter(f => !f.inline)) {
+    const parts = [];
+    let count = 1;
+    for (let chunkIndex = 0; chunkIndex < count; chunkIndex++) {
+      const part = await call('app_get_font', { fontId: f.id, ...(chunkIndex ? { chunkIndex } : {}) });
+      assert.equal(part.chunkIndex, chunkIndex);
+      assert.equal(part.family, f.family);
+      assert.equal(part.weight, f.weight);
+      count = part.totalChunks;
+      assert.ok(count > 1);
+      assert.ok(Buffer.byteLength(JSON.stringify(part)) < 1024 * 1024);
+      const bytes = Buffer.from(part.dataB64, 'base64');
+      assert.ok(bytes.length > 0 && bytes.length <= 420 * 1024);
+      parts.push(bytes);
+    }
+    const assembled = Buffer.concat(parts);
+    assert.equal(assembled.subarray(0, 4).toString('hex'), '774f4632');
+    assert.deepEqual(assembled, fs.readFileSync(path.join(__dirname, '../../studio/public', f.url)));
+    await invalid('app_get_font', { fontId: f.id, chunkIndex: count });
+  }
+  await invalid('app_get_font', { fontId: 'barlow' });
+  await invalid('app_get_font', { fontId: 'smiley', chunkIndex: -1 });
+  const bodyRef = '/brand/weekly_cover_art.jpg';
+  const partA = await call('app_get_assets', { refs: [bodyRef] });
+  const partB = await call('app_get_assets', { refs: [bodyRef], chunkIndex: 1 });
+  assert.deepEqual(Buffer.from((partA.assets[bodyRef] + partB.assets[bodyRef]).split(',')[1], 'base64'),
+    fs.readFileSync(path.join(__dirname, '../../studio/public', bodyRef)));
+  console.log('✓ 4 embedded and 3 chunked WOFF2 fonts byte-matched, large image chunks verified');
+
+  const custom = await call('app_create_project', {
+    label: '讲座草稿', patch: { title: '测试稿件', logo: up.structuredContent.assetRef, article: [{ t: 'p', x: '开场' }] },
+  });
+  const projectId = custom.projectId;
+  const renamed = await call('app_rename_project', { projectId, newLabel: '我的讲座' });
+  assert.equal(renamed.working.label, '我的讲座');
+  assert.equal(renamed.draftSeq, 2);
+  assert.ok(renamed.dirty);
+  await invalid('app_rename_project', { projectId, newLabel: '  ' });
+  await invalid('app_delete_project', { projectId: '../' + projectId });
+  await invalid('app_delete_project', { projectId, expectedDraftSeq: 1 });
+  await invalid('app_discard_draft', { projectId, other: true });
+  for (const voice of ['swiss', 'night', 'pop', 'serif', 'kai', 'mono']) {
+    const changed = await call('app_save_state', { projectId, patch: { kit: { voice } } });
+    assert.equal(changed.working.kit.voice, voice);
+  }
+  await invalid('app_save_state', { projectId, patch: { kit: { voice: 'unknown' } } });
+  const duplicate = await call('app_duplicate_project', { projectId });
+  assert.notEqual(duplicate.projectId, projectId);
+  assert.equal(duplicate.headRev, 1);
+  assert.equal(duplicate.revisions.length, 1);
+  assert.equal(duplicate.dirty, false);
+  assert.match(duplicate.working.label, /我的讲座.*副本/);
+  assert.equal(duplicate.working.kit.voice, 'mono');
+  assert.equal(duplicate.working.logo, custom.working.logo);
+  assert.deepEqual(duplicate.working.article, custom.working.article);
+  const discarded = await call('app_discard_draft', { projectId });
+  assert.deepEqual(discarded.working, custom.working);
+  assert.equal(discarded.dirty, false);
+  assert.equal(discarded.draftSeq, 9);
+  const afterDelete = await call('app_delete_project', { projectId: duplicate.projectId });
+  assert.ok(afterDelete.working && !afterDelete.projects.some(p => p.id === duplicate.projectId));
+  await invalid('app_get_project', { projectId: duplicate.projectId });
+  await invalid('app_export_poster', { projectId, format: 'square', variant: 3 });
+  await invalid('app_export_poster', { projectId, format: 'bad' });
+  await invalid('app_export_poster', { projectId, format: 'xhs', rev: 999 });
+  console.log('✓ Six voices, strict validation, rename, clone v1 with asset, discard and delete verified');
+
+  // Keep independent protocol tests running even when a renderer fails.
+  const renderErrors = [];
+  async function verifyRender(name, test) {
+    try { await test(); }
+    catch (err) { renderErrors.push(name + ': ' + err.message); }
+  }
+
+  for (const f of FORMATS) await verifyRender(f.id, async () => {
+    const exported = await call('app_export_poster', {
+      projectId: 'spring-v2', format: f.id, variant: 2, ...(f.id === 'banner' ? { rev: 3 } : {}),
+    });
+    assert.equal(exported.format, f.id);
+    assert.equal(exported.pixels, f.out);
+    assert.equal(fileURLToPath(exported.pngUri), exported.pngPath);
+    assert.equal(fileURLToPath(exported.htmlUri), exported.htmlPath);
+    assert.ok(exported.pngPath.startsWith(path.join(TMP_DATA, 'exports', 'spring-v2', 'single-' + f.id + '-')));
+    const bytes = fs.readFileSync(exported.pngPath);
+    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [f.w * 2, f.h * 2]);
+    const offline = fs.readFileSync(exported.htmlPath, 'utf8');
+    assert.match(offline, /data:font\/woff2;base64,/);
+    assert.doesNotMatch(offline, /\/brand\/|asset:\/\/|class="guide"/);
+    if (f.id === 'banner') assert.ok(offline.includes('ZCOOL QingKe HuangYou'));
+    console.log(`✓ Single-poster ${f.id} 2× PNG ${f.out} and offline HTML verified`);
+  });
+
+  await verifyRender('parallel packs', async () => {
   // 7. Concurrent isolated exports (v3 pinned vs working) must write to separate directories with typography fidelity
   const [expA, expB] = await Promise.all([
     client.callTool({ name: 'export_project_pack', arguments: { projectId: 'spring-v2', usePinned: true } }),
     client.callTool({ name: 'export_project_pack', arguments: { projectId: 'spring-v2' } }),
   ]);
+  assert.ok(!expA.isError && !expB.isError, expA.content[0].text);
   assert.notEqual(expA.structuredContent.outDir, expB.structuredContent.outDir, 'Concurrent exports must use isolated job folders');
   assert.equal(expA.structuredContent.manifest.wechat.checksPassed, true);
   assert.equal(expB.structuredContent.manifest.wechat.checksPassed, true);
@@ -205,6 +315,8 @@ try {
   const v3WechatHtml = fs.readFileSync(path.join(expA.structuredContent.outDir, 'wechat/wechat_article.html'), 'utf8');
   assert.ok(v3WechatHtml.includes('font-size:17px;'), 'Exported WeChat HTML must honor snapshot typography size (17px)');
   console.log('✓ Concurrent isolated exports & typography fidelity (17px) verified');
+
+  });
 
   // 8. Verify 10 curated templates + 4 WeChat articleStyle + app_apply_template modes
   const listPresets = await client.callTool({ name: 'get_project_state', arguments: { projectId: 'spring-v2' } });
@@ -238,13 +350,18 @@ try {
     arguments: { projectId: 'spring-v2', articleStyle: 'column', note: '切至留白文栏版式' },
   });
   assert.equal(colIter.structuredContent.diff.changedKeys.includes('articleStyle'), true);
+  console.log('✓ Template modes & sample QR isolation verified');
+  await verifyRender('column pack', async () => {
   const expCol = await client.callTool({ name: 'export_project_pack', arguments: { projectId: 'spring-v2' } });
+  assert.ok(!expCol.isError, expCol.content[0].text);
   const colHtml = fs.readFileSync(path.join(expCol.structuredContent.outDir, 'wechat/wechat_article.html'), 'utf8');
   assert.ok(colHtml.includes("'Songti SC'"), 'Exported column style must include Serif typography');
   assert.equal(expCol.structuredContent.manifest.wechat.checksPassed, true);
   console.log('✓ 10 templates, style_only / new_project modes, sample QR isolation & 4 articleStyle export verified');
 
-  console.log('ALL DUPLEX MCP APP V2.1 ASSERTIONS PASSED.');
+  });
+  assert.equal(renderErrors.length, 0, renderErrors.join('\n'));
+  console.log('ALL DUPLEX MCP APP V2.2 ASSERTIONS PASSED.');
 } finally {
   await client.close();
   fs.rmSync(TMP_DATA, { recursive: true, force: true });

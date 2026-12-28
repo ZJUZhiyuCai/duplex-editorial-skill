@@ -2,11 +2,13 @@
  * Writing Room = matte editorial paper (#F4F4F2)
  * Press Room   = matte drafting obsidian (#0E0E10 / #161618)
  */
-@font-face {
-  font-family: 'Smiley Sans';
-  src: url('/brand/SmileySans-Oblique.ttf') format('truetype');
-  font-display: swap;
-}
+@font-face { font-family: 'Barlow Condensed'; src: url('/brand/fonts/BarlowCondensed-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Syne'; src: url('/brand/fonts/Syne-ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/brand/fonts/JetBrainsMono-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Playfair Display'; src: url('/brand/fonts/PlayfairDisplay-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
+@font-face { font-family: 'Smiley Sans'; src: url('/brand/SmileySans-Oblique.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'ZCOOL QingKe HuangYou'; src: url('/brand/fonts/ZCOOLQingKeHuangYou.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'ZCOOL XiaoWei'; src: url('/brand/fonts/ZCOOLXiaoWei.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
   --sans: 'PingFang SC', 'Hiragino Sans GB', -apple-system, 'Helvetica Neue', sans-serif;
@@ -567,7 +569,7 @@ a { color: inherit; text-decoration: none; }
 .prop.on span { color: var(--fg); }
 
 .grams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.voices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.voices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .gram, .voice {
   display: flex;
   flex-direction: column;
@@ -794,7 +796,7 @@ a { color: inherit; text-decoration: none; }
     mask-image: linear-gradient(90deg, #000 88%, transparent);
   }
   .scenes button { padding: 6px 0; }
-  .acts .btn.ghost { display: none; }
+  .acts { flex-wrap: wrap; }
   .mark span { display: none; }
   .desk { padding: 12px 0 52px; }
   .desk-head { padding: 0 14px; width: 100%; }
@@ -802,4 +804,54 @@ a { color: inherit; text-decoration: none; }
   .phone { width: 100%; border-radius: 0; box-shadow: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .md-box { border-radius: 0; box-shadow: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .blk-ed { margin: 8px -22px 20px -22px; }
+}
+
+
+/* Project actions, template previews and subscription cards */
+.bar { gap: 12px; }
+.scenes { min-width: 0; }
+.project-actions { flex: none; gap: 5px; }
+.notice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 16px; background: var(--bg2); }
+body:has(.notice-row:not([hidden])) { overflow-y: auto; }
+.studio-dialog {
+  margin: auto; padding: 18px; border-radius: 12px; color: var(--fg);
+  border: 1px solid var(--line2); background: var(--bg3); width: min(500px, 94vw); max-height: 88vh;
+}
+.studio-dialog::backdrop { background: rgba(0,0,0,.48); }
+.studio-dialog h2 { font-size: 16px; }
+.studio-dialog header, .studio-dialog footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.studio-dialog header { justify-content: space-between; margin-bottom: 14px; }
+.studio-dialog footer { justify-content: flex-end; margin-top: 16px; }
+.studio-dialog textarea, #ctaType { background: var(--bg); color: var(--fg); border: 1px solid var(--line2); border-radius: 6px; width: 100%; padding: 8px; font: inherit; }
+#intakePreview { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; line-height: 1.8; }
+#tplDialog { width: min(980px, 94vw); }
+#tplGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap: 10px; }
+.tpl-card { text-align: left; padding: 6px; border: 1px solid var(--line); border-radius: 8px; }
+.tpl-card[aria-pressed=true] { outline: 2px solid var(--fg); }
+.tpl-card svg { display: block; width: 100%; height: auto; }
+.tpl-card b, .tpl-card small { display: block; padding: 5px 3px 1px; }
+.tpl-card small { color: var(--fg2); }
+#pvViewSeg { flex-wrap: wrap; justify-content: center; font-size: 12px; }
+.wx-preview { flex: none; width: min(390px, 100%); background: white; padding: 16px; border-radius: 12px; color: #191919; overflow-wrap: anywhere; }
+.wx-preview small { display: block; color: #576b95; margin: 8px 0; }
+.feed-cover { position: relative; overflow: hidden; flex: none; }
+.feed-cover > div { position: absolute; transform-origin: top left; }
+.feed-text { font-size: 17px; padding-top: 8px; min-width: 0; }
+.feed-text p { font-size: 14px; color: #666; margin-top: 5px; }
+.share-card { display: flex; gap: 14px; align-items: start; }
+.share-card .feed-text { flex: 1; font-size: 16px; padding: 0; }
+.static-only [data-png] { display: none; }
+.btn:disabled { cursor: default; opacity: .5; }
+.cap-acts, .lb-bar, .lb-bar .acts { flex-wrap: wrap; }
+@media (max-width: 1100px) {
+  .bar { flex-wrap: wrap; height: auto; min-height: 52px; padding: 8px 12px; gap: 8px; }
+  .project-actions { flex-wrap: wrap; max-width: 100%; }
+  .scenes { order: 5; flex-basis: 100%; }
+  .scenes button { padding: 6px 0; }
+}
+@media (max-width: 860px) {
+  .write, .press { grid-template-columns: minmax(0, 1fr); }
+  .outline { display: block; order: 4; border: 0; }
+  .outline .sec:not(:last-child) { display: none; }
+  .desk, .wall, .tools, .frags, .kitrail { min-width: 0; }
 }

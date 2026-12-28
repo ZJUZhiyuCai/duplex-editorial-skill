@@ -37,9 +37,47 @@ def resolve_chrome():
     return None
 
 
+def open_local_canvas(page, base_url):
+    # set_content alone leaves the page on an opaque origin, so Chromium blocks local WOFF2.
+    url = base_url + "/__duplex_canvas__"
+    page.route(url, lambda route: route.fulfill(content_type="text/html", body="<html><head></head></html>"))
+    page.goto(url)
+
+
+def load_document(page, base_url, html, families):
+    open_local_canvas(page, base_url)
+    page.set_content(html, wait_until="load")
+    page.evaluate("""async families => {
+      const faces = [...document.fonts];
+      const active = faces.filter(f => families.includes(f.family.replace(/['"]/g, '')));
+      if (active.length !== families.length) throw Error("Poster font declarations missing");
+      await Promise.all(active.map(face => face.load()));
+      await document.fonts.ready;
+      if (faces.some(f => f.status === 'error')) throw Error("Poster font failed to load");
+      await Promise.all([...document.images].map(img => img.decode()));
+    }""", families)
+
+
+def build_poster(browser, base_url, poster, handle_route):
+    # Only trusted, bundled modules run here. Render user content in the JS-disabled context below.
+    context = browser.new_context()
+    context.route("**/*", handle_route)
+    page = context.new_page()
+    open_local_canvas(page, base_url)
+    html = page.evaluate("""async ({scene, format, variant}) => {
+      const {buildPosterExportHtml} = await import('/src/system/posters.js');
+      const {analyzeLogo} = await import('/src/system/motif.js');
+      const {tokens} = await import('/src/system/color.js');
+      const logo = scene.logo ? {...await analyzeLogo(scene.logo), src:scene.logo} : null;
+      return buildPosterExportHtml(format, variant, scene, tokens(scene.kit), scene.kit, logo);
+    }""", poster)
+    context.close()
+    return html
+
+
 def main():
     payload = json.loads(sys.stdin.read())
-    html = payload["html"]
+    html = payload.get("html")
     base_url = payload.get("baseUrl", "http://127.0.0.1:4173")
     width = max(320, min(1440, int(payload.get("width", 420))))
     scale = max(1, min(3, int(payload.get("scale", 2))))
@@ -63,7 +101,7 @@ def main():
         # Strict isolation: allow ONLY localhost studio origin & data URIs
         def handle_route(route):
             url = route.request.url
-            if url.startswith(base_url) or url.startswith("data:") or url.startswith("about:"):
+            if url.startswith(base_url + "/") or url.startswith("data:") or url.startswith("about:"):
                 route.continue_()
             else:
                 route.abort()
@@ -71,14 +109,11 @@ def main():
         context.route("**/*", handle_route)
         page = context.new_page()
 
-        injected_html = html.replace("<head>", f'<head><base href="{base_url}/" />', 1)
-        page.set_content(injected_html, wait_until="networkidle")
-        page.evaluate("() => document.fonts.ready")
-        page.evaluate(
-            """() => Promise.all(Array.from(document.images).map(img =>
-                img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })
-            ))"""
-        )
+        if payload.get("poster"):
+            html = build_poster(browser, base_url, payload["poster"], handle_route)
+            with open(payload["htmlPath"], "w", encoding="utf-8") as output:
+                output.write(html)
+        load_document(page, base_url, html, payload.get("fontFamilies", []))
 
         if fixed_height:
             page.set_viewport_size({"width": width, "height": int(fixed_height)})

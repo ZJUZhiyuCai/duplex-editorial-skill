@@ -1,5 +1,17 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Readable } from 'node:stream';
+import { createProjectSync } from '../public/src/ui/projects.js';
+import { resolve, patch } from '../public/src/system/kit.js';
+import { loadBrief } from '../../scripts/brief_parser.mjs';
+import { createStudioServer } from '../server/server.mjs';
+import { DuplexStore } from '../../mcp-app/src/store.mjs';
+import { parseRawEventNotes, generateTitleCandidates, generateBlockRefinements, splitParagraph } from '../public/src/system/intake.js';
+import { briefToMarkdown, parseBriefText } from '../public/src/system/brief.js';
+import { inlinePosterFonts } from '../public/src/system/offline.js';
 import {
   hexToOklch,
   oklch,
@@ -62,6 +74,11 @@ assert.equal(GRAMMARS.length, 6, 'Expected 6 geometric motif grammars');
 for (const g of GRAMMARS) {
   for (const anchor of ['br', 'bl', 'tr', 'tl', 'center']) {
     const m = motif({ grammar: g.id, w: 600, h: 800, c30: '#0B2A5B', c10: '#FF7489', anchor, seed: 13 });
+    const repeat = motif({ grammar: g.id, w: 600, h: 800, c30: '#0B2A5B', c10: '#FF7489', anchor, seed: 13 });
+    assert.deepEqual(m, repeat, 'Seeded geometry changed between runs');
+    assert.doesNotMatch(JSON.stringify(m), /NaN|undefined|Infinity/);
+    assert.ok(m.svg.includes('#0B2A5B') && m.svg.includes('#FF7489'));
+    assert.notEqual(m.mask10, m.mask30);
     assert.ok(m.svg.startsWith('<svg ') && m.svg.endsWith('</svg>'));
     assert.ok(m.mask30.includes('fill="#fff"'), `mask30 missing white solid fill for ${g.id}/${anchor}`);
     assert.ok(m.mask10.includes('fill="#fff"'), `mask10 missing white solid fill for ${g.id}/${anchor}`);
@@ -94,7 +111,17 @@ for (const sc of allTestScenes) {
     }
   }
 }
-assert.equal(Object.keys(VOICES).length, 4);
+assert.deepEqual(Object.keys(VOICES), ['swiss', 'night', 'pop', 'serif', 'kai', 'mono']);
+for (const voice of Object.keys(VOICES)) {
+  const scene = SCENES[0];
+  const kit = { ...scene.kit, voice };
+  const html = buildPosterExportHtml('banner', 2, scene, tokens(kit), kit, null);
+  const offline = inlinePosterFonts(html, voice, font => 'data:font/woff2;base64,' +
+    fs.readFileSync(new URL('../public' + font.url, import.meta.url)).toString('base64'));
+  assert.ok(!offline.includes('/brand/'), voice);
+  assert.equal((offline.match(/@font-face/g) || []).length, VOICES[voice].fontId ? 5 : 4);
+  assert.ok(offline.includes(VOICES[voice].display));
+}
 console.log(`✓ Poster engine verified across ${posterCount} artboards (11 scenes × 4 formats × 3 variants)`);
 
 // 4. WeChat Article Compiler: 4 distinct styles × all scenes (strict inline safety + PNG export)
@@ -164,32 +191,192 @@ assert.ok(richCompiled.html.includes('参考链接') && richCompiled.html.includ
 assert.ok(richCompiled.checks.every(([, ok]) => ok), 'Rich Markdown compiled article must remain 100% inline-safe');
 console.log('✓ Bidirectional Markdown <-> Blocks bridge & WeChat footnotes passed');
 
-// 6. Live /api/export-png smoke test (when local studio server is running)
-try {
-  const health = await fetch('http://127.0.0.1:4173/api/health');
-  if (health.ok) {
-    const h = await health.json();
-    if (h.chromeReady) {
-      const sc = SCENES[0];
-      const html = buildPosterExportHtml('banner', 0, sc, tokens(sc.kit), sc.kit, { src: sc.logo });
-      const res = await fetch('http://127.0.0.1:4173/api/export-png', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html, width: 900, fixedHeight: 383, scale: 2 }),
-      });
-      assert.equal(res.status, 200, 'Expected HTTP 200 from /api/export-png');
-      const buf = Buffer.from(await res.arrayBuffer());
-      // Verify PNG magic header + exact IHDR dimensions (1800 × 766)
-      assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'Response must be a valid PNG');
-      const pngW = buf.readUInt32BE(16);
-      const pngH = buf.readUInt32BE(20);
-      assert.equal(pngW, 1800, `Expected 1800px banner width, got ${pngW}`);
-      assert.equal(pngH, 766, `Expected 766px banner height, got ${pngH}`);
-      console.log(`✓ Live /api/export-png verified: banner PNG ${pngW}×${pngH} (${Math.round(buf.length / 1024)} KB)`);
-    }
-  }
-} catch (err) {
-  console.log(`! Skipped live /api/export-png check (${err.message})`);
+// 6. Deterministic group announcement parsing, editorial actions and import/export.
+const raw = [
+  '📣 【公开课】从模型到应用',
+  '📅 时间：2028年2月29日（周六） 9:05 — 11:30',
+  '地点：理科楼 301 室', '嘉宾：林雪（工程师）、陈冬 | 导师',
+  '我们将在现场拆解两个应用。', '活动议程：工具选型；部署演示；现场提问',
+  '数据：3场演示，40人上限', '> 方法来自实践。', '提示：自带电脑。', '报名：扫码报名',
+].join('\n');
+const parsedNotes = parseRawEventNotes(raw);
+assert.deepEqual(parsedNotes, parseRawEventNotes(raw));
+assert.equal(parsedNotes.title, '从模型到应用');
+assert.equal(parsedNotes.headline.split('\n').length, 2);
+assert.ok(parsedNotes.keyword.length >= 2 && parsedNotes.keyword.length <= 4);
+assert.deepEqual(parsedNotes.date, { y: '2028', md: '02.29', weekday: '周二', time: '09:05 - 11:30' });
+assert.equal(parsedNotes.place, '理科楼 301 室');
+assert.deepEqual(parsedNotes.people, [{ name: '林雪', role: '工程师' }, { name: '陈冬', role: '导师' }]);
+const blockTypes = parsedNotes.article.map(b => b.t);
+assert.deepEqual(blockTypes, ['p', 'h2', 'list', 'metrics', 'quote', 'callout', 'facts', 'people', 'cta']);
+assert.equal(new Set(parsedNotes.article.map(b => b.id)).size, blockTypes.length);
+for (const date of ['2027-03-05', '2027年3月5日', '3月5日', '03.05']) {
+  const result = parseRawEventNotes(`标题：开放日\n时间：${date} 19:30\n腾讯会议号：123 456\n分享人：杨帆 博士`, 2027);
+  assert.deepEqual(result.date, { y: '2027', md: '03.05', weekday: '周五', time: '19:30' });
+  assert.deepEqual(result.people, [{ name: '杨帆', role: '博士' }]);
+  assert.match(result.place, /腾讯会议号/);
 }
+assert.equal(parseRawEventNotes('未定时间\n2027年2月29日').date.weekday, '');
+const candidates = generateTitleCandidates(parsedNotes);
+assert.equal(new Set(candidates.map(x => x.title)).size, 3);
+assert.deepEqual(candidates.map(x => x.type), ['信息直给型', '悬念钩子型', '收获利益点型']);
+assert.ok(candidates.every(x => x.title.includes('模型')));
+assert.ok(candidates[2].title.includes('工具选型'));
+const long = { t: 'p', id: 'keep', x: '这是第一句测试。'.repeat(15) + '这是第二句测试！'.repeat(15) };
+const suggestions = generateBlockRefinements(long);
+assert.equal(suggestions[0].blocks.length, 2);
+assert.equal(suggestions[0].blocks[0].id, 'keep');
+assert.equal(suggestions[0].blocks.map(b => b.x).join(''), long.x);
+assert.equal(suggestions[0].beforeCount, Array.from(long.x).length);
+assert.equal(suggestions[0].afterCount, Array.from(suggestions[0].after).length);
+assert.ok(splitParagraph(long)[0].x.endsWith('。'));
+assert.ok(generateBlockRefinements({ t: 'p', x: '分组讨论，现场复盘；自由交流' }).some(x => x.blocks[0].t === 'list'));
+assert.ok(generateBlockRefinements({ t: 'p', x: '众所周知，本次活动将会提供茶点。' }).some(x => x.afterCount < x.beforeCount));
+const imported = parseBriefText(briefToMarkdown({ ...SCENES[0], ...parsedNotes }), '.md');
+assert.deepEqual(imported.date, parsedNotes.date);
+assert.deepEqual(imported.people, parsedNotes.people);
+assert.equal(imported.headline, parsedNotes.headline);
+assert.deepEqual(imported.article.map(b => b.t), blockTypes);
+const auditScene = { ...SCENES[0], ...parsedNotes, date: { ...parsedNotes.date, weekday: '周一' },
+  article: [long, { t: 'image', src: '' }, { t: 'gallery', items: [{ src: '' }] }] };
+const audit = compileArticle(auditScene, tokens(auditScene.kit), auditScene.kit);
+assert.deepEqual(audit.publishAudit.warnings.filter(w => w.fix).map(w => w.fix), ['split', 'image', 'image', 'weekday']);
+const svgScene = { ...auditScene, article: [{ t: 'image', src: 'data:image/svg+xml;utf8,test' }] };
+const safeExport = compileArticle(svgScene, tokens(svgScene.kit), svgScene.kit, { forExport: true });
+assert.doesNotMatch(safeExport.html, /data:image\/svg\+xml|<style|var\(--|display:\s*grid|position:\s*absolute/i);
+assert.ok(safeExport.checks.some(([, ok]) => !ok));
+console.log('✓ Group notes, dates, title choices, local refinements, audit fixes & Markdown metadata roundtrip passed');
 
+// 7. Drive the actual HTTP request listener without requiring a fixed port or a user data directory.
+const tmp = fs.mkdtempSync(fileURLToPath(new URL('../../output-studio-test-', import.meta.url)));
+try {
+  const server = createStudioServer(tmp);
+  const request = (method, url, data, origin) => new Promise((resolve, reject) => {
+    const req = Readable.from(data ? [Buffer.from(JSON.stringify(data))] : []);
+    Object.assign(req, { method, url, socket: { localPort: 4173 }, headers: { host: '127.0.0.1:4173', origin } });
+    const res = {
+      setHeader() {},
+      writeHead(code, headers) { this.code = code; this.headers = headers; return this; },
+      end(body) {
+        try {
+          const payload = this.headers?.['Content-Type']?.startsWith('application/json') ? JSON.parse(body) : body;
+          resolve({ status: this.code, body: payload });
+        } catch (err) { reject(err); }
+      },
+    };
+    server.emit('request', req, res);
+  });
+  const call = async (method, url, data, code = 200) => {
+    const response = await request(method, '/api/' + url, data);
+    assert.equal(response.status, code, `${method} ${url}: ${response.body?.error || response.status}`);
+    return response.body;
+  };
+  const studioHtml = (await request('GET', '/')).body;
+  assert.match(studioHtml, /name="duplex-api"/);
+  const studioSources = ['duplex', 'writeRoom', 'pressRoom', 'projects'].map(name =>
+    fs.readFileSync(new URL(`../public/src/ui/${name}.js`, import.meta.url), 'utf8')).join('\n');
+  for (const [, id] of studioSources.matchAll(/\$\('([\w-]+)'\)/g)) {
+    assert.ok((studioHtml + studioSources).includes(`id="${id}"`), 'Missing Studio control: ' + id);
+  }
+  for (const file of ['custom_event.md', 'fde_open_class.json']) {
+    const brief = loadBrief(fileURLToPath(new URL('../../examples/' + file, import.meta.url)));
+    assert.ok(brief.title && brief.date.md && brief.people.length && brief.article.length);
+  }
+  assert.equal((await request('POST', '/api/projects', {}, 'https://other.invalid')).status, 403);
+  assert.equal((await call('GET', 'projects')).templates.length, 10);
+  assert.deepEqual(await call('POST', 'parse-notes', { rawText: raw }), parsedNotes);
+  const blank = await call('POST', 'projects', { label: '空白' }, 201);
+  assert.equal(blank.working.qr, '');
+  const preset = await call('POST', 'projects', { preset: 'zjuai' }, 201);
+  assert.equal(preset.working.qr, '');
+  const proj = await call('POST', 'projects', { rawNotes: raw }, 201);
+  const target = 'projects/' + proj.projectId;
+  assert.equal(proj.working.title, parsedNotes.title);
+  assert.equal(proj.working.qr, '');
+  const asset = await call('POST', 'assets', { dataUri: dummyPng }, 201);
+  assert.deepEqual(await call('GET', asset.url.slice(5)), Buffer.from(dummyPng.split(',')[1], 'base64'));
+  await call('GET', 'assets/not-a-file', null, 404);
+  await call('POST', 'projects', { overwrite: true, logoPath: 'invalid' }, 400);
+  await call('PATCH', target, { patch: { kit: { voice: 'missing' } } }, 400);
+  const v1 = { expectedHeadRev: proj.headRev, expectedDraftSeq: proj.draftSeq };
+  const save = await call('PATCH', target, { patch: { qr: asset.assetRef, kit: { voice: 'kai' } }, ...v1 });
+  assert.ok(save.dirty);
+  const shared = new DuplexStore(tmp, fileURLToPath(new URL('../public/brand/', import.meta.url)));
+  assert.equal(shared.getProject(proj.projectId).working.qr, asset.assetRef);
+  await call('PATCH', target, { patch: { kit: { voice: 'night' } }, ...v1 }, 409);
+  await call('PATCH', target, { patch: { place: '新教室' }, ...v1 });
+  const commit = await call('POST', target + '/commit', { note: '第一轮编辑' });
+  assert.equal(commit.headRev, 2);
+  assert.equal(commit.dirty, false);
+  const style = await call('POST', target + '/apply-template', { templateId: 'weekly', mode: 'style_only' });
+  assert.equal(style.working.title, parsedNotes.title);
+  assert.equal(style.working.qr, asset.assetRef);
+  assert.equal(shared.getRevisionSnapshot(proj.projectId, 2).entry.snapshot.kit.voice, 'kai');
+  const article = await call('POST', target + '/apply-template', { templateId: 'cinema', mode: 'article_style_only' });
+  assert.deepEqual(article.working.kit, style.working.kit);
+  assert.equal(article.working.articleStyle, 'poster');
+  const clone = await call('POST', target + '/apply-template', { templateId: 'zjuai', mode: 'new_project' }, 201);
+  assert.equal(clone.working.qr, '');
+  const restored = await call('POST', target + '/discard-draft', {});
+  assert.deepEqual(restored.working, commit.working);
+  // Run the browser save queue against the same in-process handler, including an edit
+  // arriving between PATCH dispatch and receipt of its response.
+  const previousFetch = globalThis.fetch;
+  const controls = Object.fromEntries([...studioHtml.matchAll(/ id="([\w-]+)"/g)].map(([, id]) => [id, {}]));
+  globalThis.document = { getElementById: id => controls[id], addEventListener() {} };
+  globalThis.window = { addEventListener() {} };
+  const state = {};
+  let patches = 0;
+  globalThis.fetch = async (url, opts) => {
+    const result = await request(opts.method, url, opts.body ? JSON.parse(opts.body) : undefined);
+    if (opts.method === 'PATCH' && ++patches === 1) patch(state, state.sceneId, 'facts', { series: '第二次输入' });
+    if (patches > 10) throw new Error('Runaway Studio saves');
+    return Response.json(result.body, { status: result.status });
+  };
+  try {
+    const sync = createProjectSync(state);
+    await sync.init('write');
+    patch(state, state.sceneId, 'facts', { title: '第一次输入' });
+    patch(state, state.sceneId, 'qr', asset.url);
+    await sync.change('commit');
+    assert.equal(resolve(state).scene.title, '第一次输入');
+    assert.equal(resolve(state).scene.series, '第二次输入');
+    assert.equal(shared.getProject(state.sceneId).working.qr, asset.assetRef);
+    assert.equal(patches, 2);
+    await sync.switchTo(proj.projectId);
+    assert.equal(resolve(state).scene.title, parsedNotes.title);
+    patch(state, state.sceneId, 'kit', { voice: 'mono' });
+    shared.saveWorkingDraft(state.sceneId, { kit: { voice: 'night' } });
+    await assert.rejects(sync.change('commit'), /其他窗口/);
+    assert.equal(resolve(state).kit.voice, 'mono');
+    await sync.reload();
+    assert.equal(resolve(state).kit.voice, 'night');
+  } finally {
+    globalThis.fetch = previousFetch;
+    delete globalThis.document;
+    delete globalThis.window;
+  }
+  console.log('✓ Studio controls, CLI brief import, serialized save queue, concurrent editing & reload verified');
+  await call('DELETE', target);
+  await call('GET', target, null, 404);
+  for (const item of shared.listProjects()) shared.deleteProject(item.id);
+  assert.deepEqual(shared.listProjects().map(p => p.id), ['zjuai']);
+  console.log('✓ Studio HTTP routes, disk sharing, assets, conflict checks, template modes, snapshots & last-project reseeding passed');
+} finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+
+// 8. Optional live smoke test. A running renderer returning a broken PNG is a test failure.
+const health = await fetch('http://127.0.0.1:4173/api/health').catch(() => null);
+if (health?.ok && (await health.json()).chromeReady) {
+  const sc = SCENES[0];
+  const html = buildPosterExportHtml('banner', 0, sc, tokens(sc.kit), sc.kit, { src: sc.logo });
+  const res = await fetch('http://127.0.0.1:4173/api/export-png', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ html, width: 900, fixedHeight: 383, scale: 2 }),
+  });
+  assert.equal(res.status, 200);
+  const buf = Buffer.from(await res.arrayBuffer());
+  assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.deepEqual([buf.readUInt32BE(16), buf.readUInt32BE(20)], [1800, 766]);
+  console.log('✓ Live /api/export-png verified (1800×766)');
+} else console.log('! Optional live /api/export-png check unavailable');
 console.log('ALL DUPLEX STUDIO ASSERTIONS PASSED.');

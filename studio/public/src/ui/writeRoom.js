@@ -11,15 +11,16 @@
 
 import { tintLogo } from '../system/motif.js';
 import { renderPoster } from '../system/posters.js';
-import { ARTICLE_STYLES, compileArticle, getOpeningLogoColor, normalizeArticleStyle } from '../system/article.js';
+import { buildCopyHelperHtml } from '../system/offline.js';
+import { CTA_TYPES, ARTICLE_STYLES, compileArticle, getOpeningLogoColor, normalizeArticleStyle } from '../system/article.js';
 import { BLOCK_CATALOG, BLOCK_LABELS, blocksToMarkdown, markdownToBlocks } from '../system/blocks.js';
-import { patch, logoInfo, resetScene, removeCustomScene } from '../system/kit.js';
+import { patch } from '../system/kit.js';
 import {
   copyText,
   copyWeChatArticle,
   downloadArticleImages,
   exportPosterPng,
-  readUploadedImage,
+  prepareWeChatExport, triggerDownload,
 } from '../system/io.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +29,7 @@ const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<
 export function createWriteRoom(ctx) {
   let editing = null; // null | 'opening' | number (block index)
   let lastCompiled = null;
-  let mdTimer = null;
+  let renderSerial = 0;
 
   function setSegActive(id, val) {
     $(id)?.querySelectorAll('button').forEach((b) => {
@@ -60,6 +61,7 @@ export function createWriteRoom(ctx) {
     if (isOpening) {
       fields = `
         <label class="ed-fld"><span>开篇小标（与海报同步）</span><input data-f="kicker" value="${esc(scene.kicker)}" /></label>
+        <label class="ed-fld"><span>系列编号</span><input data-f="series" value="${esc(scene.series)}" /></label>
         <label class="ed-fld"><span>开篇导语（与海报同步）</span><textarea rows="3" data-f="hook">${esc(scene.hook)}</textarea></label>
         <div class="ed-row" style="margin-top:8px">
           <label class="ed-upload">替换品牌 Logo<input type="file" accept="image/*" data-upload="logo" hidden /></label>
@@ -85,18 +87,20 @@ export function createWriteRoom(ctx) {
         <label class="ed-fld"><span>提示标题（可选）</span><input data-bf="title" value="${esc(b.title || '')}" /></label>
         <label class="ed-fld"><span>提示正文</span><textarea rows="3" data-bf="x">${esc(b.x || '')}</textarea></label>`;
     } else if (b.t === 'gallery') {
-      const items = b.items?.length ? b.items : [{ src: '/brand/weekly_cover_art.jpg', caption: '' }, { src: '/brand/weekly_cover_art.jpg', caption: '' }];
-      fields = items.slice(0, 2).map((it, i) => `
+      const items = b.items?.length ? b.items : [{ src: '', caption: '' }, { src: '', caption: '' }];
+      fields = items.map((it, i) => `
         <div class="ed-fld">
           <span>图 ${i + 1} 说明</span>
           <div class="ed-row">
             <input data-gal-cap="${i}" value="${esc(it.caption || '')}" placeholder="图注" />
+            ${it.src ? `<button class="btn ghost xs" data-clear="${i}">清除图片</button>` : ''}
             <label class="ed-upload">换图<input type="file" accept="image/*" data-gal-file="${i}" hidden /></label>
           </div>
         </div>`).join('');
     } else if (b.t === 'image') {
       fields = `
         <label class="ed-fld"><span>图注</span><input data-bf="caption" value="${esc(b.caption || '')}" /></label>
+        ${b.src ? '<button class="btn ghost xs" data-clear="image">清除图片</button>' : ''}
         <label class="ed-upload">上传替换图片<input type="file" accept="image/*" data-img-file="1" hidden /></label>`;
     } else if (b.t === 'table') {
       const mdTbl = [(b.headers || []).join(' | '), ...(b.rows || []).map((r) => r.join(' | '))].join('\n');
@@ -154,6 +158,7 @@ export function createWriteRoom(ctx) {
     if (!def) return;
     const { scene } = ctx.current();
     const list = scene.article.map((b) => structuredClone(b));
+    ctx.state.previewView = 'article';
     const block = def.make();
     let pos;
     if (typeof editing === 'number' && editing >= 0 && editing < list.length) {
@@ -198,13 +203,21 @@ export function createWriteRoom(ctx) {
   }
 
   async function render(cur) {
+    const serial = ++renderSerial;
     const { scene, kit, t, logo, isCustom } = cur;
+    const view = ctx.state.previewView || 'article';
+    $('ctaType').value = scene.ctaType || 'signup';
+    if (document.activeElement !== $('edDigest')) $('edDigest').value = scene.digest || '';
+    $('wxFeedCard').hidden = view !== 'feed';
+    $('wxShareCard').hidden = view !== 'share';
+    $('pvViewSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.pv === view));
     const isMd = ctx.state.writeMode === 'markdown';
 
-    $('phone').hidden = isMd;
-    $('mdBox').hidden = !isMd;
+    $('phone').hidden = isMd || view !== 'article';
+    $('mdBox').hidden = !isMd || view !== 'article';
     $('deskHead').classList.toggle('wide', isMd);
-    $('fontSim').hidden = isMd;
+    $('fontSim').hidden = isMd || view !== 'article';
+    $('deskHint').hidden = view !== 'article';
     $('deskHint').textContent = isMd
       ? '直接撰写或粘贴 Markdown，切换回「实景编辑」即时预览微信排版'
       : (window.innerWidth <= 720
@@ -220,19 +233,20 @@ export function createWriteRoom(ctx) {
 
     const logoColor = getOpeningLogoColor(curStyle, t);
     const logoImg = logo?.maskUrl ? await tintLogo(logo.maskUrl, logoColor, 40) : null;
+    if (serial !== renderSerial) return;
     const out = compileArticle(scene, t, kit, { articleStyle: curStyle, size: ctx.state.size, lh: ctx.state.lh, logoImg, forExport: false });
     lastCompiled = out;
 
     if (document.activeElement !== $('wxTitle')) $('wxTitle').textContent = scene.title;
     if (document.activeElement !== $('wxOrg')) $('wxOrg').textContent = scene.org;
     const [mm, dd] = String(scene.date.md || '01.01').split('.');
-    $('wxDate').textContent = `${scene.date.y}年${Number(mm) || 1}月${Number(dd) || 1}日`;
+    $('wxDate').textContent = scene.date.md ? `${scene.date.y ? scene.date.y + '年' : ''}${Number(mm)}月${Number(dd)}日` : '';
     $('phone').classList.toggle('android', ctx.state.font === 'android');
 
-    if (isMd) {
+    if (isMd && view === 'article') {
       if (document.activeElement !== $('mdTitle')) $('mdTitle').value = scene.title;
       if (document.activeElement !== $('mdArea')) $('mdArea').value = blocksToMarkdown(scene.article);
-    } else {
+    } else if (view === 'article') {
       $('page').innerHTML = out.html;
       mountInlineEditor(scene);
     }
@@ -253,12 +267,41 @@ export function createWriteRoom(ctx) {
     const bv = ctx.state.variants?.banner || 0;
     $('cover').innerHTML = `<div style="transform:scale(${k})">${renderPoster('banner', bv, scene, t, kit, logo, { guide: false })}</div>`;
 
+    if (view !== 'article') {
+      const feed = view === 'feed';
+      const card = $(feed ? 'wxFeedCard' : 'wxShareCard');
+      const banner = renderPoster('banner', bv, scene, t, kit, logo, { guide: false });
+      const scale = feed ? (card.clientWidth - 32) / 900 : 82 / 383;
+      const crop = `<div class="feed-cover" style="width:${feed ? '100%' : '82px'};height:${383 * scale}px">
+        <div style="transform:scale(${scale}) translateX(${feed ? 0 : -258.5}px)">${banner}</div></div>`;
+      const summary = `<div class="feed-text"><b>${esc(scene.title)}</b><p>${esc(scene.digest || scene.hook)}</p></div>`;
+      card.innerHTML = feed ? `<small>${esc(scene.org)}</small>${crop}${summary}`
+        : `<div class="share-card">${summary}${crop}</div><small>${esc(scene.org)}</small>`;
+    }
+
     $('checks').innerHTML = out.checks.map(([label, ok]) => `<li class="${ok ? '' : 'bad'}">${label}</li>`).join('')
       + `<li class="info">${out.images.length} 张配图（复制时自动转为 PNG 位图）</li>`;
   }
 
   /* ---------------- Event bindings ---------------- */
   renderInserts();
+  $('ctaType').innerHTML = CTA_TYPES.map(ct => `<option value="${ct.id}">${ct.label}</option>`).join('');
+  $('ctaType').onchange = e => {
+    patch(ctx.state, ctx.state.sceneId, 'ctaType', e.target.value);
+    if (e.target.value !== 'none' && !ctx.current().scene.article.some(b => b.t === 'cta')) insertBlock('cta');
+    else ctx.render();
+  };
+  $('edDigest').oninput = e => {
+    patch(ctx.state, ctx.state.sceneId, 'digest', e.target.value);
+    if (ctx.state.previewView && ctx.state.previewView !== 'article') ctx.render();
+  };
+  $('btnOfflineCopy').onclick = async () => {
+    try {
+      const { scene, kit, t, logo } = ctx.current();
+      const out = await prepareWeChatExport(scene, t, kit, logo, { size: ctx.state.size, lh: ctx.state.lh });
+      triggerDownload(new Blob([buildCopyHelperHtml(scene, out.html, out.plainText)], { type: 'text/html;charset=utf-8' }), 'wechat_copy_helper.html');
+    } catch (err) { ctx.toast(err.message); }
+  };
 
   $('wxTitle').addEventListener('input', () => {
     patch(ctx.state, ctx.state.sceneId, 'facts', { title: $('wxTitle').textContent.trim() });
@@ -271,20 +314,33 @@ export function createWriteRoom(ctx) {
   });
 
   $('mdArea').addEventListener('input', () => {
-    clearTimeout(mdTimer);
-    mdTimer = setTimeout(() => {
-      const blocks = markdownToBlocks($('mdArea').value);
-      patch(ctx.state, ctx.state.sceneId, 'article', blocks);
-      refreshChromeStats();
-    }, 180);
+    const blocks = markdownToBlocks($('mdArea').value, ctx.current().scene.article);
+    patch(ctx.state, ctx.state.sceneId, 'article', blocks);
+    refreshChromeStats();
   });
 
   $('roomWrite').addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (b) {
+      if (b.dataset.pv) {
+        editing = null;
+        ctx.state.previewView = b.dataset.pv;
+        if (b.dataset.pv === 'article') ctx.state.writeMode = 'visual';
+        ctx.render();
+        return;
+      }
+      if (b.dataset.clear !== undefined && typeof editing === 'number') {
+        updateBlock(editing, item => {
+          if (b.dataset.clear === 'image') item.src = '';
+          else item.items[Number(b.dataset.clear)].src = '';
+        });
+        ctx.render();
+        return;
+      }
       if (b.dataset.font) { ctx.state.font = b.dataset.font; ctx.render(); return; }
       if (b.dataset.mode) {
         editing = null;
+        ctx.state.previewView = 'article';
         ctx.state.writeMode = b.dataset.mode;
         ctx.render();
         return;
@@ -355,16 +411,12 @@ export function createWriteRoom(ctx) {
       }
       if (b.id === 'btnResetWrite') {
         editing = null;
-        resetScene(ctx.state, ctx.state.sceneId);
-        ctx.render();
-        ctx.toast('已恢复当前活动默认内容与配色');
+        ctx.reset();
         return;
       }
       if (b.id === 'btnDeleteWrite') {
         editing = null;
-        removeCustomScene(ctx.state, ctx.state.sceneId);
-        ctx.render();
-        ctx.toast('已删除自定义活动');
+        ctx.deleteProject();
         return;
       }
       if (b.id === 'btnExportBanner') {
@@ -399,7 +451,8 @@ export function createWriteRoom(ctx) {
     // TOC click → scroll smoothly to heading
     const tocLi = e.target.closest('#toc li[data-jump]');
     if (tocLi) {
-      if (ctx.state.writeMode === 'markdown') {
+      if (ctx.state.writeMode === 'markdown' || ctx.state.previewView !== 'article') {
+        ctx.state.previewView = 'article';
         ctx.state.writeMode = 'visual';
         await ctx.render();
       }
@@ -495,7 +548,9 @@ export function createWriteRoom(ctx) {
     const file = el.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await readUploadedImage(file, el.dataset.upload === 'logo' ? 800 : 1200);
+      const start = editing;
+      const dataUrl = await ctx.upload(file, el.dataset.upload === 'logo' ? 800 : 1200);
+      if (editing !== start) return;
       if (el.dataset.upload === 'logo') {
         await ctx.applyLogo(dataUrl);
       } else if (el.dataset.upload === 'qr') {
@@ -520,8 +575,8 @@ export function createWriteRoom(ctx) {
   // Top bar Write actions
   $('btnTitle').addEventListener('click', async () => {
     const { scene } = ctx.current();
-    await copyText(scene.title);
-    ctx.toast('已复制公众号标题');
+    try { await copyText(scene.title); ctx.toast('已复制公众号标题'); }
+    catch (err) { ctx.toast(err.message); }
   });
 
   $('btnCopy').addEventListener('click', async () => {

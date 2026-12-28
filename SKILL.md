@@ -67,7 +67,7 @@ description: >-
      [--qr ./signup_qr.png] \
      [--proposal auto|day|field|night|spot|mist|deep] \
      [--grammar auto|arc|slant|bands|truchet|prism|grid] \
-     [--voice swiss|night|pop|serif] \
+     [--voice swiss|night|pop|serif|kai|mono] \
      [--article-style feature|column|dispatch|poster] \
      [--variants 0,0,0,0]
    ```

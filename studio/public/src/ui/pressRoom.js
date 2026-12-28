@@ -4,15 +4,15 @@
  * Dark drafting studio pinning all 4 social & WeChat formats simultaneously:
  * - Logo analysis (seed colour + silhouette mask + geometric grammar suggestion)
  * - True-area 60-30-10 proportional bar + 60↔30 swap + Lift Meter diagnostics
- * - 6 OKLCH palette proposals + 6 parametric motif grammars + 4 typographic voices
+ * - 6 OKLCH palette proposals + 6 parametric motif grammars + 6 typographic voices
  * - Per-board variant flipping (< 1/3 >), 1:1 Lightbox inspector, and real Chrome HD PNG export
  */
 
 import { proposals, lift, swapPolarity } from '../system/color.js';
 import { GRAMMARS, motif } from '../system/motif.js';
 import { FORMATS, VOICES, renderPoster, variantCount, variantName } from '../system/posters.js';
-import { patch, resetScene } from '../system/kit.js';
-import { exportPosterPng, exportPosterHtml, readUploadedImage } from '../system/io.js';
+import { patch } from '../system/kit.js';
+import { exportPosterPng, exportPosterHtml } from '../system/io.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,6 +23,7 @@ export function createPressRoom(ctx) {
   function renderKit({ base, kit, t, logo }) {
     // Brand logo silhouette
     const lt = $('logoTint');
+    lt.hidden = !logo?.maskUrl;
     if (logo?.maskUrl) {
       lt.style.webkitMaskImage = lt.style.maskImage = `url('${logo.maskUrl}')`;
       lt.style.width = `${Math.min(210, Math.max(40, Math.round(30 * (logo.aspect || 3))))}px`;
@@ -30,7 +31,7 @@ export function createPressRoom(ctx) {
     const gName = GRAMMARS.find((g) => g.id === logo?.grammar)?.name || '圆弧';
     $('logoNote').innerHTML = logo?.seedHex
       ? `<span class="sw" style="background:${logo.seedHex}"></span>种子色 ${logo.seedHex} · 轮廓建议「${gName}」`
-      : `单色 Logo · 轮廓建议「${gName}」`;
+      : logo.src ? `单色 Logo · 轮廓建议「${gName}」` : '尚未上传 Logo';
 
     // True-area 60-30-10 proportional bar
     const seg = (pct, hex, ink, n, key) =>
@@ -60,7 +61,7 @@ export function createPressRoom(ctx) {
       return `<button type="button" class="gram${g.id === kit.grammar ? ' on' : ''}" data-g="${g.id}" title="${g.hint}">${m.svg}<span>${g.name}</span></button>`;
     }).join('');
 
-    // 4 typographic voices
+    // 6 typographic voices
     $('voices').innerHTML = Object.entries(VOICES).map(([id, v]) => `<button type="button" class="voice${id === kit.voice ? ' on' : ''}" data-v="${id}">
       <b style="font-family:${v.display};font-weight:${v.weight}">字A</b><span>${v.name}</span></button>`).join('');
   }
@@ -124,7 +125,9 @@ export function createPressRoom(ctx) {
     set('fTime', scene.date.time);
     set('fPlace', scene.place);
     set('fCta', scene.cta);
+    $('qrThumb').hidden = $('btnClearQr').hidden = !scene.qr;
     if (scene.qr) $('qrThumb').src = scene.qr;
+    else $('qrThumb').removeAttribute('src');
   }
 
   function renderLightbox(cur) {
@@ -193,10 +196,11 @@ export function createPressRoom(ctx) {
     } else if (b.dataset.zoom) {
       ctx.state.sel = b.dataset.zoom;
       lbFormat = b.dataset.zoom;
-      renderLightbox(ctx.current());
+      ctx.render({ frags: false });
     } else if (b.dataset.png) {
       ctx.state.sel = b.dataset.png;
       await runSingleExport(b.dataset.png, b);
+      ctx.render({ frags: false });
     } else if (b.id === 'reseed') {
       patch(ctx.state, sid, 'kit', { seed: Math.floor(Math.random() * 999) + 1 });
       ctx.render({ frags: false });
@@ -221,9 +225,10 @@ export function createPressRoom(ctx) {
         b.disabled = false;
       }
     } else if (b.id === 'btnResetPress') {
-      resetScene(ctx.state, sid);
+      ctx.reset();
+    } else if (b.id === 'btnClearQr') {
+      patch(ctx.state, sid, 'qr', '');
       ctx.render();
-      ctx.toast('已恢复当前活动默认配置');
     } else if (b.classList.contains('board')) {
       ctx.state.sel = b.dataset.f;
       ctx.render({ frags: false });
@@ -236,7 +241,7 @@ export function createPressRoom(ctx) {
     if (!fr) return;
     ctx.state.sel = fr.dataset.open;
     lbFormat = fr.dataset.open;
-    renderLightbox(ctx.current());
+    ctx.render({ frags: false });
   });
 
   $('ratio').addEventListener('input', (e) => {
@@ -251,7 +256,7 @@ export function createPressRoom(ctx) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await readUploadedImage(file, 800);
+      const dataUrl = await ctx.upload(file, 800);
       await ctx.applyLogo(dataUrl);
     } catch (err) {
       ctx.toast(`Logo 读取失败：${err.message}`);
@@ -264,7 +269,7 @@ export function createPressRoom(ctx) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await readUploadedImage(file, 600);
+      const dataUrl = await ctx.upload(file, 600);
       patch(ctx.state, ctx.state.sceneId, 'qr', dataUrl);
       ctx.render();
       ctx.toast('已替换二维码并同步至写作室');
@@ -329,6 +334,7 @@ export function createPressRoom(ctx) {
   $('lbPrev').addEventListener('click', () => stepLb(-1));
   $('lbNext').addEventListener('click', () => stepLb(1));
   $('lbGuide').addEventListener('click', () => { ctx.state.guide = !ctx.state.guide; ctx.render({ frags: false }); });
+  $('lbHtml').onclick = () => $('btnExportHtml').click();
   $('lbPng').addEventListener('click', () => lbFormat && runSingleExport(lbFormat, $('lbPng')));
   $('lbClose').addEventListener('click', () => { lbFormat = null; $('lightbox').hidden = true; });
   $('lightbox').addEventListener('click', (e) => { if (e.target === $('lightbox') || e.target === $('lbStage')) { lbFormat = null; $('lightbox').hidden = true; } });
