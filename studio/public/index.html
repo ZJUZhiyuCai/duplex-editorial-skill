@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一稿双刊 · Duplex</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/styles/duplex.css" />
+</head>
+<body class="room-write">
+  <header class="bar">
+    <a class="mark" href="#write"><b>一稿双刊</b><span>Duplex</span></a>
+    <nav class="rooms" aria-label="工作间">
+      <button type="button" data-room="write" class="on">写作室</button>
+      <button type="button" data-room="press">制版室</button>
+    </nav>
+    <nav class="scenes" id="scenes" aria-label="活动"></nav>
+    <div class="acts" id="actsWrite">
+      <button type="button" class="btn ghost" id="btnTitle">复制标题</button>
+      <button type="button" class="btn solid" id="btnCopy">复制到公众号</button>
+    </div>
+    <div class="acts" id="actsPress" hidden>
+      <button type="button" class="btn ghost" id="btnGuide">1:1 安全框</button>
+      <button type="button" class="btn solid" id="btnExportAll">导出全部 PNG</button>
+    </div>
+  </header>
+
+  <!-- ==================== ROOM 1: WRITING ROOM ==================== -->
+  <div class="write" id="roomWrite">
+    <aside class="rail outline">
+      <section class="sec">
+        <h3>大纲</h3>
+        <ol class="toc" id="toc"></ol>
+        <p class="note stats" id="stats"></p>
+      </section>
+      <section class="sec">
+        <div class="sec-head"><h3>插入模块</h3><span class="note">或在空段落输入 /</span></div>
+        <div class="inserts" id="inserts"></div>
+      </section>
+      <section class="sec">
+        <h3>当前活动</h3>
+        <p class="note" id="writeSceneMeta"></p>
+        <div class="link-row" style="margin-top:10px">
+          <button type="button" class="link" id="btnResetWrite">恢复默认</button>
+          <button type="button" class="link" id="btnDeleteWrite" hidden>删除此活动</button>
+        </div>
+      </section>
+    </aside>
+
+    <main class="desk" id="desk">
+      <div class="desk-head" id="deskHead">
+        <div class="desk-bar">
+          <div class="seg" id="fontSim">
+            <button type="button" data-font="ios" class="on">iPhone · 苹方</button>
+            <button type="button" data-font="android">Android · 思源黑体</button>
+          </div>
+          <div class="seg" id="editMode">
+            <button type="button" data-mode="visual" class="on">实景编辑</button>
+            <button type="button" data-mode="markdown">Markdown</button>
+          </div>
+        </div>
+        <span class="note" id="deskHint">390 × 微信内置浏览器 · 点击任意块编辑，空段输入 / 插入模块</span>
+        <div class="mobile-inserts" id="mobileInserts"></div>
+      </div>
+
+      <article class="phone" id="phone">
+        <header class="wx-head">
+          <h1 id="wxTitle" contenteditable="true" spellcheck="false"></h1>
+          <p><span class="wx-org" id="wxOrg" contenteditable="true" spellcheck="false"></span><span class="wx-date" id="wxDate"></span></p>
+        </header>
+        <div id="page"></div>
+      </article>
+
+      <div class="md-box" id="mdBox" hidden>
+        <div class="md-title-row">
+          <input id="mdTitle" type="text" placeholder="公众号文章标题" spellcheck="false" />
+        </div>
+        <div class="md-bar">
+          <span>Markdown 源码 · 与实景编辑双向同步</span>
+          <span><code>##</code> <code>**强调**</code> <code>==高亮==</code> <code>&gt;</code> <code>:::metrics</code> <code>:::gallery</code></span>
+        </div>
+        <textarea class="md-area" id="mdArea" spellcheck="false"></textarea>
+      </div>
+    </main>
+
+    <aside class="rail tools">
+      <section class="sec">
+        <h3>阅读节奏</h3>
+        <div class="tool-row">
+          <span>正文字号</span>
+          <div class="seg sm" id="segSize">
+            <button type="button" data-v="15">15</button>
+            <button type="button" data-v="16">16</button>
+            <button type="button" data-v="17">17</button>
+          </div>
+        </div>
+        <div class="tool-row">
+          <span>行距</span>
+          <div class="seg sm" id="segLh">
+            <button type="button" data-v="1.75">1.75</button>
+            <button type="button" data-v="1.85">1.85</button>
+            <button type="button" data-v="2">2.0</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head">
+          <h3>色彩落位</h3>
+          <button type="button" class="link" data-goto="press">调色与母题</button>
+        </div>
+        <ul class="placement" id="placement"></ul>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head">
+          <h3>公众号头图</h3>
+          <div class="link-row">
+            <button type="button" class="link" id="btnExportBanner">导出 PNG</button>
+            <button type="button" class="link" data-goto="press">去制版室</button>
+          </div>
+        </div>
+        <div class="cover" id="cover" title="点击去制版室调整头图"></div>
+      </section>
+
+      <section class="sec">
+        <h3>粘贴体检</h3>
+        <ul class="checks" id="checks"></ul>
+        <button type="button" class="btn ghost xs dl-pack" id="btnDlImages">按序下载配图 PNG</button>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ==================== ROOM 2: PRESS ROOM ==================== -->
+  <div class="press" id="roomPress" hidden>
+    <aside class="rail kitrail">
+      <section class="sec">
+        <h3>品牌</h3>
+        <div class="logo-line">
+          <i class="logo-tint" id="logoTint"></i>
+          <label class="link">替换 Logo<input type="file" id="logoFile" accept="image/*" hidden /></label>
+        </div>
+        <p class="note" id="logoNote">&nbsp;</p>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><h3>60 · 30 · 10</h3><span class="lift" id="lift"></span></div>
+        <div class="ratio" id="ratio"></div>
+        <div class="ratio-sub">
+          <span class="note">点击色块自定义色值</span>
+          <button type="button" class="link" id="btnSwap6030">60 ↔ 30 反转</button>
+        </div>
+        <ul class="lift-notes" id="liftNotes"></ul>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><h3>配色提案</h3><span class="note">由 Logo 种子色生成</span></div>
+        <div class="props" id="props"></div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><h3>母题</h3><button type="button" class="link" id="reseed">换一组</button></div>
+        <div class="grams" id="grams"></div>
+      </section>
+
+      <section class="sec">
+        <h3>字声</h3>
+        <div class="voices" id="voices"></div>
+      </section>
+    </aside>
+
+    <main class="wall" id="wall"></main>
+
+    <aside class="rail frags">
+      <section class="sec">
+        <div class="sec-head"><h3>内容碎片</h3><span class="note">与写作室同步</span></div>
+        <label class="fld"><span>海报大字（换行控制断句）</span><textarea id="fHeadline" rows="2"></textarea></label>
+        <label class="fld"><span>点睛词 · 用 10% 色</span><input id="fKeyword" /></label>
+        <label class="fld"><span>小标</span><input id="fKicker" /></label>
+        <label class="fld"><span>系列编号</span><input id="fSeries" /></label>
+        <div class="fld-row">
+          <label class="fld"><span>日期</span><input id="fDate" /></label>
+          <label class="fld"><span>星期</span><input id="fWeekday" /></label>
+        </div>
+        <label class="fld"><span>时间</span><input id="fTime" /></label>
+        <label class="fld"><span>地点</span><input id="fPlace" /></label>
+        <label class="fld"><span>行动号召</span><input id="fCta" /></label>
+        <div class="fld">
+          <span>报名二维码</span>
+          <div class="qr-line">
+            <img class="qr-thumb" id="qrThumb" alt="二维码预览" />
+            <label class="link">替换二维码<input type="file" id="qrFile" accept="image/*" hidden /></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>选中画板</h3>
+        <p class="note" id="selInfo"></p>
+        <div class="sel-acts">
+          <button type="button" class="btn solid xs" id="btnExportOne">导出此张 PNG</button>
+          <button type="button" class="btn ghost xs" id="btnExportHtml">离线 HTML</button>
+          <button type="button" class="link" id="btnResetPress">恢复默认</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Lightbox 1:1 Poster Inspector -->
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="画板全尺寸预览">
+    <div class="lb-bar">
+      <div class="lb-title" id="lbTitle"></div>
+      <div class="acts">
+        <button type="button" class="btn ghost xs" id="lbPrev">‹ 上一版式</button>
+        <button type="button" class="btn ghost xs" id="lbNext">下一版式 ›</button>
+        <button type="button" class="btn ghost xs" id="lbGuide" hidden>1:1 安全框</button>
+        <button type="button" class="btn solid xs" id="lbPng">导出 PNG</button>
+        <button type="button" class="btn ghost xs" id="lbClose">关闭 (Esc)</button>
+      </div>
+    </div>
+    <div class="lb-stage" id="lbStage"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/src/ui/duplex.js"></script>
+</body>
+</html>
